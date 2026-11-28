@@ -90,6 +90,7 @@ export default function App() {
     crearTablero,
     editarTablero,
     eliminarTablero,
+    sincronizarCadenaProteccionREBT,
     asignarCircuitoATablero,
     asignarLineasCircuito,
     circuitosDeTablero,
@@ -358,6 +359,7 @@ export default function App() {
                   crearTablero={crearTablero}
                   editarTablero={editarTablero}
                   eliminarTablero={eliminarTablero}
+                  sincronizarCadenaProteccionREBT={sincronizarCadenaProteccionREBT}
                   normativaActiva={normativaActiva}
                   tipoInstalacion={tipoInstalacion}
                   fuentesEnergia={fuentesEnergia}

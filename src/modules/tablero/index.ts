@@ -71,6 +71,8 @@ function normalizar(datos: DatosTablero = {}): Omit<Tablero, "id"> {
     // Memo libre — documental, pedido explícito del usuario, justo
     // después de la distancia de la fuente de energía en la UI.
     notas: datos.notas || "",
+    // Ver nota larga en modules/tablero/tipos.ts.
+    llevaDPS: Boolean(datos.llevaDPS),
   };
 }
 

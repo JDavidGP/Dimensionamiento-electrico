@@ -48,6 +48,7 @@ interface FormTablero {
   longitudAlimentador: string;
   materialAlimentador: string;
   notas: string;
+  llevaDPS: boolean;
 }
 
 const FORM_VACIO: FormTablero = {
@@ -81,6 +82,7 @@ const FORM_VACIO: FormTablero = {
   longitudAlimentador: "",
   materialAlimentador: "cobre",
   notas: "",
+  llevaDPS: false,
 };
 
 // Mini-formulario inline para crear un Transformador — solo los campos
@@ -1115,6 +1117,7 @@ interface PanelTablerosProps {
   crearTablero: (datos: DatosTablero) => Tablero;
   editarTablero: (id: string, cambios: DatosTablero) => void;
   eliminarTablero: (id: string) => void;
+  sincronizarCadenaProteccionREBT?: (tableroId: string) => number;
   listaIntegridad?: Entrada[];
   desincronizacionRutas?: RetornoHook["desincronizacionRutas"];
   normativaActiva: string;
@@ -1135,6 +1138,7 @@ export default function PanelTableros({
   crearTablero,
   editarTablero,
   eliminarTablero,
+  sincronizarCadenaProteccionREBT,
   listaIntegridad = [],
   desincronizacionRutas = [],
   normativaActiva,
@@ -1144,6 +1148,7 @@ export default function PanelTableros({
   crearTransformador,
 }: PanelTablerosProps) {
   const [tableroActivoId, setTableroActivoId] = useState<string | null>(null);
+  const [avisoCadenaProteccion, setAvisoCadenaProteccion] = useState<string | null>(null);
   const [formAbierto, setFormAbierto] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [form, setForm] = useState<FormTablero>(FORM_VACIO);
@@ -1223,6 +1228,7 @@ export default function PanelTableros({
       longitudAlimentador: t.longitudAlimentador ? String(t.longitudAlimentador) : "",
       materialAlimentador: t.materialAlimentador,
       notas: t.notas || "",
+      llevaDPS: t.llevaDPS ?? false,
     });
     setEditandoId(t.id);
     setPadreForzado(null); // al editar, el padre sigue siendo elegible desde el dropdown
@@ -1431,6 +1437,18 @@ export default function PanelTableros({
               placeholder="Ej: 5.75 (básica REBT), 9.2 (elevada REBT)"
             />
           </Campo>
+
+          {normativaActiva === "IEC_ES" && (
+            <div style={{ marginBottom: 10 }}>
+              <label
+                style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: colores.textMain, cursor: "pointer" }}
+                title="ITC-BT-23 — no toda instalación lo exige (depende del riesgo/densidad de rayos de la zona); marcalo si este tablero SÍ lleva uno. Agrega su símbolo al Diagrama unifilar (botón '↻ Cadena de protección REBT' en la lista de tableros)."
+              >
+                <input type="checkbox" checked={form.llevaDPS} onChange={(e) => setForm({ ...form, llevaDPS: e.target.checked })} />
+                ¿Lleva protector contra sobretensiones (DPS)?
+              </label>
+            </div>
+          )}
 
           {padreForzado ? (
             <Campo label="Tablero padre">
@@ -1861,6 +1879,27 @@ export default function PanelTableros({
 
                     <BloqueLlenadoConducto circuitosDelTablero={circuitosDelTablero} resultados={resultados} normativaActiva={normativaActiva} />
                     <BloqueCanalizacionREBT circuitosDelTablero={circuitosDelTablero} resultados={resultados} normativaActiva={normativaActiva} />
+
+                    {normativaActiva === "IEC_ES" && sincronizarCadenaProteccionREBT && (
+                      <div style={{ marginTop: 10 }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nodosNuevos = sincronizarCadenaProteccionREBT(t.id);
+                            setAvisoCadenaProteccion(
+                              nodosNuevos > 0
+                                ? `Diagrama unifilar actualizado: se agregó/completó la cadena IGA${t.llevaDPS ? " → DPS" : ""} → diferencial(es) de "${t.nombre}" (${nodosNuevos} nodo(s) nuevo(s)).`
+                                : `"${t.nombre}" ya tenía su cadena de protección REBT al día en el Diagrama unifilar, o todavía no tiene un nodo propio ahí (agregalo primero desde "Esquemas → Diagrama unifilar").`
+                            );
+                          }}
+                          style={{ padding: "4px 10px", borderRadius: 3, border: `1px solid ${colores.border}`, background: "transparent", color: colores.copper, fontWeight: 700, fontSize: 11, cursor: "pointer" }}
+                          title="Agrega/actualiza en el Diagrama unifilar el IGA, el DPS (si lo marcaste arriba) y un nodo por cada Diferencial que agrupe circuitos de este tablero — ITC-BT-17/23/25. Requiere que el tablero ya tenga su propio nodo en el Diagrama unifilar."
+                        >
+                          ↻ Cadena de protección REBT en el diagrama
+                        </button>
+                        {avisoCadenaProteccion && <div style={{ marginTop: 6, fontSize: 11, color: colores.textDim }}>{avisoCadenaProteccion}</div>}
+                      </div>
+                    )}
 
                     <ResumenFuentesEnergia
                       tablero={t}

@@ -913,6 +913,134 @@ export function useCircuitos() {
     return { tableros: nuevosTableros.length, circuitos: nuevosCircuitos.length, equipos: nuevosEquipos.length };
   }
 
+  // --- CADENA DE PROTECCIÓN REBT EN EL DIAGRAMA UNIFILAR (2026-11-28) ---
+  // Usuario: "quiero que también se vea reflejado esa jerarquía en el
+  // diagrama unifilar" (IGA → DPS → ID → circuitos, ITC-BT-17/23/25).
+  // Acción EXPLÍCITA por botón (nunca automática en cada edición) —
+  // más simple de razonar/deshacer que un sincronizador permanente.
+  // Reusa EXACTAMENTE las mismas fábricas que el resto del diagrama
+  // (App.diagrama.crearNodo/crearConexionValidada, mismo patrón que
+  // confirmarImportacionEquipos/confirmarImportacionProyectoPDF arriba)
+  // — nunca un camino paralelo. El IGA y la barra son puramente
+  // decorativos (sin entidadId, mismo criterio que el DPS ya existía en
+  // el catálogo) — el diferencial SÍ se vincula a la entidad real
+  // (modules/diferencial), nunca duplica su dato.
+  //
+  // Topología: tablero_electrico (YA existente) → interruptor_principal
+  // (IGA) → barra_distribucion → spd (DPS, solo si tablero.llevaDPS,
+  // sin salida — un DPS va en PARALELO, no en serie, de ahí que su tipo
+  // en el catálogo tenga 0 salidas) + un nodo "diferencial" por cada
+  // Diferencial real que agrupe circuitos de este tablero. Los equipos
+  // de circuitos SIN diferencial asignado cuelgan directo de la barra
+  // (sin ID) — misma señal visual que ya da requiereDiferencialREBT.
+  //
+  // Idempotente: correrlo de nuevo no duplica nada — reusa el IGA/
+  // barra/DPS/diferencial ya conectados (buscándolos por lo que YA
+  // cuelga de cada nodo, nunca por nombre) y solo reconecta los equipos
+  // que TODAVÍA cuelguen directo del tablero; un equipo ya migrado en
+  // una corrida anterior no vuelve a tocarse. Por eso también sirve para
+  // equipos agregados DESPUÉS de la primera corrida.
+  //
+  // Solo REBT (IEC_ES) — usuario, 2026-11-28: "en américa también se
+  // utiliza dispositivos como los Mainbreaker [pero] aplicalo solo en
+  // REBT". La cadena IGA→DPS→ID como exigencia conjunta es un concepto
+  // de esa normativa (ver nota de diferencial/index.ts) — el nodo
+  // decorativo "interruptor_principal" ya existe en el catálogo sin
+  // normativa asociada (lo puede usar cualquiera a mano), así que extender
+  // esto a NEC/otras normativas el día de mañana es ensanchar el gateo de
+  // acá, no inventar un concepto nuevo.
+  function sincronizarCadenaProteccionREBT(tableroId: string): number {
+    if (normativaActiva !== "IEC_ES") return 0;
+    const tablero = tableros.find((t) => t.id === tableroId);
+    const nodoTablero = nodosDiagrama.find((n) => n.tipo === "tablero_electrico" && n.entidadId === tableroId);
+    if (!tablero || !nodoTablero) return 0;
+
+    const nodosAcumulados: NodoDiagrama[] = [...nodosDiagrama];
+    const conexionesAcumuladas: ConexionDiagrama[] = [...conexionesDiagrama];
+
+    function agregarNodo(datos: Parameters<typeof App.diagrama.crearNodo>[0]): NodoDiagrama {
+      const nodo = App.diagrama.crearNodo(datos);
+      nodosAcumulados.push(nodo);
+      return nodo;
+    }
+    function conectar(origenId: string, destinoId: string): void {
+      const resultado = App.diagrama.crearConexionValidada({ nodoOrigenId: origenId, nodoDestinoId: destinoId }, nodosAcumulados, conexionesAcumuladas);
+      if (resultado.ok) conexionesAcumuladas.push(resultado.conexion);
+    }
+    // Nodo ya conectado como salida directa de `origenId`, de este tipo
+    // (y, si se da, de este entidadId) — reusar en vez de duplicar.
+    function salidaExistente(origenId: string, tipo: string, entidadId?: string): NodoDiagrama | null {
+      for (const c of conexionesAcumuladas) {
+        if (c.nodoOrigenId !== origenId) continue;
+        const destino = nodosAcumulados.find((n) => n.id === c.nodoDestinoId);
+        if (destino && destino.tipo === tipo && (entidadId === undefined || destino.entidadId === entidadId)) return destino;
+      }
+      return null;
+    }
+
+    // Nombres cortos a propósito (sin repetir el nombre del tablero): el
+    // nodo YA cuelga visualmente de su tablero en el diagrama (conectado
+    // por una línea), y el nombre del nodo se corta a 16 caracteres en
+    // el lienzo (ver DiagramaSvgContenido.tsx) — repetir el nombre del
+    // tablero ahí solo lo haría más ilegible, no más claro.
+    let nodoIGA = salidaExistente(nodoTablero.id!, "interruptor_principal");
+    if (!nodoIGA) {
+      nodoIGA = agregarNodo({ tipo: "interruptor_principal", nombre: "IGA" });
+      conectar(nodoTablero.id!, nodoIGA.id!);
+    }
+
+    let nodoBarra = salidaExistente(nodoIGA.id!, "barra_distribucion");
+    if (!nodoBarra) {
+      nodoBarra = agregarNodo({ tipo: "barra_distribucion", nombre: "Barra" });
+      conectar(nodoIGA.id!, nodoBarra.id!);
+    }
+
+    if (tablero.llevaDPS && !salidaExistente(nodoBarra.id!, "spd")) {
+      const nodoDPS = agregarNodo({ tipo: "spd", nombre: "DPS" });
+      conectar(nodoBarra.id!, nodoDPS.id!);
+    }
+
+    const circuitosDelTablero = circuitos.filter((c) => c.tableroId === tableroId);
+    const equipoIdsDelTablero = new Set(circuitosDelTablero.flatMap((c) => equiposDe(c.id).map((e) => e.id)));
+
+    // Lo que HOY cuelga directo del tablero — lo que ya pasó por la
+    // cadena en una corrida anterior no aparece acá (ver nota de
+    // idempotencia arriba), por eso no hace falta excluirlo a mano.
+    const aReconectar = conexionesAcumuladas.filter((c) => {
+      if (c.nodoOrigenId !== nodoTablero.id) return false;
+      const destino = nodosAcumulados.find((n) => n.id === c.nodoDestinoId);
+      return !!destino?.entidadId && equipoIdsDelTablero.has(destino.entidadId);
+    });
+
+    aReconectar.forEach((conexionVieja) => {
+      const nodoEquipo = nodosAcumulados.find((n) => n.id === conexionVieja.nodoDestinoId)!;
+      const equipo = equipos.find((e) => e.id === nodoEquipo.entidadId);
+      const circuito = equipo ? circuitos.find((c) => c.id === equipo.circuitoId) : null;
+      const diferencialId = circuito?.diferencialId ?? null;
+
+      let origenNuevo: NodoDiagrama = nodoBarra!;
+      if (diferencialId) {
+        let nodoDif = salidaExistente(nodoBarra!.id!, "diferencial", diferencialId);
+        if (!nodoDif) {
+          const diferencial = diferenciales.find((d) => d.id === diferencialId);
+          nodoDif = agregarNodo({ tipo: "diferencial", nombre: diferencial?.nombre || "Diferencial (ID)", entidadId: diferencialId });
+          conectar(nodoBarra!.id!, nodoDif.id!);
+        }
+        origenNuevo = nodoDif;
+      }
+
+      const i = conexionesAcumuladas.indexOf(conexionVieja);
+      if (i >= 0) conexionesAcumuladas.splice(i, 1);
+      conectar(origenNuevo.id!, nodoEquipo.id!);
+    });
+
+    const nodosNuevos = nodosAcumulados.length - nodosDiagrama.length;
+    const posiciones = App.diagrama.autoorganizar(nodosAcumulados as unknown as NodoConId[], conexionesAcumuladas);
+    setNodosDiagrama(nodosAcumulados.map((n) => (n.id && posiciones[n.id] ? { ...n, posicion: posiciones[n.id] } : n)));
+    setConexionesDiagrama(conexionesAcumuladas);
+    return nodosNuevos;
+  }
+
   // --- TABLERO (Fase 3 dato relacional + Fase 4 alimentador) ---
   // Cast justificado: modules/tablero/index.ts declara su Tablero con
   // `id?: string` (también describe datos PRE-creación), pero crear()/
@@ -2120,6 +2248,7 @@ export function useCircuitos() {
     previsualizarImportacionEquipos,
     confirmarImportacionEquipos,
     confirmarImportacionProyectoPDF,
+    sincronizarCadenaProteccionREBT,
     equiposDe,
     tableros,
     crearTablero,
