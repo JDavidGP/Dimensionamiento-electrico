@@ -109,6 +109,25 @@ function pareceDispositivoDelCuadro(descripcion: string): boolean {
   return PATRONES_DISPOSITIVO_CUADRO.some((patron) => patron.test(descripcion));
 }
 
+// "Toma dedicada" (usuario, 2026-11-29, mismo PDF REBT: "a pesar que en
+// la descripción señala que es un toma dedicado, la IA lo ingresa como
+// mixto") — el esquema que le pedimos a la IA (ollamaClient.ts) ni
+// siquiera tiene un campo para esto todavía, así que CIRCUITO_VACIO
+// (shared/data/plantillas.ts) siempre cae en su default ("mixto") sin
+// importar lo que diga el documento. Mismo criterio que
+// pareceDispositivoDelCuadro: heurística determinística por palabra
+// clave en vez de depender de que el modelo local la detecte solo.
+// "dedicad" cubre dedicada/dedicado; "exclusiv" cubre exclusiva/
+// exclusivo — ambas formas inequívocas de "un solo equipo en este
+// breaker". Deliberadamente NO incluye "individual" (ej. el propio PDF:
+// "tomas individuales" para lavadora+lavavajillas+termo COMPARTIENDO un
+// mismo circuito — "individual" ahí describe cada TOMA física, no que
+// el circuito sea de un solo equipo).
+const PATRON_CIRCUITO_DEDICADO = /dedicad|exclusiv/i;
+function pareceCircuitoDedicado(descripcion: string): boolean {
+  return PATRON_CIRCUITO_DEDICADO.test(descripcion);
+}
+
 export function adaptarParaImportar(tableros: TableroExtraido[], normativaActiva: string): TableroParaImportar[] {
   return tableros.map((t) => {
     const fasesTablero = t.fases || "mono";
@@ -170,6 +189,7 @@ export function adaptarParaImportar(tableros: TableroExtraido[], normativaActiva
         ...CIRCUITO_VACIO,
         nombre: c.descripcion,
         funcion: c.descripcion,
+        tipo: pareceCircuitoDedicado(c.descripcion) ? "dedicado" : CIRCUITO_VACIO.tipo,
         fases,
         voltaje: String(voltaje),
         voltajeManual: true,
