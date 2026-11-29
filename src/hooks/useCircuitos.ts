@@ -1192,9 +1192,16 @@ export function useCircuitos() {
     setNodosDiagrama(nodosDiagrama.filter((n) => n.id !== id));
   }
 
-  /** Reacomoda TODOS los nodos en capas según el sentido de las conexiones (usuario, 2026-11-20) — un solo update de estado, no uno por nodo. */
-  function autoorganizarDiagrama(): void {
-    const posiciones = App.diagrama.autoorganizar(nodosDiagrama as unknown as NodoConId[], conexionesDiagrama);
+  /**
+   * Reacomoda TODOS los nodos en capas según el sentido de las
+   * conexiones (usuario, 2026-11-20) — un solo update de estado, no uno
+   * por nodo. `orientacion` (usuario, 2026-11-29: "cuando son muchos
+   * circuitos la vista vertical no contiene todo... pensé que una vista
+   * en horizontal puede arreglar eso") — "vertical" (de siempre) o
+   * "horizontal", ver la nota larga en modules/diagrama/autoorganizar.ts.
+   */
+  function autoorganizarDiagrama(orientacion: "vertical" | "horizontal" = "vertical"): void {
+    const posiciones = App.diagrama.autoorganizar(nodosDiagrama as unknown as NodoConId[], conexionesDiagrama, { orientacion });
     setNodosDiagrama(nodosDiagrama.map((n) => (n.id && posiciones[n.id] ? { ...n, posicion: posiciones[n.id] } : n)));
   }
 

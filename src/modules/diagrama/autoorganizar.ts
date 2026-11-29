@@ -41,6 +41,17 @@ export interface OpcionesAutoorganizar {
   altoCelda?: number;
   margenX?: number;
   margenY?: number;
+  // Usuario, 2026-11-29: "cuando son muchos circuitos la vista vertical
+  // no contiene todo y tenés que alejar para ver todo" — con muchos
+  // nodos en un mismo nivel (ej. un tablero con muchos circuitos), el
+  // layout de siempre ("vertical": niveles apilados hacia ABAJO,
+  // hermanos repartidos a lo ANCHO) se vuelve más ancho que cualquier
+  // pantalla. "horizontal" intercambia los ejes — niveles hacia la
+  // DERECHA, hermanos apilados hacia ABAJO — para que un tablero con
+  // muchos circuitos crezca scrolleando hacia abajo en vez de
+  // ensanchándose sin límite. Mismo algoritmo de niveles (el "sentido
+  // de las conexiones" no cambia, cuál pantalla-eje usa cada cosa sí).
+  orientacion?: "vertical" | "horizontal";
 }
 
 export function autoorganizarNodos(
@@ -52,6 +63,7 @@ export function autoorganizarNodos(
   const altoCelda = opciones.altoCelda ?? 125;
   const margenX = opciones.margenX ?? 40;
   const margenY = opciones.margenY ?? 20;
+  const horizontal = opciones.orientacion === "horizontal";
 
   if (nodos.length === 0) return {};
 
@@ -106,7 +118,12 @@ export function autoorganizarNodos(
   const posiciones: Record<string, Punto> = {};
   for (const [lv, ids] of idsPorNivel) {
     ids.forEach((id, i) => {
-      posiciones[id] = { x: margenX + i * anchoCelda, y: margenY + lv * altoCelda };
+      // altoCelda SIEMPRE espacía niveles (el "sentido del flujo"),
+      // anchoCelda SIEMPRE espacía hermanos (el eje cruzado) — lo único
+      // que cambia con `horizontal` es a qué eje de PANTALLA va cada uno.
+      posiciones[id] = horizontal
+        ? { x: margenX + lv * altoCelda, y: margenY + i * anchoCelda }
+        : { x: margenX + i * anchoCelda, y: margenY + lv * altoCelda };
     });
   }
   return posiciones;

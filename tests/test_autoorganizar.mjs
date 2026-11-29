@@ -78,4 +78,16 @@ const tardo = Date.now() - inicio;
 assert(tardo < 1000, `Un ciclo no traba el cálculo (tardó ${tardo}ms)`);
 assert(posCiclo.A.y === 20 && posCiclo.B.y === 20, "Un ciclo: ningún nodo libera sus entradas pendientes, ambos quedan en nivel 0 por defecto (no se inventa nada)");
 
+// --- 9. Orientación "horizontal" (usuario, 2026-11-29: "cuando son
+//     muchos circuitos la vista vertical no contiene todo... pensé que
+//     una vista en horizontal puede arreglar eso") — mismos niveles de
+//     siempre, pero intercambia los ejes: niveles crecen en X, hermanos
+//     se apilan en Y (al revés que "vertical", el default). ---
+const posHorizontal = App.diagrama.autoorganizar(nodosRama, conexionesRama, { orientacion: "horizontal" });
+assert(posHorizontal.B.x === posHorizontal.C.x, "Horizontal: los dos hijos quedan en la misma COLUMNA (el nivel ahora crece en X)");
+assert(posHorizontal.B.y !== posHorizontal.C.y, "Horizontal: los dos hijos quedan en filas distintas (los hermanos ahora se apilan en Y)");
+assert(posHorizontal.A.x < posHorizontal.B.x, "Horizontal: el padre queda a la IZQUIERDA de ambos hijos (el flujo ahora va hacia la derecha)");
+const posVerticalDefault = App.diagrama.autoorganizar(nodosRama, conexionesRama);
+assert(posVerticalDefault.A.y < posVerticalDefault.B.y, "Sin indicar orientación, sigue siendo 'vertical' (comportamiento de siempre, sin romper nada)");
+
 console.log("\nTodas las pruebas completadas.");

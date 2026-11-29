@@ -19,6 +19,12 @@ function assert(cond, msg) {
   if (!cond) { console.error("FALLO:", msg); process.exitCode = 1; } else { console.log("OK:", msg); }
 }
 
+// Acotado al panel de Plano — "Luminaria" también existe como opción
+// en el selector de tipo de nodo del Diagrama unifilar (TabsViewPager
+// monta ambos paneles a la vez), así que filtrar solo por el texto de
+// la opción no alcanza para identificar el select correcto.
+const panelPlano = page.locator('div[style*="grid-template-columns: 1fr 280px"]').first();
+
 async function puntoPantallaDesdeImagen(puntoImagen) {
   const svg = page.locator("svg").last();
   const box = await svg.boundingBox();
@@ -60,7 +66,12 @@ await page.waitForTimeout(200);
 // --- 3. Generar un grupo de 4 "Luminaria", nombre base "Luz" ---
 await page.getByRole("button", { name: "Generar grupo", exact: true }).click();
 await page.waitForTimeout(150);
-await page.locator("select").nth(2).selectOption({ label: "Luminaria" });
+// Antes un índice posicional global (`select.nth(2)`) — frágil: se
+// corre con CUALQUIER <select> nuevo agregado en OTRA parte de la app
+// (ej. el selector de orientación de "Autoorganizar" en Diagrama
+// unifilar, 2026-11-29). Acotado al panel de Plano + sus propias
+// opciones, en vez de por posición en la página entera.
+await panelPlano.locator("select").filter({ has: page.locator('option:has-text("Luminaria")') }).selectOption({ label: "Luminaria" });
 await page.getByPlaceholder(/Nombre base/).fill("Luz");
 await page.getByTitle("Cantidad a generar").fill("4");
 assert(

@@ -21,6 +21,15 @@ function assert(cond, msg) {
   if (!cond) { console.error("FALLO:", msg); process.exitCode = 1; } else { console.log("OK:", msg); }
 }
 
+// Acotado al panel de Plano — un índice posicional global (ver nota
+// larga más abajo) se corre con CUALQUIER <select> nuevo agregado en
+// OTRA parte de la app (ej. el selector de orientación de
+// "Autoorganizar" en Diagrama unifilar, 2026-11-29).
+const panelPlano = page.locator('div[style*="grid-template-columns: 1fr 280px"]').first();
+function selectTipoEquipoPlano() {
+  return panelPlano.locator("select").filter({ has: page.locator('option:has-text("Caja de empalme")') });
+}
+
 async function puntoPantallaDesdeImagen(puntoImagen) {
   const svg = page.locator("svg").last();
   const box = await svg.boundingBox();
@@ -40,7 +49,7 @@ await page.waitForTimeout(400);
 // --- 1. Sin calibrar: colocar un equipo avisa en vez de fallar en silencio ---
 await page.getByRole("button", { name: "Colocar equipo", exact: true }).click();
 await page.waitForTimeout(150);
-await page.locator("select").nth(3).selectOption({ label: "Caja de empalme" });
+await selectTipoEquipoPlano().selectOption({ label: "Caja de empalme" });
 let p = await puntoPantallaDesdeImagen({ x: 400, y: 300 });
 await page.mouse.click(p.x, p.y);
 await page.waitForTimeout(200);
@@ -63,7 +72,7 @@ await page.waitForTimeout(200);
 // --- 3. Colocar la caja de empalme, ya calibrado ---
 await page.getByRole("button", { name: "Colocar equipo", exact: true }).click();
 await page.waitForTimeout(150);
-await page.locator("select").nth(3).selectOption({ label: "Caja de empalme" });
+await selectTipoEquipoPlano().selectOption({ label: "Caja de empalme" });
 await page.getByPlaceholder("Nombre (opcional)").first().fill("CE-1 cocina");
 await page.waitForTimeout(100);
 assert(
@@ -78,12 +87,16 @@ assert((await page.locator('input[value="CE-1 cocina"]').count()) >= 1, "El nomb
 
 // --- 4. NO aparece como tipo de nodo seleccionable en el editor de
 //     Diagrama unifilar (soloPlano) — TabsViewPager monta ambos
-//     <select> a la vez, hay que acotar al select de cada editor:
-//     [0] capas visibles del plano, [1] tipo de nodo del Diagrama,
-//     [2] "¿Equipo ya ingresado?" del Plano (usuario, 2026-11-25),
-//     [3] tipo de equipo del Plano. ---
-const opcionesDiagrama = await page.locator("select").nth(1).locator("option").allTextContents();
-const opcionesPlano = await page.locator("select").nth(3).locator("option").allTextContents();
+//     paneles a la vez, hay que acotar cada <select> a SU editor (nunca
+//     por índice posicional global — se corre con cualquier <select>
+//     nuevo agregado en OTRA parte de la app, ej. el selector de
+//     orientación de "Autoorganizar", 2026-11-29). El panel de Diagrama
+//     se ubica igual que en test_diagrama_zoom_autoorganizar.mjs: su
+//     2do ancestro <div> desde el botón "Autoorganizar" (único de ese
+//     panel) es el panel completo. ---
+const panelDiagrama = page.getByRole("button", { name: "⇅ Autoorganizar" }).locator("xpath=ancestor::div[2]");
+const opcionesDiagrama = await panelDiagrama.locator("select").filter({ has: page.locator('option:has-text("Barra de distribución")') }).locator("option").allTextContents();
+const opcionesPlano = await selectTipoEquipoPlano().locator("option").allTextContents();
 assert(!opcionesDiagrama.includes("Caja de empalme"), "'Caja de empalme' NO aparece en el selector de tipo del Diagrama unifilar");
 assert(opcionesPlano.includes("Caja de empalme"), "'Caja de empalme' SÍ aparece en el selector de tipo de Plano");
 assert(opcionesDiagrama.includes("Barra de distribución"), "Un tipo normal (no soloPlano) sigue disponible en el Diagrama — el filtro no se pasó de listo");

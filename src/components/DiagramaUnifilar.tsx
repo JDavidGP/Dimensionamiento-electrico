@@ -55,7 +55,7 @@ interface DiagramaUnifilarProps {
   crearNodoDiagrama: (datos: Parameters<typeof App.diagrama.crearNodo>[0]) => NodoDiagrama;
   editarNodoDiagrama: (id: string, cambios: Parameters<typeof App.diagrama.editarNodo>[1]) => void;
   eliminarNodoDiagrama: (id: string) => void;
-  autoorganizarDiagrama?: () => void;
+  autoorganizarDiagrama?: (orientacion?: "vertical" | "horizontal") => void;
   conexionesDiagrama: ConexionDiagrama[];
   crearConexionDiagrama: (datos: Parameters<typeof App.diagrama.crearConexionValidada>[0]) => { ok: boolean; motivo?: string; conexion?: ConexionDiagrama };
   eliminarConexionDiagrama: (id: string | undefined) => void;
@@ -101,6 +101,12 @@ export default function DiagramaUnifilar({
   const [nodoVinculando, setNodoVinculando] = useState<string | null>(null); // id del nodo cuyo vínculo se está editando
   const [entidadEdicion, setEntidadEdicion] = useState("");
   const [transformVista, setTransformVista] = useState<TransformVista>(() => App.diagrama.transformVistaInicial());
+  // Vista de "Autoorganizar" (usuario, 2026-11-29: "cuando son muchos
+  // circuitos la vista vertical no contiene todo... pensé que una vista
+  // en horizontal puede arreglar eso") — puramente de presentación
+  // (igual criterio que transformVista/zoom: no se guarda en el
+  // proyecto, cada apertura empieza en "vertical").
+  const [orientacionAutoorganizar, setOrientacionAutoorganizar] = useState<"vertical" | "horizontal">("vertical");
   const arrastreVistaRef = useRef<Punto | null>(null); // último punto de PANTALLA mientras se arrastra la VISTA (pan) — null = no se está arrastrando
 
   const entidadesPorRef = { tableros, equipos, fuentesEnergia, transformadores };
@@ -316,24 +322,42 @@ export default function DiagramaUnifilar({
         <div style={{ flex: 1 }} />
 
         {autoorganizarDiagrama && (
-          <button
-            type="button"
-            onClick={autoorganizarDiagrama}
-            disabled={nodosDiagrama.length === 0}
-            title="Acomoda los nodos en capas según el sentido de las conexiones — se puede seguir moviendo a mano después"
-            style={{
-              padding: "5px 10px",
-              borderRadius: 3,
-              border: `1px solid ${colores.border}`,
-              background: "transparent",
-              color: nodosDiagrama.length === 0 ? colores.textDim : colores.copper,
-              fontWeight: 600,
-              fontSize: 11.5,
-              cursor: nodosDiagrama.length === 0 ? "not-allowed" : "pointer",
-            }}
-          >
-            ⇅ Autoorganizar
-          </button>
+          <>
+            {/* Sin <div> envolviendo este par: algunas pruebas ubican el
+                panel entero subiendo un número fijo de ancestros <div>
+                desde el botón "Autoorganizar" (es el único elemento así
+                de identificable en este panel) — un wrapper nuevo acá
+                corre esa cuenta y las rompe. Un Fragment no agrega nodo
+                al DOM, así que el botón sigue siendo hermano directo del
+                resto de la barra, como antes de este selector. */}
+            <select
+              value={orientacionAutoorganizar}
+              onChange={(e) => setOrientacionAutoorganizar(e.target.value as "vertical" | "horizontal")}
+              title="Hacia dónde crece el diagrama al autoorganizar — 'Horizontal' ayuda cuando un tablero con muchos circuitos queda más ancho que la pantalla."
+              style={{ padding: "5px 6px", borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.bg, color: colores.textMain, fontSize: 11.5 }}
+            >
+              <option value="vertical">↕ Vertical</option>
+              <option value="horizontal">↔ Horizontal</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => autoorganizarDiagrama(orientacionAutoorganizar)}
+              disabled={nodosDiagrama.length === 0}
+              title="Acomoda los nodos en capas según el sentido de las conexiones — se puede seguir moviendo a mano después"
+              style={{
+                padding: "5px 10px",
+                borderRadius: 3,
+                border: `1px solid ${colores.border}`,
+                background: "transparent",
+                color: nodosDiagrama.length === 0 ? colores.textDim : colores.copper,
+                fontWeight: 600,
+                fontSize: 11.5,
+                cursor: nodosDiagrama.length === 0 ? "not-allowed" : "pointer",
+              }}
+            >
+              ⇅ Autoorganizar
+            </button>
+          </>
         )}
 
         {botonModo("mover", "Mover")}
