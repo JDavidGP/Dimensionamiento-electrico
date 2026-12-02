@@ -111,12 +111,13 @@ await page.waitForTimeout(200);
 
 assert((await svg.getByText(etiquetaSugerida, { exact: true }).count()) === 3, "El interruptor conmutado, vinculado a la lámpara, TAMBIÉN muestra la etiqueta del circuito (ya son 3 en el lienzo)");
 
-// --- 3. Un interruptor SUELTO (no conmutado, sin vínculo posible) no muestra ninguna etiqueta ---
+// --- 3. Un interruptor sencillo SIN vincular todavía (puede vincularse
+//     igual que el conmutado, pero acá no se vincula) no muestra ninguna etiqueta ---
 await selectTipo.selectOption("interruptor");
 await inputNombreToolbar.fill("");
 await click({ x: 500, y: 500 });
 await page.waitForTimeout(200);
-assert((await svg.getByText(etiquetaSugerida, { exact: true }).count()) === 3, "Un interruptor suelto (sin vínculo a ninguna luminaria) no suma una 4ta etiqueta — sigue en 3");
+assert((await svg.getByText(etiquetaSugerida, { exact: true }).count()) === 3, "Un interruptor sin vincular a ninguna luminaria no suma una 4ta etiqueta — sigue en 3");
 
 console.log("\nErrores de página:", errores);
 assert(errores.length === 0, "Sin errores de página durante todo el flujo");

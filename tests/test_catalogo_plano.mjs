@@ -33,10 +33,10 @@ const ESENCIALES = [
   "diferencial",
   "contacto",
   "interruptor",
+  "interruptor_doble",
   "interruptor_conmutado",
+  "interruptor_conmutado_transitorio",
   "luminaria",
-  "luminaria_conmutada",
-  "luminaria_cascada",
   "motor",
   "carga_especial",
 ];
@@ -66,5 +66,15 @@ assert(idsDiagrama.includes("transformador") && idsDiagrama.includes("medidor"),
 const idsCompletos = idsDe(componentesPorCategoria());
 assert(idsCompletos.length === CATALOGO_COMPONENTES.length, `componentesPorCategoria() (sin filtrar) sigue trayendo los ${CATALOGO_COMPONENTES.length} tipos completos (real: ${idsCompletos.length})`);
 assert(idsCompletos.includes("medidor") && idsCompletos.includes("puesta_tierra") && idsCompletos.includes("contacto"), "El catálogo completo incluye de todo, sin ningún filtro");
+
+// --- 6. "luminaria_conmutada"/"luminaria_cascada" (rediseño 2026-12-02:
+// ahora cualquier interruptor vincula por ID a la(s) luminaria(s) que
+// controla, vía controlaMarcadorIds — ya no hace falta un símbolo de
+// luminaria especial) siguen en el catálogo completo (compat con
+// proyectos viejos que ya colocaron una) pero NO se ofrecen para
+// colocar un marcador nuevo ---
+assert(!idsPlano.includes("luminaria_conmutada"), "'luminaria_conmutada' YA NO aparece en el selector del Plano (deprecado por el rediseño de interruptores)");
+assert(!idsPlano.includes("luminaria_cascada"), "'luminaria_cascada' YA NO aparece en el selector del Plano (deprecado por el rediseño de interruptores)");
+assert(idsCompletos.includes("luminaria_conmutada") && idsCompletos.includes("luminaria_cascada"), "'luminaria_conmutada'/'luminaria_cascada' siguen en el catálogo completo (compat con proyectos viejos)");
 
 console.log("\nTodas las pruebas completadas.");

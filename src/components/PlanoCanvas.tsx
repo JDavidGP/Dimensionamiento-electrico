@@ -891,23 +891,26 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
                 );
               })}
 
-              {/* Vínculo interruptor conmutado → luminaria que controla
-                  (usuario, 2026-11-25: "ubicar geográficamente los
-                  interruptores conmutados junto su punto de luz") —
-                  conector punteado puramente visual, antes de dibujar los
+              {/* Vínculo interruptor → luminaria(s) que controla (usuario,
+                  2026-11-25: "ubicar geográficamente los interruptores
+                  conmutados junto su punto de luz"; generalizado
+                  2026-12-02 a CUALQUIER interruptor, y a VARIOS vínculos
+                  a la vez — un "doble" dibuja 2 líneas, una por cada
+                  luminaria independiente que controla) — conector
+                  punteado puramente visual, antes de dibujar los
                   marcadores para que el ícono quede encima de la línea. Si
-                  la luminaria vinculada ya no existe (se eliminó), no se
-                  dibuja nada — referencia suave, sin romper nada. */}
-              {marcadoresEquipo
-                .filter((m) => m.tipo === "interruptor_conmutado" && m.controlaMarcadorId)
-                .map((interruptor) => {
-                  const luminaria = marcadoresEquipo.find((m) => m.id === interruptor.controlaMarcadorId);
+                  una luminaria vinculada ya no existe (se eliminó), esa
+                  línea en particular simplemente no se dibuja — referencia
+                  suave, sin romper nada ni afectar las otras. */}
+              {marcadoresEquipo.flatMap((interruptor) =>
+                (interruptor.controlaMarcadorIds ?? []).map((luminariaId) => {
+                  const luminaria = marcadoresEquipo.find((m) => m.id === luminariaId);
                   if (!luminaria) return null;
                   const a = px(interruptor.punto);
                   const b = px(luminaria.punto);
                   return (
                     <line
-                      key={`conmutado-${interruptor.id}`}
+                      key={`controla-${interruptor.id}-${luminariaId}`}
                       x1={a.x}
                       y1={a.y}
                       x2={b.x}
@@ -918,7 +921,8 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
                       pointerEvents="none"
                     />
                   );
-                })}
+                })
+              )}
 
               {marcadoresEquipo.map((marcador) => {
                 const p = px(marcador.punto);

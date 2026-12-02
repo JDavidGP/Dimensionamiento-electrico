@@ -326,7 +326,7 @@ export function vincularRutaConductor(ruta: RutaConductorPlano, entidadId: strin
 // dos aspectos distintos del mismo dato.
 
 export function crearMarcadorEquipo(puntoModelo: Punto, tipo: string, entidadId: string | null = null, nombre: string = ""): MarcadorEquipoPlano {
-  return { id: generarId(), punto: puntoModelo, tipo, entidadId: entidadId || null, nombre: nombre?.trim() || "", controlaMarcadorId: null };
+  return { id: generarId(), punto: puntoModelo, tipo, entidadId: entidadId || null, nombre: nombre?.trim() || "", controlaMarcadorIds: [] };
 }
 
 export function editarMarcadorEquipo(marcador: MarcadorEquipoPlano, cambios: Partial<MarcadorEquipoPlano>): MarcadorEquipoPlano {
@@ -335,6 +335,22 @@ export function editarMarcadorEquipo(marcador: MarcadorEquipoPlano, cambios: Par
 
 export function eliminarMarcadorEquipo(marcadorId: string, marcadores: MarcadorEquipoPlano[] = []): MarcadorEquipoPlano[] {
   return marcadores.filter((m) => m.id !== marcadorId);
+}
+
+/**
+ * Compatibilidad hacia atrás (2026-12-02): proyectos guardados ANTES de
+ * generalizar el vínculo interruptor→luminaria tenían `controlaMarcadorId`
+ * (un solo FK) en vez de `controlaMarcadorIds` (lista) — ver la nota
+ * larga en tipos.ts. Se corre UNA vez al cargar el proyecto (ver
+ * aplicarProyectoCargado en hooks/useCircuitos.ts), nunca al crear un
+ * marcador nuevo. `any` es a propósito acá: el dato legacy en disco no
+ * tiene el shape actual del tipo, por eso esto existe.
+ */
+export function migrarMarcadorEquipo(m: any): MarcadorEquipoPlano {
+  if (Array.isArray(m?.controlaMarcadorIds)) return m as MarcadorEquipoPlano;
+  const legacy = m?.controlaMarcadorId;
+  const { controlaMarcadorId: _legacy, ...resto } = m ?? {};
+  return { ...resto, controlaMarcadorIds: legacy ? [legacy] : [] } as MarcadorEquipoPlano;
 }
 
 /** Marcadores que apuntaban a una entidad eliminada quedan desvinculados (entidadId -> null), nunca borrados ni apuntando a un id muerto. */

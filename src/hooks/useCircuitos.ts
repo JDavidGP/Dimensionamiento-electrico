@@ -2164,7 +2164,7 @@ export function useCircuitos() {
     setSegmentosPlano((cargado.plano?.segmentos ?? []) as SegmentoPlano[]);
     setHabitacionesPlano((cargado.plano?.habitaciones ?? []) as HabitacionPlano[]);
     setRutasConductorPlano((cargado.plano?.rutasConductor ?? []) as RutaConductorPlano[]);
-    setMarcadoresEquipoPlano((cargado.plano?.marcadoresEquipo ?? []) as MarcadorEquipoPlano[]);
+    setMarcadoresEquipoPlano(((cargado.plano?.marcadoresEquipo ?? []) as unknown[]).map(App.plano.migrarMarcadorEquipo));
     setCircuitoActivoId(cargado.circuitos[0]?.id ?? null);
     setAvisoArchivo(`Proyecto "${cargado.proyecto.nombre}" cargado.`);
     setTimeout(() => setAvisoArchivo(""), 5000);

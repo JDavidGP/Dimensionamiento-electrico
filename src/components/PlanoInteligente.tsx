@@ -8,6 +8,7 @@ import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import type { useCircuitos } from "../hooks/useCircuitos.ts";
 import type { Punto, LineaCandidata, EntidadVinculadaRuta, MarcadorEquipoPlano, NodoPlano, SegmentoPlano } from "../modules/plano/tipos.ts";
 import type { TipoAmbiente } from "../modules/plano/tipoAmbiente.ts";
+import { TIPOS_INTERRUPTOR_PLANO } from "../shared/data/bibliotecaComponentes.ts";
 
 type RetornoHook = ReturnType<typeof useCircuitos>;
 
@@ -307,9 +308,12 @@ export default function PlanoInteligente({
   // equipo real, nunca un dato nuevo guardado. Solo markers cuyo tipo
   // tiene entidadVinculada "equipo" (contacto/luminaria/motor, nunca
   // "interruptor" suelto: no tiene forma de saber a qué circuito
-  // pertenece) + "interruptor_conmutado" (vía controlaMarcadorId, la
-  // luminaria que controla) — "puntos de luces CON SUS interruptores"
-  // explícitamente pedido así.
+  // pertenece) + cualquier interruptor con controlaMarcadorIds (vía las
+  // luminarias que controla, generalizado 2026-12-02 — antes solo
+  // "interruptor_conmutado" con un único vínculo) — "puntos de luces
+  // CON SUS interruptores" explícitamente pedido así. Un "doble" que
+  // controla 2 luminarias de circuitos distintos muestra ambas
+  // etiquetas juntas (ej. "C1, C3").
   const etiquetaCircuitoPorMarcadorId = useMemo(() => {
     function etiquetaDelEquipo(equipoId: string) {
       const equipo = equipos.find((e) => e.id === equipoId);
@@ -324,12 +328,14 @@ export default function PlanoInteligente({
         if (etiqueta) resultado[m.id] = etiqueta;
         continue;
       }
-      if (m.tipo === "interruptor_conmutado" && m.controlaMarcadorId) {
-        const luminaria = marcadoresEquipoPlano.find((otro) => otro.id === m.controlaMarcadorId);
-        if (luminaria?.entidadId) {
-          const etiqueta = etiquetaDelEquipo(luminaria.entidadId);
-          if (etiqueta) resultado[m.id] = etiqueta;
+      if (m.controlaMarcadorIds?.length) {
+        const etiquetas = new Set<string>();
+        for (const luminariaId of m.controlaMarcadorIds) {
+          const luminaria = marcadoresEquipoPlano.find((otro) => otro.id === luminariaId);
+          const etiqueta = luminaria?.entidadId ? etiquetaDelEquipo(luminaria.entidadId) : null;
+          if (etiqueta) etiquetas.add(etiqueta);
         }
+        if (etiquetas.size > 0) resultado[m.id] = [...etiquetas].join(", ");
       }
     }
     return resultado;
@@ -2225,30 +2231,63 @@ export default function PlanoInteligente({
                         )
                       );
                     })()}
-                    {m.tipo === "interruptor_conmutado" && (() => {
-                      // Vínculo marcador-a-marcador (usuario, 2026-11-25):
-                      // qué luminaria controla este interruptor conmutado —
+                    {TIPOS_INTERRUPTOR_PLANO.has(m.tipo) && (() => {
+                      // Vínculo marcador-a-marcador (usuario, 2026-11-25,
+                      // generalizado a arreglo 2026-12-02 — "interruptor
+                      // doble" con "un marcador 'doble' con 2 vínculos"):
+                      // qué luminaria(s) controla este interruptor —
                       // puramente geográfico/de plano, no es una entidad del
                       // sistema. Varios interruptores pueden apuntar a la
-                      // misma luminaria (escalera a 3/4 vías), a propósito.
+                      // misma luminaria (escalera a 3/4 vías) y un mismo
+                      // interruptor puede controlar varias luminarias
+                      // distintas (ej. "doble") — ambos casos a propósito.
                       const luminarias = marcadoresEquipoPlano.filter((otro) => otro.tipo.startsWith("luminaria"));
-                      const luminariaVinculada = luminarias.find((l) => l.id === m.controlaMarcadorId);
+                      const vinculadas = m.controlaMarcadorIds ?? [];
+                      const disponibles = luminarias.filter((l) => !vinculadas.includes(l.id));
+                      function quitarVinculo(luminariaId: string) {
+                        editarMarcadorEquipoPlano(m.id, { controlaMarcadorIds: vinculadas.filter((id) => id !== luminariaId) });
+                      }
+                      function agregarVinculo(luminariaId: string) {
+                        if (!luminariaId || vinculadas.includes(luminariaId)) return;
+                        editarMarcadorEquipoPlano(m.id, { controlaMarcadorIds: [...vinculadas, luminariaId] });
+                      }
                       return (
-                        <select
-                          value={m.controlaMarcadorId ?? ""}
-                          onChange={(e) => editarMarcadorEquipoPlano(m.id, { controlaMarcadorId: e.target.value || null })}
-                          style={{ width: "100%", padding: "4px 6px", marginTop: 4, borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.bg, color: colores.textMain, fontSize: 11.5 }}
-                        >
-                          <option value="">— Controla la luminaria: sin vincular —</option>
-                          {luminariaVinculada === undefined && m.controlaMarcadorId && (
-                            <option value={m.controlaMarcadorId}>(luminaria eliminada)</option>
+                        <div style={{ marginTop: 4 }}>
+                          {vinculadas.map((luminariaId) => {
+                            const luminaria = luminarias.find((l) => l.id === luminariaId);
+                            const etiqueta = luminaria
+                              ? luminaria.nombre || App.plano.obtenerComponente(luminaria.tipo)?.nombre || luminaria.tipo
+                              : "(luminaria eliminada)";
+                            return (
+                              <div key={luminariaId} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, color: colores.textMain, marginBottom: 2 }}>
+                                <span style={{ flex: 1 }}>Controla: {etiqueta}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => quitarVinculo(luminariaId)}
+                                  title="Quitar vínculo"
+                                  aria-label="Quitar vínculo"
+                                  style={{ border: "none", background: "none", color: colores.textDim, cursor: "pointer", fontSize: 12, padding: 0 }}
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            );
+                          })}
+                          {disponibles.length > 0 && (
+                            <select
+                              value=""
+                              onChange={(e) => agregarVinculo(e.target.value)}
+                              style={{ width: "100%", padding: "4px 6px", borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.bg, color: colores.textMain, fontSize: 11.5 }}
+                            >
+                              <option value="">{vinculadas.length > 0 ? "+ Vincular otra luminaria" : "— Controla la luminaria: sin vincular —"}</option>
+                              {disponibles.map((l) => (
+                                <option key={l.id} value={l.id}>
+                                  Controla: {l.nombre || App.plano.obtenerComponente(l.tipo)?.nombre || l.tipo}
+                                </option>
+                              ))}
+                            </select>
                           )}
-                          {luminarias.map((l) => (
-                            <option key={l.id} value={l.id}>
-                              Controla: {l.nombre || App.plano.obtenerComponente(l.tipo)?.nombre || l.tipo}
-                            </option>
-                          ))}
-                        </select>
+                        </div>
                       );
                     })()}
                   </div>

@@ -123,27 +123,39 @@ export const CATALOGO_COMPONENTES: Componente[] = [
   // --- Carga ---
   { id: "contacto", nombre: "Contacto (tomacorriente)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
   { id: "interruptor", nombre: "Interruptor", categoria: "carga", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
+  // Interruptor doble (usuario, 2026-12-02) — una sola placa física con
+  // DOS interruptores INDEPENDIENTES, cada uno con su propia carga (ej.
+  // luz de pasillo + luz de baño en la misma placa) — distinto de
+  // "conmutado" (3 vías, abajo), que es UN circuito controlado desde 2
+  // puntos. entidadVinculada: null, mismo criterio que "interruptor".
+  { id: "interruptor_doble", nombre: "Interruptor doble", categoria: "carga", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
   // Interruptor conmutado (3 vías) — usuario, 2026-11-25: "generar el
   // símbolo del interruptor conmutado junto el punto de luz que
   // controla, para ubicar geográficamente los interruptores conmutados
-  // junto su punto de luz". El vínculo real (qué luminaria controla
+  // junto su punto de luz". El vínculo real (qué luminaria(s) controla
   // CADA interruptor) vive en el marcador (MarcadorEquipoPlano.
-  // controlaMarcadorId, ver modules/plano/tipos.ts) — este catálogo
+  // controlaMarcadorIds, ver modules/plano/tipos.ts) — este catálogo
   // solo da el símbolo. entidadVinculada: null, igual que "interruptor"
   // (un interruptor no es un "equipo" con carga propia en el sistema).
   { id: "interruptor_conmutado", nombre: "Interruptor conmutado (3 vías)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
+  // Interruptor conmutado transitorio / de cruce (4 vías) — usuario,
+  // 2026-12-02: una escalera con 3+ puntos de control usa 2
+  // "conmutado" (3 vías) en los EXTREMOS y uno (o más) de ESTE tipo
+  // INTERMEDIO entre ellos, todos controlando la MISMA luminaria —
+  // mismo mecanismo de vínculo que "conmutado" arriba (controlaMarcadorIds
+  // ya soporta "varios interruptores apuntando a la misma luminaria").
+  { id: "interruptor_conmutado_transitorio", nombre: "Interruptor conmutado transitorio (4 vías)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
   { id: "luminaria", nombre: "Luminaria", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
-  // Variantes de luminaria SOLO por cómo se controla (usuario,
-  // 2026-11-23) — puramente documental/visual, ningún cálculo cambia
-  // según cuál sea: "conmutada" = 2 puntos de control (ej. escalera);
-  // "cascada" = una cadena de conmutados donde cada uno intermedio
-  // deriva a SU propia luz o sigue la cadena, cerrando con un
-  // interruptor sencillo en cada extremo — el cableado real entre
-  // interruptores NO se modela como conexiones del diagrama (rompería
-  // la cardinalidad simple fuente→tablero→carga del resto de la app
-  // para algo que no alimenta ningún cálculo); el símbolo distinto ya
-  // avisa que ese grupo tiene un esquema de control distinto a
-  // "interruptor sencillo" (que reusa el símbolo de luminaria común).
+  // "luminaria_conmutada"/"luminaria_cascada" — DEPRECADOS (usuario,
+  // 2026-12-02: "solo genera un símbolo de una luminaria con 2 entradas
+  // eso puede confundir"). Quedan en el catálogo SOLO por compatibilidad
+  // con marcadores ya colocados en proyectos existentes (siguen
+  // dibujándose normal) — ya NO aparecen en el selector de "Colocar
+  // equipo" de Plano (sacados de IDS_PLANO_EQUIPO más abajo). El
+  // reemplazo: una luminaria común + marcadores de interruptor sueltos
+  // (sencillo/doble/conmutado/conmutado transitorio) vinculados por
+  // controlaMarcadorIds — más piezas, pero cada una se mueve y se
+  // identifica por separado en vez de un símbolo combinado ambiguo.
   { id: "luminaria_conmutada", nombre: "Luminaria (conmutada)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
   { id: "luminaria_cascada", nombre: "Luminaria (cascada)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
   { id: "motor", nombre: "Motor", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
@@ -214,12 +226,31 @@ const IDS_PLANO_EQUIPO: Set<string> = new Set([
   "diferencial",
   "contacto",
   "interruptor",
+  "interruptor_doble",
   "interruptor_conmutado",
+  "interruptor_conmutado_transitorio",
   "luminaria",
-  "luminaria_conmutada",
-  "luminaria_cascada",
+  // "luminaria_conmutada"/"luminaria_cascada" sacados a propósito
+  // (usuario, 2026-12-02) — ver la nota larga junto a su definición en
+  // CATALOGO_COMPONENTES más arriba. Siguen en el catálogo, solo ya no
+  // se ofrecen para colocar un marcador NUEVO.
   "motor",
   "carga_especial",
+]);
+
+// Tipos de interruptor "de carga" (los que un electricista coloca junto a
+// un punto de luz) que pueden vincularse a luminarias vía
+// controlaMarcadorIds — generalizado 2026-12-02 a partir del rediseño
+// pedido por el usuario (sencillo/doble/conmutado/conmutado transitorio,
+// todos vinculan por ID en vez de por símbolo propio de luminaria
+// conmutada). Deliberadamente NO incluye "interruptor_principal" /
+// "interruptor_termomagnetico" / "interruptor_diferencial" (categoria
+// medicion_proteccion — viven en el tablero, no controlan luminarias).
+export const TIPOS_INTERRUPTOR_PLANO: ReadonlySet<string> = new Set([
+  "interruptor",
+  "interruptor_doble",
+  "interruptor_conmutado",
+  "interruptor_conmutado_transitorio",
 ]);
 
 /** Igual que componentesPorCategoria(), pero acotado a los tipos que un electricista de verdad ubica en un plano de planta — ver IDS_PLANO_EQUIPO arriba. Para "Colocar equipo" del Plano; el Diagrama unifilar sigue usando componentesPorCategoriaDiagrama (el catálogo completo, sin los `soloPlano`). */

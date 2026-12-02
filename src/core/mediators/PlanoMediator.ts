@@ -35,6 +35,7 @@ import {
   editarMarcadorEquipo,
   eliminarMarcadorEquipo,
   liberarMarcadoresDeEntidad,
+  migrarMarcadorEquipo,
   calcularEscala,
   calcularEscalaPorPerimetro,
   imagenAModelo,
@@ -241,6 +242,7 @@ export const PlanoMediator = {
   editarMarcadorEquipo,
   eliminarMarcadorEquipo,
   liberarMarcadoresDeEntidad,
+  migrarMarcadorEquipo,
 
   /**
    * Entidades candidatas para vincular a un marcador de este `tipo`, en

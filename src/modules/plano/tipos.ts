@@ -65,8 +65,27 @@ export interface MarcadorEquipoPlano {
   tipo: string;
   entidadId: string | null;
   nombre: string;
-  /** Vínculo marcador-a-marcador (usuario, 2026-11-25): para un interruptor conmutado, el id del marcador de luminaria que controla — null si no aplica o todavía no se vinculó. Varios interruptores pueden apuntar a la MISMA luminaria (3/4 vías), a propósito: no es un vínculo exclusivo. Distinto de `entidadId` (que vincula a una entidad REAL del sistema — circuito/tablero/equipo/etc.), este vínculo es puramente geográfico/de plano. */
-  controlaMarcadorId: string | null;
+  /**
+   * Vínculo(s) marcador-a-marcador (usuario, 2026-11-25, generalizado
+   * 2026-12-02): para CUALQUIER tipo de interruptor (sencillo, doble,
+   * conmutado, conmutado transitorio), los ids de los marcadores de
+   * luminaria que controla — [] si no aplica o todavía no se vinculó
+   * ninguno. Lista (no un solo id) por DOS motivos distintos a la vez:
+   *   - Varios interruptores pueden apuntar a la MISMA luminaria
+   *     (escalera de 3/4 vías) — eso ya era así desde el principio.
+   *   - Un "interruptor doble" (una sola placa, 2 interruptores
+   *     INDEPENDIENTES, cada uno con su propia carga — ej. luz de
+   *     pasillo + luz de baño) necesita poder controlar DOS luminarias
+   *     DISTINTAS desde el mismo marcador — usuario, 2026-12-02: "un
+   *     marcador doble con 2 vínculos".
+   * Sencillo/conmutado/conmutado-transitorio en la práctica usan 1 solo
+   * elemento, pero la lista queda genérica para cualquier tipo — no hay
+   * una regla de "máximo N" codificada, el instalador decide.
+   * Distinto de `entidadId` (que vincula a una entidad REAL del sistema
+   * — circuito/tablero/equipo/etc.), este vínculo es puramente
+   * geográfico/de plano.
+   */
+  controlaMarcadorIds: string[];
   /** Solo tiene sentido para tipo "fuente_agua" — radio del Volumen 1 de ITC-BT-27 (huella de la bañera/ducha), en metros. null/undefined = usa RADIO_VOLUMEN1_DEFECTO_M (ver modules/plano/volumenesBano.ts). */
   radioVolumen1M?: number | string | null;
 }

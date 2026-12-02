@@ -14,7 +14,7 @@ function nodo(id, x, y) {
   return { id, punto: { x, y } };
 }
 function marcadorCaja(id, x, y, nombre = "") {
-  return { id, punto: { x, y }, tipo: "caja_empalme", entidadId: null, nombre, controlaMarcadorId: null };
+  return { id, punto: { x, y }, tipo: "caja_empalme", entidadId: null, nombre, controlaMarcadorIds: [] };
 }
 function ruta(id, nodoIds, entidadId = null, entidadTipo = null) {
   return { id, nodoIds, nombre: "Ruta sin nombre", longitudM: 0, entidadId, entidadTipo };
