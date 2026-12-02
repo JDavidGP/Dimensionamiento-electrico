@@ -2,7 +2,7 @@
 
 Aplicación web para **calcular y dimensionar instalaciones eléctricas de baja tensión** según distintas normativas, pensada para técnicos e instaladores electricistas.
 
-> **Estado:** en desarrollo activo · versión 0.5  
+> **Estado:** en desarrollo activo  
 > **Autor:** Josué David Gibson Pérez, técnico electricista y técnico en energías renovables (Nicaragua)
 
 ---
