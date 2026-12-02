@@ -116,6 +116,7 @@ interface PlanoCanvasProps {
   candidatosTriangulacion?: Punto[];
   conexionesDiagrama?: ConexionDiagramaEnPlano[];
   onClickImagen?: (puntoImagen: Punto) => void;
+  onContextMenuImagen?: (puntoImagen: Punto) => void;
   onClickMarcador?: (marcador: MarcadorEquipoPlano) => void;
   onArrastrarHabitacion?: (habitacionId: string, deltaModelo: Punto, radioEngancheM: number) => void;
   onArrastrarMarcador?: (marcadorId: string, deltaModelo: Punto) => void;
@@ -172,6 +173,7 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
     candidatosTriangulacion = [],
     conexionesDiagrama = [],
     onClickImagen,
+    onContextMenuImagen,
     onClickMarcador,
     onArrastrarHabitacion,
     onArrastrarMarcador,
@@ -453,6 +455,21 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
     onClickImagen(puntoImagen);
   }
 
+  // Click DERECHO (usuario, 2026-11-29: "borrar pared de forma más
+  // fácil... que esté presente en todas las opciones de edición") —
+  // SIEMPRE disponible, en CUALQUIER modo, a diferencia de alClick (que
+  // hace algo distinto según `modo` y se bloquea en los modos de puro
+  // arrastre). preventDefault SIEMPRE que haya imagen cargada, para que
+  // el menú contextual nativo del navegador no tape el lienzo — incluso
+  // si el llamador no pasó onContextMenuImagen.
+  function alContextMenu(e: ReactMouseEvent<SVGSVGElement>): void {
+    if (!imagen) return;
+    e.preventDefault();
+    if (!onContextMenuImagen) return;
+    const puntoImagen = App.plano.aModelo(puntoPantallaDesdeEvento(e), transformVista);
+    onContextMenuImagen(puntoImagen);
+  }
+
   function alWheel(e: WheelEvent<SVGSVGElement>): void {
     if (!imagen) return;
     e.preventDefault();
@@ -650,6 +667,7 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
             height={tamanoCanvas.alto}
             style={{ display: "block", cursor: modo === "mover" || modo === "mover-ambiente" ? "grab" : "crosshair", userSelect: "none", WebkitUserSelect: "none" }}
             onClick={alClick}
+            onContextMenu={alContextMenu}
             onWheel={alWheel}
             onPointerDown={alPointerDown}
             onPointerMove={alPointerMove}

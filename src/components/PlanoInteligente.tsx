@@ -579,6 +579,44 @@ export default function PlanoInteligente({
     return caras.filter((c) => !existentes.has(clave(c.nodoIds))).length;
   }, [nodosPlano, segmentosPlano, habitacionesPlano]);
 
+  // Borra el nodo (cascada: sus segmentos/habitaciones/rutas dependientes)
+  // o, si no hay ninguno cerca, el segmento (pared/conductor) más cercano
+  // a `puntoImagen` — extraído del modo "Borrar" de siempre (ver más
+  // abajo) para reusarlo también desde el click derecho (usuario,
+  // 2026-11-29: "que [borrar] esté presente en todas las opciones de
+  // edición en vez de estar guardado en utilidades"). Devuelve true si
+  // borró algo, para poder avisar o no según corresponda.
+  function eliminarEnPuntoImagen(puntoImagen: Punto): boolean {
+    const escala = planoCalibracion?.escalaMetrosPorPixel ?? 1;
+    const puntoModelo = App.plano.imagenAModelo(puntoImagen, escala);
+    const nodoCercano = App.plano.nodoCercano(puntoModelo, nodosPlano, escala * 12); // ~12px de tolerancia en cualquier zoom
+    if (nodoCercano) {
+      eliminarNodoPlano(nodoCercano.id);
+      return true;
+    }
+    const segmentoCercano = segmentoMasCercano(puntoModelo, nodosPlano, segmentosPlano);
+    if (segmentoCercano) {
+      eliminarSegmentoPlano(segmentoCercano.id);
+      return true;
+    }
+    return false;
+  }
+
+  // Click DERECHO en cualquier modo (usuario, 2026-11-29: "borrar pared
+  // de forma más fácil... que esté presente en todas las opciones de
+  // edición"): borra la pared/conductor (o nodo) más cercano sin tener
+  // que cambiar al modo "Borrar" — nunca interrumpe el trazo en curso de
+  // ningún otro modo (es un evento aparte del click izquierdo). Mismo
+  // 2do seguro de siempre si te equivocás: "↺ Deshacer" (cada borrado ya
+  // guarda su propio punto de deshacer, ver eliminarNodoPlano/
+  // eliminarSegmentoPlano). Deliberadamente NO borra equipos acá —
+  // esos ya tienen su propio botón "×" en la lista de "Equipos en el
+  // plano", este atajo es específico para paredes/conductores/nodos.
+  function alContextMenuImagen(puntoImagen: Punto) {
+    const borro = eliminarEnPuntoImagen(puntoImagen);
+    if (!borro) mostrarAviso("Nada para borrar ahí cerca — acercate más a una pared, un conductor o un nodo.");
+  }
+
   function alClickImagen(puntoImagen: Punto) {
     if (modo === "mover") {
       const escala = planoCalibracion?.escalaMetrosPorPixel;
@@ -764,16 +802,7 @@ export default function PlanoInteligente({
     }
 
     if (modo === "eliminar") {
-      const escala = planoCalibracion?.escalaMetrosPorPixel ?? 1;
-      const puntoModelo = App.plano.imagenAModelo(puntoImagen, escala);
-      const nodoCercano = App.plano.nodoCercano(puntoModelo, nodosPlano, escala * 12); // ~12px de tolerancia en cualquier zoom
-      if (nodoCercano) {
-        eliminarNodoPlano(nodoCercano.id);
-        return;
-      }
-      // Si no hay nodo cerca, probar con el segmento más cercano.
-      const segmentoCercano = segmentoMasCercano(puntoModelo, nodosPlano, segmentosPlano);
-      if (segmentoCercano) eliminarSegmentoPlano(segmentoCercano.id);
+      eliminarEnPuntoImagen(puntoImagen);
     }
   }
 
@@ -1577,6 +1606,7 @@ export default function PlanoInteligente({
           onTrazarRectangulo={alTrazarRectangulo}
           asistenciaBordes={asistenciaBordes}
           onClickImagen={alClickImagen}
+          onContextMenuImagen={alContextMenuImagen}
           onClickMarcador={alClickMarcador}
           paredesCandidatas={paredesCandidatas}
           puertasCandidatas={puertasCandidatas}
