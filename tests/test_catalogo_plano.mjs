@@ -40,6 +40,9 @@ const ESENCIALES = [
   "luminaria",
   "motor",
   "carga_especial",
+  "calefactor",
+  "termotanque",
+  "aire_acondicionado",
 ];
 for (const id of ESENCIALES) {
   assert(idsPlano.includes(id), `'${id}' está en el selector del Plano`);
@@ -71,6 +74,10 @@ assert(idsDiagrama.includes("circuito"), "'Circuito (PIA)' aparece en el selecto
 assert(idsDiagrama.includes("diferencial"), "'Diferencial (ID)' aparece en el selector del Diagrama unifilar (mudado del Plano)");
 assert(!idsDiagrama.includes("caja_empalme") && !idsDiagrama.includes("fuente_agua"), "'Caja de empalme'/'Fuente de agua' siguen sin aparecer en el Diagrama unifilar (puramente de Plano)");
 assert(idsDiagrama.includes("transformador") && idsDiagrama.includes("medidor"), "El Diagrama unifilar SIGUE teniendo sus propios tipos de topología (sin tocar)");
+assert(
+  idsDiagrama.includes("calefactor") && idsDiagrama.includes("termotanque") && idsDiagrama.includes("aire_acondicionado"),
+  "Calefactor/Termotanque/Aire acondicionado también aparecen en el Diagrama unifilar (mismo criterio que motor/contacto, sin soloPlano)"
+);
 
 // --- 5. El catálogo completo (componentesPorCategoria, sin filtrar) sigue trayendo TODO, cero cambio de comportamiento ---
 const idsCompletos = idsDe(componentesPorCategoria());

@@ -227,3 +227,4 @@ del mes que corresponda) — así este archivo se mantiene al día solo.
 - 🎯 `2026-12-03` Decisión de producto: ocultar "Importar PDF (IA local)" de la UI para no atrasar la primera publicación (código intacto, se reactiva más adelante)
 - 🎯 `2026-12-03` Simplificación de catálogo: "Circuito (PIA)" y "Diferencial (ID)" se mudan del Plano al Diagrama unifilar (viven mejor ahí); "Puesta a tierra" ahora en ambos formatos
 - 🐛 `2026-12-03` Diagrama unifilar: "Vincular a" nunca resolvía nodos de tipo circuito/diferencial (DiagramaMediator no los conocía) ni los liberaba al borrar la entidad real (bug preexistente, independiente del cambio de catálogo)
+- ✨ `2026-12-03` Símbolos propios para Calefactor, Termotanque y Aire acondicionado (antes caían en "Carga especial" genérico) — en Plano y Diagrama unifilar, reconocidos también al importar/generar por palabra clave

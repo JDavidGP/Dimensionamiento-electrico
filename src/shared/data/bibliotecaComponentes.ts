@@ -172,6 +172,19 @@ export const CATALOGO_COMPONENTES: Componente[] = [
   { id: "luminaria_cascada", nombre: "Luminaria (cascada)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
   { id: "motor", nombre: "Motor", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
   { id: "carga_especial", nombre: "Carga especial", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
+  // Calefactor / Termotanque / Aire acondicionado — usuario, 2026-12-03:
+  // simplificando el selector de "Colocar equipo" a lo que de verdad se
+  // usa, decidió sacar varios marcadores (ver "circuito"/"diferencial"
+  // mudados al Diagrama, misma ronda) pero "voy a dejar también el
+  // símbolo de calefactor aire acondicionado y termotanque" — mismo
+  // criterio que motor/contacto (entidadVinculada "equipo", sin
+  // soloPlano: aparecen en Plano Y Diagrama). Antes cualquiera de los 3
+  // caía en el genérico "Carga especial" — símbolo propio para que se
+  // distingan a simple vista en el plano. Reconocidos también por
+  // elegirSimboloEquipo (seleccionSimbolo.ts) al importar/generar.
+  { id: "calefactor", nombre: "Calefactor", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
+  { id: "termotanque", nombre: "Termotanque", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
+  { id: "aire_acondicionado", nombre: "Aire acondicionado", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
 
   // --- Control ---
   { id: "inversor", nombre: "Inversor", categoria: "control", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
@@ -253,6 +266,9 @@ const IDS_PLANO_EQUIPO: Set<string> = new Set([
   // se ofrecen para colocar un marcador NUEVO.
   "motor",
   "carga_especial",
+  "calefactor",
+  "termotanque",
+  "aire_acondicionado",
 ]);
 
 // Tipos de interruptor "de carga" (los que un electricista coloca junto a

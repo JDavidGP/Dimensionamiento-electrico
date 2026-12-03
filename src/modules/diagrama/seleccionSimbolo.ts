@@ -36,6 +36,14 @@ export function elegirSimboloEquipo(equipo: EquipoParaElegirSimbolo): string {
 
   if (/\b(luz|luces|luminaria|lampara|bombillo|foco|reflector)\b/.test(texto)) return "luminaria";
 
+  // Electrodomésticos específicos (usuario, 2026-12-03) — más
+  // específicos que "motor" en general, por eso van antes: un
+  // "compresor del aire acondicionado" o el "motor del termotanque" no
+  // deben caer en "motor" solo porque la palabra aparece de paso.
+  if (/\b(termotanque|calentador de agua|boiler|calentador solar)\b/.test(texto)) return "termotanque";
+  if (/\b(calefactor|radiador electrico|estufa electrica)\b/.test(texto)) return "calefactor";
+  if (/\b(aire acondicionado|climatizador|minisplit|mini split|split)\b/.test(texto)) return "aire_acondicionado";
+
   if (equipo.tipoEquipoNEC === "MOTOR" || /\bmotor\b/.test(texto)) return "motor";
 
   if (/\b(toma|tomacorriente|enchufe|receptaculo)\b/.test(texto)) return "contacto";

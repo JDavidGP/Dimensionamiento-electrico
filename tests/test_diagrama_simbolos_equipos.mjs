@@ -48,7 +48,7 @@ await page.waitForTimeout(200);
 await page.getByText("¿Preferís pegar una lista? Importar equipos por texto").click();
 await page.waitForTimeout(150);
 await page.locator("textarea").fill(
-  "C1\n7 Luz interruptor sencillo 60W\n6 Luz conmutada 60W\n4 Luz cascada 60W\n2 Toma cocina 100W"
+  "C1\n7 Luz interruptor sencillo 60W\n6 Luz conmutada 60W\n4 Luz cascada 60W\n2 Toma cocina 100W\n1 Calefactor baño 1000W\n1 Termotanque cocina 1500W\n1 Aire acondicionado cuarto 800W"
 );
 await page.getByRole("button", { name: "Previsualizar", exact: true }).click();
 await page.waitForTimeout(200);
@@ -69,6 +69,14 @@ assert((await svgDiagrama.getByText(/Luminaria \(conmutada\)/).count()) === 1, "
 assert((await svgDiagrama.getByText(/Luminaria \(cascada\)/).count()) === 1, "El equipo 'cascada' usa el símbolo de luminaria cascada");
 assert((await svgDiagrama.getByText(/^Luminaria · vinculado$/).count()) === 1, "El equipo 'interruptor sencillo' usa el símbolo de luminaria común (sin variante)");
 assert((await svgDiagrama.getByText(/^Contacto \(tomacorriente\)/).count()) === 1, "El equipo 'Toma cocina' usa el símbolo de tomacorriente, no uno genérico");
+// Acotado al SUBTÍTULO ("Tipo · vinculado", ver DiagramaSvgContenido.tsx)
+// en vez de buscar el prefijo suelto: acá el nombre del equipo
+// arranca con el mismo nombre del tipo ("Calefactor baño"), así que un
+// patrón sin anclar matchearía DOS textos (la etiqueta propia del nodo
+// Y el subtítulo) en vez de uno solo.
+assert((await svgDiagrama.getByText(/^Calefactor · vinculado$/).count()) === 1, "El equipo 'Calefactor baño' usa su propio símbolo, no 'Carga especial' (usuario, 2026-12-03)");
+assert((await svgDiagrama.getByText(/^Termotanque · vinculado$/).count()) === 1, "El equipo 'Termotanque cocina' usa su propio símbolo, no 'Carga especial'");
+assert((await svgDiagrama.getByText(/^Aire acondicionado · vinculado$/).count()) === 1, "El equipo 'Aire acondicionado cuarto' usa su propio símbolo, no 'Carga especial'");
 
 console.log("\nErrores de página:", errores);
 assert(errores.length === 0, "Sin errores de página en todo el flujo");
