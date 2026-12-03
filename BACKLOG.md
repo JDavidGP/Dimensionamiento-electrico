@@ -58,6 +58,41 @@ tengamos, va acá como checklist, priorizada.
 - **Antes de programar:** candidato a una pregunta corta con
   `AskUserQuestion` (2-3 opciones concretas) antes de tocar código,
   siguiendo la regla de CLAUDE.md.
+- **Investigación de catálogo real, verificada (2026-12-03)** — el
+  usuario investigó tamaños/entradas reales de fabricantes y pidió
+  verificación contra fuentes reales antes de usarlos (varias rondas
+  de ida y vuelta, cazando 2 datos inventados en el camino: una tienda
+  "BricoEléctrico" que SÍ resultó ser real tras una segunda verificación
+  más a fondo, y una caja "450×215×65" que resultó real pero de
+  **Seavi**, no Solera). Tabla confirmada (NEC/CIEN usa pulgadas; esto
+  es todo REBT/mm, falta el equivalente en pulgadas para NEC/CIEN):
+
+  | Dimensión (mm) | Entradas | Ø tubo (mm) | Fabricante/ref. |
+  |---|---|---|---|
+  | Ø60×40 | 7 | 16 | Solera 513 |
+  | Ø100×50 | 6 | 32 | Solera 515 |
+  | 100×100×45 | 12 | 25 | genérico (Obramat) |
+  | 160×100×50 | 16 | 25 | Solera 563 / Obramat |
+  | 150×150×50 | 12 | 32 | Solera 223/623 |
+  | 200×130×60 | 20 | 32 | genérico (Obramat) |
+  | 200×200×65 | 16 | 40 | genérico (Obramat) |
+  | 300×200×60 | 20 | 40 | Solera 5502GW |
+  | 250×250×60 | 20 | 40 | genérico (Obramat) |
+  | 300×500×60 (⚠ NO 85mm) | 50 | 40 | Solera 5506HGW/5507 |
+  | 400×160×70 | 30 | 40 | Solera 5540 |
+  | 450×215×65 | 12×Ø40 + 16×Ø32 | 40 y 32 | **Seavi** ref. 23324 (empotrar) / 23219 (pladur) |
+  | 500×160×70 | 12×Ø40 + 18×Ø50 | 40 y 50 | Solera 5550 |
+
+  Pendiente suelto que el usuario sigue cazando por su cuenta: ficha
+  que confirme "enlazable" específicamente para la Seavi 450×215×65
+  (es un rasgo de la serie, pero no confirmado para ESA referencia
+  puntual). Todo lo demás de la tabla ya está confirmado por al menos
+  2 fuentes independientes (incluido el fabricante en varios casos).
+  No incluye todavía diámetros de entrada 16/20mm (los más comunes en
+  circuitos interiores de vivienda, según la Tabla 2 real de la
+  ITC-BT-21 — ver conversación, 25/32/40mm es lo típico para
+  derivación individual/entradas más grandes, no para circuitos
+  interiores chicos).
 
 ### 2. Distancia pedida 2 veces en el formulario de tablero/fuente de energía
 - **De dónde salió:** mismo lote, 2026-12-01/02.
