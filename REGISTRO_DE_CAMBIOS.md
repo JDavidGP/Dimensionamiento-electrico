@@ -228,3 +228,5 @@ del mes que corresponda) — así este archivo se mantiene al día solo.
 - 🎯 `2026-12-03` Simplificación de catálogo: "Circuito (PIA)" y "Diferencial (ID)" se mudan del Plano al Diagrama unifilar (viven mejor ahí); "Puesta a tierra" ahora en ambos formatos
 - 🐛 `2026-12-03` Diagrama unifilar: "Vincular a" nunca resolvía nodos de tipo circuito/diferencial (DiagramaMediator no los conocía) ni los liberaba al borrar la entidad real (bug preexistente, independiente del cambio de catálogo)
 - ✨ `2026-12-03` Símbolos propios para Calefactor, Termotanque y Aire acondicionado (antes caían en "Carga especial" genérico) — en Plano y Diagrama unifilar, reconocidos también al importar/generar por palabra clave
+- ✨ `2026-12-03` "Circuitos y resultados": la lista de circuitos tiene su propia cajita con scroll en celular (antes la página crecía sin límite con muchos circuitos) — sin cambios en desktop
+- 🐛 `2026-12-03` Bug de flexbox encontrado al implementar lo anterior: sin `flexShrink:0`, las tarjetas de circuito se aplastaban a ~14px de alto en vez de desbordar y dejar scrollear

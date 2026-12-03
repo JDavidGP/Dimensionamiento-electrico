@@ -254,6 +254,19 @@ export default function App() {
           .circuitos-grid { grid-template-columns: 1fr !important; }
         }
 
+        /* Lista de circuitos con su propio scroll acotado en celular
+           (usuario, 2026-12-03: "la lista... que tal hacerlo como una
+           lista que se desplaza... en vez de cargar toda la lista") —
+           cada circuito YA es un acordeón colapsado por defecto (ver
+           TablaResultados.tsx), el problema real es que la PÁGINA
+           entera crece sin límite con muchos circuitos. Acá se le da a
+           la lista su propia "cajita" con scroll interno, como una
+           lista nativa — nada cambia en desktop, donde sobra espacio
+           vertical y no hace falta. */
+        @media (max-width: 680px) {
+          .circuitos-lista-scroll { max-height: 60vh; overflow-y: auto; }
+        }
+
         /* Mismo bug, mismo arreglo, pestaña Plano (usuario, celular,
            captura adjunta, 2026-11-25: "En móvil se ve bastante
            recortado y estirado") — la grilla de PlanoInteligente.jsx

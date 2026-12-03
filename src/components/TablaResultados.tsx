@@ -158,7 +158,7 @@ export default function TablaResultados({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div className="circuitos-lista-scroll" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {circuitos.map((circuito) => {
         const r = resultados.find((res) => res.id === circuito.id);
         const equipos = equiposDe(circuito.id);
@@ -178,6 +178,16 @@ export default function TablaResultados({
               border: `1px solid ${activo ? colores.copper : colores.border}`,
               borderRadius: 4,
               overflow: "hidden",
+              // flexShrink:0 a propósito (usuario, 2026-12-03, cajita
+              // con scroll para la lista en celular): esta tarjeta vive
+              // dentro de un flex-column (.circuitos-lista-scroll) que
+              // ahora puede llevar max-height+overflow-y:auto en
+              // celular — sin esto, flexbox APLASTA cada tarjeta para
+              // que las 20 entren en la cajita en vez de desbordar y
+              // dejar scrollear (bug real encontrado al probar con
+              // muchos circuitos: las tarjetas quedaban de ~14px de
+              // alto, ilegibles).
+              flexShrink: 0,
             }}
           >
             {/* Encabezado del circuito */}
