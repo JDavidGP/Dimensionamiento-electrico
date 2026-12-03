@@ -1,0 +1,225 @@
+# Registro de cambios — DEC
+
+Historial de qué se arregló y qué se agregó, en orden, para consultar
+rápido sin tener que leer el `git log` ni la prosa larga de
+`README.md` → "Hoja de ruta". Pensado para responder rápido: "¿cuándo
+se arregló X?" / "¿qué se hizo esta semana?".
+
+**Cómo se generó:** a partir del historial real de commits (`git log`),
+clasificado automáticamente por palabras clave del mensaje. La
+clasificación es heurística, no perfecta — algún ✨ puede llevar un
+arreglo chico adentro, o viceversa. Para el detalle completo y exacto
+de una entrada puntual, el mensaje de commit real (`git log --grep`) o
+`README.md` → "Hoja de ruta" tienen la versión larga.
+
+**Leyenda:** 🐛 arreglo de bug · ✨ función nueva / mejora · 🔧
+infraestructura (CI, migración, limpieza) · 📝 documentación
+
+**De acá en adelante:** cada vez que se cierra un item del
+`BACKLOG.md`, se agrega como entrada nueva acá (al final, en la sección
+del mes que corresponda) — así este archivo se mantiene al día solo.
+
+---
+
+## Vista rápida: solo bugs (🐛)
+
+- `2026-11-19` Fix: la tensión del alimentador de un tablero ya respeta la normativa activa
+- `2026-11-19` Corregir desborde visual en "Circuitos y resultados" en móvil
+- `2026-11-19` Elimina el rol fijo de FuenteEnergia (entraba en conflicto con el rol por tablero)
+- `2026-11-20` Rediseñar el símbolo de luminaria en el diagrama unifilar (no se veía bien)
+- `2026-11-21` Arreglar CI: reintentar "npm ci" ante un bug conocido de npm, y luego cambiar a pnpm
+- `2026-11-21` Ajustar tolerancia de test_plano tras confirmar CI con pnpm
+- `2026-11-23` Quitar archivos residuales del origen en Replit del proyecto
+- `2026-11-23` Corregir confusión bi/tri en el prompt de importación por IA
+- `2026-11-23` Corregir duplicación de circuitos y etiqueta "Demanda NEC" fija
+- `2026-11-24` Corregir nota de validación desactualizada en REBT (IEC_ES)
+- `2026-11-25` Arreglar símbolos de equipo invisibles en Plano y layout de Plano en celular
+- `2026-11-25` Plano: corrige regresión de altura del agrupamiento de modos (de un commit anterior)
+- `2026-11-26` Protección AFCI: corrige pérdida silenciosa de diferencialId
+- `2026-11-26` Auditoría: corrige rutas huérfanas, checkbox fantasma y colorEstadoDe duplicada
+- `2026-11-27` Fix: "Deshacer" sacaba de pantalla completa en desktop
+- `2026-11-27` Fix: comentario desactualizado decía "25 símbolos" en vez de 33
+- `2026-11-28` Corregir puerto default de ORIGEN_PERMITIDO en .env.example
+- `2026-11-28` Plano: arreglar pantalla completa fantasma + pulir ambientes
+- `2026-11-28` Importar PDF (IA local): no confundir los dispositivos del cuadro (ICP/IGA/diferencial/DPS) con circuitos reales
+- `2026-11-28` Importar PDF (IA local): no usar la corriente nominal de un dispositivo del cuadro como si fuera carga de un circuito
+
+---
+
+## Registro completo por mes
+
+### Agosto 2026
+
+- ✨ `2026-08-31` Import proyecto Dimensionamiento Eléctrico Completo (DEC)
+- 🔧 `2026-08-31` Permitir servidor de desarrollo Vite desde Replit
+
+### Septiembre 2026
+
+- ✨ `2026-09-02` Conectar el alimentador de tablero a la UI (longitud, material, fases, tableroPadreId)
+- 🔧 `2026-09-02` Agregar package-lock.json
+- 📝 `2026-09-02` Documentar por qué factorSimultaneidadManual queda manual (sin tabla por normativa)
+- ✨ `2026-09-02` Chequeo adicional de caída de tensión acumulada (5% provisional)
+- ✨ `2026-09-03` Caída de tensión acumulada en cadena, recorriendo tableroPadreId hacia arriba
+- ✨ `2026-09-03` Agregación bottom-up del árbol de tableros + módulo origen (fundación)
+- ✨ `2026-09-03` Conectar calcularAlimentadorAgregado a la UI y a la cadena de caída acumulada
+- ✨ `2026-09-03` Botón "+ Subtablero" contextual — crear subpanel sin buscar el padre en un dropdown
+- 📝 `2026-09-03` Documentar la fuente real del 5% de caída acumulada (sin cambiar el valor)
+- 📝 `2026-09-03` Anotar decisión de planificación: Transformador espera a media tensión
+- ✨ `2026-09-03` Conectar validación de integridad de tablero a PanelTableros
+- ✨ `2026-09-03` Motor de balance de fases (dato + cálculo + agregación con subtableros)
+- ✨ `2026-09-04` Umbral de desbalance de fases: confirmado en 10%, modificable, con advertencia seria
+
+### Noviembre 2026 (semana 1: 15-19)
+
+- 📝 `2026-11-15` Añadir README del proyecto
+- ✨ `2026-11-15` Aviso de responsabilidad, nota de privacidad, fuentes locales y contraste AA
+- ✨ `2026-11-18` Integrar avisos legales, privacidad y accesibilidad
+- ✨ `2026-11-18` Agrega menú de opciones, entidad Transformador (sin conectar) y config de equipos especiales
+- ✨ `2026-11-18` Conecta balance de fases a la UI: asignación de líneas, colores y sugerencias
+- ✨ `2026-11-19` Cierra el pendiente de verificación de ampacidad 3/0-500 kcmil (NEC 310.16)
+- 🐛 `2026-11-19` Fix: la tensión del alimentador de un tablero ya respeta la normativa activa
+- ✨ `2026-11-19` Agrega el selector de tipo de instalación (domiciliaria/industrial)
+- ✨ `2026-11-19` Conecta fuentes de energía (Batería/Generador) como origen de un tablero
+- ✨ `2026-11-19` Agrega conmutación entre fuentes de energía (red local/batería/generador) a la UI
+- ✨ `2026-11-19` Diagrama unifilar — Fase 1: modelo de datos (nodos, conexiones, biblioteca)
+- ✨ `2026-11-19` Diagrama unifilar — Fase 2: motor de reglas eléctricas
+- ✨ `2026-11-19` Diagrama unifilar — Fase 3: editor mínimo (dibuja + conecta, sin cálculos)
+- ✨ `2026-11-19` Dibuja a mano los 25 símbolos del catálogo del diagrama unifilar
+- ✨ `2026-11-19` Sincroniza el diagrama unifilar con tableros/equipos/fuentesEnergia (y el caso inverso)
+- ✨ `2026-11-19` Cambia la UI a layout por pestañas tipo ViewPager2 (swipe + click)
+- ✨ `2026-11-19` Agrega lista propia de fuentes de energía con CRUD completo y su advertencia
+- ✨ `2026-11-19` Conecta Transformador como origen seleccionable (solo instalación industrial)
+- ✨ `2026-11-19` Amplía tipo de instalación a 3 niveles y oculta trifásico en el básico
+- ✨ `2026-11-19` Implementa factores de simultaneidad REBT ITC-BT-10 a nivel de tablero
+- ✨ `2026-11-19` Implementa memoria técnica / informe en PDF (5ta pestaña)
+- 🐛 `2026-11-19` Corregir desborde visual en "Circuitos y resultados" en móvil
+- ✨ `2026-11-19` Renombra Origen a Fuente de energía y corrige Tri en el alimentador
+- ✨ `2026-11-19` Fuente de energía — roles primero (principal/secundaria/auxiliar)
+- 🐛 `2026-11-19` Elimina el rol fijo de FuenteEnergia (entraba en conflicto con el rol por tablero)
+
+### Noviembre 2026 (semana 2: 20-21)
+
+- ✨ `2026-11-20` Sistema de etiquetado (código + función) y pestaña Directorio
+- ✨ `2026-11-20` Plano inteligente Fase 1 — calibración de escala + trazado manual
+- ✨ `2026-11-20` Plano inteligente Fase 2 — soporte de PDF + asistencia de bordes
+- ✨ `2026-11-20` Plano inteligente Fase 2 (2da/3ra ronda) — perspectiva, exportación DXF, rutas de conductor, ubicación de equipos
+- ✨ `2026-11-20` Directorio como árbol plegable y editable
+- ✨ `2026-11-20` Generador de ambiente por dimensión conocida + arrastrar ambiente
+- ✨ `2026-11-20` Importación de equipos por texto (alcance acotado)
+- ✨ `2026-11-20` Agrupar Diagrama unifilar y Plano bajo "Esquemas" (sub-pestañas)
+- ✨ `2026-11-20` Preferencia de representación por circuito (diagrama/plano/ambos/ninguno)
+- 🔧 `2026-11-20` Eliminar código muerto detectado en la revisión de interfaz/deuda
+- 🐛 `2026-11-20` Rediseñar el símbolo de luminaria en el diagrama unifilar
+- ✨ `2026-11-20` Rediseñar Fuentes de energía con rol global y Red local como fuente
+- ✨ `2026-11-20` CRUD completo de Transformador con lista propia
+- ✨ `2026-11-20` Embeber el diagrama unifilar en la memoria técnica (PDF)
+- ✨ `2026-11-20` Zoom/pan y autoorganización en el editor de diagrama unifilar
+- ✨ `2026-11-20` Calibrar el plano por perímetro total + medir espesor de pared
+- ✨ `2026-11-20` Sugerir paredes y puertas candidatas a partir de bordes del plano
+- ✨ `2026-11-21` Ubicar equipos por triangulación (2 distancias desde puntos conocidos)
+- ✨ `2026-11-21` Símbolos del diagrama como archivos .svg propios (uno por tipo)
+- 🔧 `2026-11-21` Migrar modules/geometria a TypeScript (arranque de la migración incremental)
+- ✨ `2026-11-21` Conectar la capacidad del transformador a un cálculo real (NEC 450.3(B))
+- ✨ `2026-11-21` Caída de tensión REBT (ITC-BT-19 §2.2.2): tabla completa vivienda/otras/transformador propio
+- ✨ `2026-11-21` Protección del transformador bajo IEC_ES (REBT): interruptor general BT + Icc en bornes vía %Z
+- ✨ `2026-11-21` Cortocircuito en bornes del transformador: cubrir también monofásico, y más allá de los bornes (X/R real + cadena de tableros)
+- ✨ `2026-11-21` Compensación ITC-BT-19 §2.2.2 entre derivación individual e instalación interior
+- ✨ `2026-11-21` Espesor de pared conectado a un cálculo real: motor geométrico de cruces + toggle de capas
+- ✨ `2026-11-21` Autocompletar distancia del circuito/alimentador desde el plano
+- ✨ `2026-11-21` Pegar una ruta de conductor a la posición exacta de un equipo marcado
+- ✨ `2026-11-21` Superponer el diagrama unifilar sobre el plano (vista combinada de solo lectura)
+- 🔧 `2026-11-21` Red de pruebas en el repo + CI (antes solo vivía en un scratchpad efímero)
+- ✨ `2026-11-21` Guardar/abrir proyecto como .pdf con los datos incrustados (en vez de .json)
+- ✨ `2026-11-21` Empaquetar como PWA instalable para celular
+- ✨ `2026-11-21` Implementar 2 paletas de color propuestas como temas alternables
+- ✨ `2026-11-21` Publicar la PWA en GitHub Pages (link público, sin listar)
+- 🐛 `2026-11-21` Arreglar CI: reintentar "npm ci" ante un bug conocido de npm → cambiar a pnpm
+- 🐛 `2026-11-21` Ajustar tolerancia de test_plano tras confirmar CI con pnpm
+
+### Noviembre 2026 (semana 3: 22-24)
+
+- ✨ `2026-11-22` Eliminar fuente de energía inline duplicada en el form de tablero
+- ✨ `2026-11-23` Importar proyecto desde PDF con IA local (Ollama)
+- 🐛 `2026-11-23` Quitar archivos residuales del origen en Replit del proyecto
+- 🐛 `2026-11-23` Corregir confusión bi/tri en el prompt de importación por IA
+- 🐛 `2026-11-23` Corregir duplicación de circuitos y etiqueta "Demanda NEC" fija
+- ✨ `2026-11-23` Armar el diagrama unifilar automáticamente al importar PDF con IA
+- ✨ `2026-11-23` Usar potencia real en vez de amperaje de breaker, y extraer longitud del alimentador
+- ✨ `2026-11-23` Trazar ambiente rectangular por arrastre en el plano
+- ✨ `2026-11-23` Símbolos distintos por tipo de control/carga + diagrama automático en importación por texto
+- ✨ `2026-11-23` Agregar cálculo de iluminación general por área (NEC/CIEN Tabla 220.12)
+- 🐛 `2026-11-24` Corregir nota de validación desactualizada en REBT (IEC_ES)
+- ✨ `2026-11-24` Quitar "Bi" de las opciones de fase para REBT (IEC_ES)
+- ✨ `2026-11-24` Agregar "Caja de empalme" como marcador nuevo en Plano
+- ✨ `2026-11-24` Simplificar "Sugerir paredes" a detección acotada por área
+- ✨ `2026-11-24` Generar grupo de equipos por cantidad + mover equipo ya colocado
+- ✨ `2026-11-24` Ocultar imagen de fondo + escalar símbolos al tamaño real del plano
+- 🔧 `2026-11-24` Saldar toda la deuda de pruebas conocidas (21 → 0)
+- ✨ `2026-11-24` Agregar diámetro mínimo de tubo REBT (ITC-BT-21, Tablas 2 y 5)
+- ✨ `2026-11-24` Conectar el llenado de conducto NEC a la pantalla de Tableros
+- ✨ `2026-11-24` Agregar "plano sin imagen" para instalaciones sin plano previo
+
+### Noviembre 2026 (semana 4: 25-26)
+
+- ✨ `2026-11-25` Renombrar Alto→Largo en Plano y agregar altura de techo real (general + por ambiente)
+- ✨ `2026-11-25` Motor de canalizaciones aéreas/subterráneas: agrupamiento NEC y profundidad NEC/REBT
+- ✨ `2026-11-25` Conectar diámetro de tubo REBT (ITC-BT-21) + agrupación (ITC-BT-19) + enterrado (ITC-BT-07) a la UI
+- ✨ `2026-11-25` Agregar enganche automático a "Mover ambiente" (plano rompecabezas)
+- ✨ `2026-11-25` Marcar ambientes como interior/exterior en el Plano
+- ✨ `2026-11-25` Agregar Deshacer y Restablecer al Plano
+- ✨ `2026-11-25` Plano: vincular equipos ya ingresados y pareja interruptor conmutado-luminaria
+- 🐛 `2026-11-25` Arreglar símbolos de equipo invisibles en Plano y layout de Plano en celular
+- ✨ `2026-11-25` Plano: detectar automáticamente TODAS las caras del grafo de paredes
+- ✨ `2026-11-25` Transformador: completar el campo de conexión Y/Δ en la UI
+- ✨ `2026-11-25` Plano: "Generar circuito" — generar de una todos los consumidores de un circuito, ya vinculados
+- ✨ `2026-11-25` Plano: "Sugerir ruta automática" — camino más corto sobre la red de conductores ya trazada
+- ✨ `2026-11-25` Importación PDF con IA local: avisar cuando el breaker no calza con la carga del circuito
+- ✨ `2026-11-25` Plano: marcador de Circuito (PIA), propio y vinculable, movible como unidad
+- ✨ `2026-11-25` Diferencial (ID): entidad REBT ITC-BT-25, agrupa circuitos, marcador propio en el Plano
+- ✨ `2026-11-25` Plano: agrupar la barra de 17 modos por etapa de trabajo
+- 🐛 `2026-11-25` Plano: corrige regresión de altura del agrupamiento de modos (de un commit anterior)
+- ✨ `2026-11-25` Altura de instalación del equipo sumada al conductor + aviso de desincronización plano↔circuito
+- ✨ `2026-11-26` Protección GFCI por tipo de ambiente — NEC 210.8(A)/(B)
+- 🐛 `2026-11-26` Protección AFCI por circuito — NEC 210.12(B) + corrige pérdida silenciosa de diferencialId
+- ✨ `2026-11-26` Volúmenes de seguridad del baño — REBT ITC-BT-27 (2D y luego altura real)
+- ✨ `2026-11-26` Plano: snap de ángulo al trazar pared/conductor, para trazos más limpios
+- 🐛 `2026-11-26` Auditoría: corrige rutas huérfanas, checkbox fantasma y colorEstadoDe duplicada
+- ✨ `2026-11-26` Plano: pellizco de 2 dedos (zoom + pan táctil) + pantalla completa + menú colapsable (mobile)
+- ✨ `2026-11-26` Plano: reconocer paredes con menos ruido (fusión de pared gruesa + largo mínimo)
+- ✨ `2026-11-26` Tableros: conectar la advertencia de desincronización del alimentador
+- ✨ `2026-11-26` Plano: la caja de empalme como punto real de la topología de ruteo
+- ✨ `2026-11-26` REBT: advertir diferencial faltante (ITC-BT-25 §2.1) + confirmar que no existe AFCI
+- ✨ `2026-11-26` Layout mobile general: tablas de Informe técnico + fundido de pestañas
+- ✨ `2026-11-26` Informe técnico: materiales — metros de conductor por calibre
+
+### Noviembre 2026 (semana 5: 27-29)
+
+- 🐛 `2026-11-27` Fix: "Deshacer" sacaba de pantalla completa en desktop
+- ✨ `2026-11-27` Plano: medidas directo sobre el lienzo (paredes/conductores + ambientes)
+- ✨ `2026-11-27` Plano: nombre del ambiente al tocarlo (modo Mover vista)
+- ✨ `2026-11-27` Plano: sombreado por ambiente, base para concepto abierto
+- ✨ `2026-11-27` Plano: ID del circuito junto a cada equipo real
+- ✨ `2026-11-27` Plano: "Colocar equipo" filtrado a lo que un electricista ubica en planta
+- 🐛 `2026-11-27` Fix: comentario desactualizado decía "25 símbolos" en vez de 33
+- ✨ `2026-11-27` GFCI en cocina: NEC 2023 210.8(A)(6) ya no condiciona a distancia de mesón/fregadero
+- 🔧 `2026-11-27` TypeScript: migración completa de módulos puros, mediadores, hooks y los ~25 componentes a .ts/.tsx (Fase 5)
+- ✨ `2026-11-27` Encabezado: renombrar título a "DEC", quitar versión, generalizar descripción
+- ✨ `2026-11-27` Agregar backend mínimo: cuentas + guardar/cargar proyectos
+- ✨ `2026-11-27` Conectar el frontend al backend: "Guardar en la nube"
+
+### Noviembre 2026 (semana 6: 28-29) / Diciembre 2026
+
+- 🔧 `2026-11-28` Agregar docker-compose.yml para Postgres en desarrollo
+- 🐛 `2026-11-28` Corregir puerto default de ORIGEN_PERMITIDO en .env.example
+- 🐛 `2026-11-28` Plano: arreglar pantalla completa fantasma + pulir ambientes
+- ✨ `2026-11-28` Importar PDF: avisar cuando el voltaje no es estándar de la normativa activa
+- ✨ `2026-11-28` Plano: nombre del ambiente al pasar el cursor, medidas giradas a la pared, ocultar datos hasta hacer click
+- ✨ `2026-11-28` Plano: enganche automático consistente con el zoom, menos amontonamiento al arrastrar ambientes
+- 🐛 `2026-11-28` Importar PDF (IA local): no confundir los dispositivos del cuadro (ICP/IGA/diferencial/DPS) con circuitos reales
+- 🐛 `2026-11-28` Importar PDF (IA local): no usar la corriente nominal de un dispositivo del cuadro como si fuera carga de un circuito
+- ✨ `2026-11-28` Diagrama unifilar: reflejar la cadena de protección REBT (IGA → DPS → ID → circuitos)
+- ✨ `2026-11-29` Importar PDF (IA local): respetar "toma dedicada" como tipo de circuito en vez de caer siempre en "mixto"
+- ✨ `2026-11-29` Diagrama unifilar: opción de vista horizontal para "Autoorganizar"
+- ✨ `2026-12-02` Plano: click derecho borra pared/conductor/nodo en cualquier modo de edición
+- 📝 `2026-12-02` Agregar CLAUDE.md: regla de pedidos acotados + notas sobre reparto de trabajo entre modelos
+- ✨ `2026-12-02` Rediseño de interruptores: sencillo/doble/conmutado/conmutado transitorio, vínculo por ID a varias luminarias
