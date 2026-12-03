@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Header from "./components/Header.tsx";
 import BarraProyecto from "./components/BarraProyecto.tsx";
 import FormularioCircuito from "./components/FormularioCircuito.tsx";
@@ -35,6 +35,39 @@ import { OPCIONES_TIPO_INSTALACION, TIPOS_INSTALACION } from "./shared/constants
 // intactos (nunca se tocan ni se borran) — esto solo deja de OFRECERLA;
 // se reactiva cambiando este booleano. Ver BACKLOG.md → "Rumbo a publicación".
 const MOSTRAR_IMPORTAR_PDF_IA = false;
+
+// Sección plegable detrás de un botón — mismo patrón ya usado por
+// ImportarEquiposTexto/CalcularIluminacionGeneral ("plegado por
+// defecto, no estorba a quien no lo usa"), extendido ahora a los 2
+// formularios de "Circuitos y resultados" (usuario, 2026-12-03,
+// pensando el mobile de esa pestaña: "2 botones, los de formularios
+// donde ingresas datos" — la lista/resultados se queda SIEMPRE
+// mostrada a propósito, no detrás de un botón: es lo que se consulta
+// todo el tiempo mientras se trabaja, no algo que se llena una vez).
+// Desmonta el contenido al cerrar (ninguno de los 2 formularios tiene
+// estado propio ni efectos — sus valores viven en el hook, arriba —
+// así que no se pierde nada al plegar).
+interface SeccionFormularioProps {
+  titulo: string;
+  abierto: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}
+function SeccionFormulario({ titulo, abierto, onToggle, children }: SeccionFormularioProps) {
+  return (
+    <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: abierto ? 18 : "10px 18px" }}>
+      <button
+        type="button"
+        onClick={onToggle}
+        style={{ background: "none", border: "none", color: colores.copper, fontWeight: 700, fontSize: 12.5, cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 6, width: "100%" }}
+      >
+        <span style={{ fontSize: 10 }}>{abierto ? "▾" : "▸"}</span>
+        {titulo}
+      </button>
+      {abierto && <div style={{ marginTop: 12 }}>{children}</div>}
+    </div>
+  );
+}
 
 // Tab layout + ViewPager2 (pedido del usuario, retomado 2026-11-19):
 // 7 pestañas, escalonadas por el ORDEN en que se van ingresando los
@@ -230,6 +263,22 @@ export default function App() {
   // sin fusionar sus lienzos (ver SubTabs.jsx). Puramente de presentación,
   // nunca se persiste (mismo criterio que `modo` en PlanoInteligente).
   const [subTabEsquemas, setSubTabEsquemas] = useState(0);
+
+  // Plegado de "Nuevo circuito"/"Agregar equipo" en "Circuitos y
+  // resultados" (ver SeccionFormulario arriba) — ABIERTOS por defecto
+  // a propósito (a diferencia de ImportarEquiposTexto/
+  // CalcularIluminacionGeneral, que son herramientas opcionales): son
+  // el flujo PRINCIPAL de la pestaña, plegarlos de entrada empeoraría
+  // el primer uso (pestaña vacía con 2 botones y nada para llenar).
+  // Igual se pueden plegar a mano cuando ya no hacen falta — el pedido
+  // del usuario era poder ocultarlos, no que arranquen ocultos. Se
+  // auto-REabren al editar/elegir un circuito si se habían plegado
+  // (usuario, 2026-12-03, elegido entre 2 opciones vía
+  // AskUserQuestion: "se abre solo" en vez de requerir siempre tocar
+  // el botón a mano) para no romper el flujo de "tocar editar en la
+  // lista y ya ver el formulario".
+  const [mostrarFormCircuito, setMostrarFormCircuito] = useState(true);
+  const [mostrarFormEquipo, setMostrarFormEquipo] = useState(true);
 
   return (
     <div style={{ background: colores.bg, minHeight: "100vh", color: colores.textMain, fontFamily: fuentes.display, overflowX: "hidden" }}>
@@ -446,27 +495,39 @@ export default function App() {
             contenido: (
               <div className="circuitos-grid" style={{ padding: "20px 24px", display: "grid", gap: 20, gridTemplateColumns: "minmax(280px, 340px) 1fr", alignItems: "start" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  <FormularioCircuito
-                    form={formCircuito}
-                    setForm={setFormCircuito}
-                    onGuardar={guardarCircuito}
-                    onCancelar={cancelarEdicionCircuito}
-                    error={errorCircuito}
-                    editando={editandoCircuitoId}
-                    normativaActiva={normativaActiva}
-                    tipoInstalacion={tipoInstalacion}
-                    onCambiarFases={cambiarFasesCircuito}
-                  />
+                  <SeccionFormulario
+                    titulo={editandoCircuitoId ? "Editando circuito" : "Datos del circuito"}
+                    abierto={mostrarFormCircuito}
+                    onToggle={() => setMostrarFormCircuito(!mostrarFormCircuito)}
+                  >
+                    <FormularioCircuito
+                      form={formCircuito}
+                      setForm={setFormCircuito}
+                      onGuardar={guardarCircuito}
+                      onCancelar={cancelarEdicionCircuito}
+                      error={errorCircuito}
+                      editando={editandoCircuitoId}
+                      normativaActiva={normativaActiva}
+                      tipoInstalacion={tipoInstalacion}
+                      onCambiarFases={cambiarFasesCircuito}
+                    />
+                  </SeccionFormulario>
 
-                  <FormularioEquipo
-                    form={formEquipo}
-                    setForm={setFormEquipo}
-                    onGuardar={guardarEquipo}
-                    onCancelar={cancelarEdicionEquipo}
-                    error={errorEquipo}
-                    editando={editandoEquipoId}
-                    circuitoActivo={circuitoActivo}
-                  />
+                  <SeccionFormulario
+                    titulo={editandoEquipoId ? "Editando equipo" : "Datos del equipo"}
+                    abierto={mostrarFormEquipo}
+                    onToggle={() => setMostrarFormEquipo(!mostrarFormEquipo)}
+                  >
+                    <FormularioEquipo
+                      form={formEquipo}
+                      setForm={setFormEquipo}
+                      onGuardar={guardarEquipo}
+                      onCancelar={cancelarEdicionEquipo}
+                      error={errorEquipo}
+                      editando={editandoEquipoId}
+                      circuitoActivo={circuitoActivo}
+                    />
+                  </SeccionFormulario>
 
                   <ImportarEquiposTexto
                     onPrevisualizar={previsualizarImportacionEquipos}
@@ -488,10 +549,22 @@ export default function App() {
                     resultados={resultadosParaTabla}
                     equiposDe={equiposDe}
                     circuitoActivoId={circuitoActivoId}
-                    onSeleccionarCircuito={setCircuitoActivoId}
-                    onEditarCircuito={iniciarEdicionCircuito}
+                    onSeleccionarCircuito={(id) => {
+                      setCircuitoActivoId(id);
+                      // Elegir un circuito para agregarle equipo auto-abre
+                      // ese formulario (ver nota de mostrarFormEquipo arriba)
+                      // — nunca al DEScolapsar (id === null), eso no lo pidió nadie.
+                      if (id) setMostrarFormEquipo(true);
+                    }}
+                    onEditarCircuito={(id) => {
+                      iniciarEdicionCircuito(id);
+                      setMostrarFormCircuito(true);
+                    }}
                     onEliminarCircuito={eliminarCircuito}
-                    onEditarEquipo={iniciarEdicionEquipo}
+                    onEditarEquipo={(id) => {
+                      iniciarEdicionEquipo(id);
+                      setMostrarFormEquipo(true);
+                    }}
                     onEliminarEquipo={eliminarEquipo}
                     tableros={tableros}
                     onAsignarTablero={asignarCircuitoATablero}
