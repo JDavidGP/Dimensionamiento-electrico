@@ -21,7 +21,7 @@ function assert(cond, msg) {
   if (!cond) { console.error("FALLO:", msg); process.exitCode = 1; } else { console.log("OK:", msg); }
 }
 
-// El campo "Distancia de la fuente de energía (m)" solo se muestra fuera
+// El campo "Distancia propia de este tablero (m)" solo se muestra fuera
 // de Residencial básico (ver TIPOS_INSTALACION, constantes.js) — mismo
 // paso que ya usan test_transformador_gate.mjs/test_edicion_tablero.mjs.
 await page.getByRole("button", { name: "Normativa", exact: true }).click();
@@ -35,7 +35,7 @@ await page.waitForTimeout(300);
 await page.getByRole("button", { name: "+ Nuevo tablero" }).click();
 await page.waitForTimeout(150);
 await page.locator("label:has-text('Nombre del tablero')").locator("..").locator("input").fill("Tablero plano");
-await page.locator("label:has-text('Distancia de la fuente de energía')").locator("..").locator("input").fill("1");
+await page.locator("label:has-text('Distancia propia de este tablero')").locator("..").locator("input").fill("1");
 await page.getByRole("button", { name: "+ Crear tablero" }).click();
 await page.waitForTimeout(200);
 
@@ -115,7 +115,7 @@ assert((await page.getByText(/desincronizada/).count()) === 0, "Recién sincroni
 // --- 5. Editar el campo a mano a un valor distinto -> provoca la desincronización ---
 await page.getByRole("button", { name: "Editar tablero Tablero plano" }).click();
 await page.waitForTimeout(150);
-await page.locator("label:has-text('Distancia de la fuente de energía')").locator("..").locator("input").fill("12");
+await page.locator("label:has-text('Distancia propia de este tablero')").locator("..").locator("input").fill("12");
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 

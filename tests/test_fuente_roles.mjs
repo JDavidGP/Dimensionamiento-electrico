@@ -55,7 +55,7 @@ assert((await page.locator("label").filter({ hasText: /^Capacidad contratada/ })
 
 // --- 5. Notas después de distancia ---
 const labels = await page.locator("label").allTextContents();
-const idxDistancia = labels.findIndex((l) => l.startsWith("Distancia de la fuente de energía"));
+const idxDistancia = labels.findIndex((l) => l.startsWith("Distancia propia de este tablero"));
 const idxNotas = labels.findIndex((l) => l === "Notas (opcional)");
 assert(idxDistancia >= 0 && idxNotas === idxDistancia + 2, `'Notas (opcional)' aparece justo después de la fila Distancia/Material (idx distancia=${idxDistancia}, idx notas=${idxNotas}, labels entre medio: ${JSON.stringify(labels.slice(idxDistancia, idxNotas + 1))})`);
 

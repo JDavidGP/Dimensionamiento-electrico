@@ -55,7 +55,7 @@ await page.waitForTimeout(150);
 // 2026-11-20). Hay que expandir la fuente ahí para verlos.
 await page.locator("div").filter({ hasText: "Banco solar 5kWh" }).filter({ hasText: "Batería" }).last().click();
 await page.waitForTimeout(150);
-assert((await page.locator("label").filter({ hasText: "Distancia donde se conecta" }).count()) === 1, "El campo de distancia de la fuente dice 'Distancia donde se conecta (m)'");
+assert((await page.locator("label").filter({ hasText: "Distancia por defecto" }).count()) === 1, "El campo de distancia de la fuente dice 'Distancia por defecto (m)'");
 assert((await page.locator("label").filter({ hasText: "Material del conductor" }).count()) >= 1, "El campo de material dice 'Material del conductor' (aparece también en el form de circuito)");
 
 await page.getByPlaceholder("Ej: Tablero principal, Subpanel cocina").fill("TD-Hibrido");

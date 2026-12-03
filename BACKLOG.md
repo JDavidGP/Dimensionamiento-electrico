@@ -94,14 +94,7 @@ tengamos, va acá como checklist, priorizada.
   derivación individual/entradas más grandes, no para circuitos
   interiores chicos).
 
-### 2. Distancia pedida 2 veces en el formulario de tablero/fuente de energía
-- **De dónde salió:** mismo lote, 2026-12-01/02.
-- **Qué falta:** confirmado que NO es un bug (son 2 datos distintos
-  dentro del formulario), pero la UI no lo deja claro y genera
-  confusión. Falta mejorar el texto/ubicación de los campos para que
-  se entienda que no es una duplicación por error.
-
-### 3. Posible confusión tri/bifásico en una importación por IA
+### 2. Posible confusión tri/bifásico en una importación por IA
 - **De dónde salió:** mismo lote, 2026-12-01/02. El usuario reportó un
   caso donde pudo haber un error de la IA local al extraer tri/bi
   fásico de un PDF, pero sin un PDF concreto para reproducirlo (ya se

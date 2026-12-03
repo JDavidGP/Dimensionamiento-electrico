@@ -1655,7 +1655,7 @@ export default function PanelTableros({
           )}
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <Campo label="Distancia de la fuente de energía (m)">
+            <Campo label="Distancia propia de este tablero (m)">
               <input
                 style={inputStyle()}
                 type="number"
@@ -1674,14 +1674,25 @@ export default function PanelTableros({
               </div>
             </Campo>
           </div>
+          {/* Aclaración explícita (usuario, 2026-12-03: "la distancia
+              pedida 2 veces... genera confusión" — confirmado que NO
+              es una duplicación, son 2 datos distintos: ESTE campo es
+              el valor propio de ESTE tablero; el de la pestaña
+              "Fuentes de energía" es el valor POR DEFECTO que se usa
+              cuando un tablero no declara el suyo, ver
+              conRespaldoDeFuente en TableroMediator.ts). Antes decía
+              solo qué mide la distancia, sin nombrar que hay un
+              segundo campo relacionado en otra pestaña — de ahí la
+              confusión reportada. */}
           <div style={{ fontSize: 10.5, color: colores.textDim, lineHeight: 1.4, margin: "-4px 0 12px" }}>
-            Distancia medida desde la fuente de energía (red local, batería, generador, tablero padre o transformador) hasta este tablero.
+            Distancia específica de ESTE tablero hasta su fuente/padre (red local, batería, generador, tablero padre o transformador). Si la dejás vacía,
+            se usa la distancia <strong>por defecto</strong> de esa fuente, configurable en la pestaña "Fuentes de energía" — nunca se suman, se usa una de las dos.
           </div>
           </>
           ) : (
             fuentesEnergia.some((f) => f.id === form.tableroPadreId) && (
               <div style={{ fontSize: 10.5, color: colores.textDim, lineHeight: 1.4, margin: "-4px 0 12px" }}>
-                La distancia, el material del conductor y el rol (principal/secundaria/auxiliar) de esta fuente se configuran en la pestaña "Fuentes de energía".
+                La distancia por defecto, el material del conductor y el rol (principal/secundaria/auxiliar) de esta fuente se configuran en la pestaña "Fuentes de energía".
               </div>
             )
           )}

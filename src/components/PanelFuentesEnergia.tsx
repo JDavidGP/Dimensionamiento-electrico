@@ -307,7 +307,7 @@ export default function PanelFuentesEnergia({ fuentesEnergia = [], crearFuenteEn
                       </Campo>
 
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                        <Campo label="Distancia donde se conecta (m)">
+                        <Campo label="Distancia por defecto (m)">
                           <input
                             type="number"
                             style={inputStyle()}
@@ -330,8 +330,20 @@ export default function PanelFuentesEnergia({ fuentesEnergia = [], crearFuenteEn
                           </div>
                         </Campo>
                       </div>
+                      {/* Aclaración explícita (usuario, 2026-12-03,
+                          "distancia pedida 2 veces... genera
+                          confusión"): este valor NO es del mismo
+                          tablero que el de la pestaña "Tableros" —
+                          es el que se usa SOLO cuando un tablero no
+                          declaró el suyo propio (ver
+                          etiquetaDistanciaAlimentador en
+                          PanelTableros.tsx / conRespaldoDeFuente en
+                          TableroMediator.ts). El label ahora dice
+                          "por defecto" en vez de "donde se conecta"
+                          para que no se lea como el mismo dato. */}
                       <div style={{ fontSize: 10.5, color: colores.textDim, lineHeight: 1.4, marginTop: -4 }}>
-                        Si un tablero cuelga directo de esta fuente y no declaró su propia distancia, el cálculo del alimentador usa esta como respaldo.
+                        Valor por defecto: lo usa cualquier tablero conectado directo a esta fuente que no declare su propia distancia (pestaña "Tableros") —
+                        nunca se suman, se usa una de las dos.
                       </div>
 
                       <Campo label="Horario de uso (opcional — vacío = sin restricción)">
