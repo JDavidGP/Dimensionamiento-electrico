@@ -523,6 +523,7 @@ export default function App() {
                           tableros={tableros}
                           equipos={equipos}
                           circuitos={circuitos}
+                          diferenciales={diferenciales}
                           fuentesEnergia={fuentesEnergia}
                           transformadores={transformadores}
                         />
@@ -643,6 +644,7 @@ export default function App() {
                   listaIntegridad={listaIntegridad}
                   nodosDiagrama={nodosDiagrama}
                   conexionesDiagrama={conexionesDiagrama}
+                  diferenciales={diferenciales}
                 />
               </div>
             ),
@@ -676,6 +678,7 @@ export default function App() {
                   eliminarMarcadorEquipoPlano={eliminarMarcadorEquipoPlano}
                   fuentesEnergia={fuentesEnergia}
                   transformadores={transformadores}
+                  diferenciales={diferenciales}
                 />
               </div>
             ),

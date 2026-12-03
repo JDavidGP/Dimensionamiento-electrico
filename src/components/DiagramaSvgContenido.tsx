@@ -98,6 +98,16 @@ export function ContenidoSvgDiagrama({
 }: ContenidoSvgDiagramaProps): ReactNode {
   function nombreMostrado(nodo: NodoDiagrama): string {
     const entidad = App.diagrama.resolverEntidad(nodo, entidadesPorRef);
+    // Circuito (PIA, mudado de Plano a Diagrama 2026-12-03) se
+    // identifica por `etiqueta` (ej. "TD1-C3") ANTES que por `nombre`
+    // — mismo criterio que el resto de la app (circuito.etiqueta ||
+    // circuito.nombre). Acotado a "circuito": los demás tipos
+    // (tablero/equipo/fuenteEnergia/transformador) siguen priorizando
+    // `nombre` como siempre, sin tocar su comportamiento.
+    if (nodo.tipo === "circuito") {
+      const etiqueta = (entidad as { etiqueta?: string } | null)?.etiqueta;
+      return etiqueta?.trim() || entidad?.nombre?.trim() || nodo.nombre;
+    }
     return entidad?.nombre?.trim() || nodo.nombre;
   }
 

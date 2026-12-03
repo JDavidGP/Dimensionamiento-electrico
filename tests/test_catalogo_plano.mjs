@@ -23,14 +23,15 @@ function idsDe(mapaPorCategoria) {
 
 const idsPlano = idsDe(componentesPorCategoriaPlano());
 
-// --- 1. Los 14 tipos esenciales (+ extras ya acordados) están todos ---
+// --- 1. Los 12 tipos esenciales (+ extras ya acordados) están todos ---
+// "circuito" (PIA) y "diferencial" (ID) mudados al Diagrama unifilar
+// (usuario, 2026-12-03: "ahí tiene más provecho esos símbolos") — ya
+// NO están acá, ver sección 2/7 más abajo.
 const ESENCIALES = [
   "tablero_electrico",
   "puesta_tierra",
   "caja_empalme",
   "fuente_agua",
-  "circuito",
-  "diferencial",
   "contacto",
   "interruptor",
   "interruptor_doble",
@@ -46,20 +47,29 @@ for (const id of ESENCIALES) {
 assert(idsPlano.length === ESENCIALES.length, `El selector del Plano tiene EXACTAMENTE ${ESENCIALES.length} tipos, ni uno más (real: ${idsPlano.length})`);
 
 // --- 2. Los tipos de topología eléctrica (solo Diagrama unifilar) NO aparecen en el Plano ---
-const SOLO_DIAGRAMA = ["medidor", "plc", "rele", "contactor", "bobina", "sensor", "transformador", "generador", "banco_baterias", "panel_fotovoltaico", "variador_frecuencia", "interruptor_principal", "interruptor_termomagnetico", "interruptor_diferencial", "spd", "fusible", "barra_distribucion", "acometida"];
+// Incluye "circuito"/"diferencial" (mudados del Plano acá, 2026-12-03).
+const SOLO_DIAGRAMA = ["medidor", "plc", "rele", "contactor", "bobina", "sensor", "transformador", "generador", "banco_baterias", "panel_fotovoltaico", "variador_frecuencia", "interruptor_principal", "interruptor_termomagnetico", "interruptor_diferencial", "spd", "fusible", "barra_distribucion", "acometida", "circuito", "diferencial"];
 for (const id of SOLO_DIAGRAMA) {
   assert(!idsPlano.includes(id), `'${id}' (topología eléctrica, solo Diagrama unifilar) NO aparece en el selector del Plano`);
 }
 
-// --- 3. "Puesta a tierra" existe en el catálogo completo, es soloPlano, sin entidad vinculada ---
+// --- 3. "Puesta a tierra" existe en el catálogo completo, sin entidad
+//     vinculada — a diferencia de Caja de empalme/Fuente de agua, el
+//     usuario pidió mantenerla en AMBOS formatos (2026-12-03), así que
+//     NO es soloPlano. ---
 const puestaTierra = obtenerComponente("puesta_tierra");
 assert(puestaTierra !== null, "'Puesta a tierra' existe en el catálogo completo");
-assert(puestaTierra.soloPlano === true, "'Puesta a tierra' es soloPlano — no aporta nada a la topología del Diagrama");
+assert(puestaTierra.soloPlano === undefined, "'Puesta a tierra' NO es soloPlano — también vive en el Diagrama unifilar, a pedido explícito del usuario");
 assert(puestaTierra.entidadVinculada === null, "'Puesta a tierra' nunca se vincula a ninguna entidad (puramente físico, igual criterio que Caja de empalme)");
 
-// --- 4. "Puesta a tierra" NO aparece en el Diagrama unifilar (mismo criterio que Caja de empalme/Fuente de agua) ---
+// --- 4. "Puesta a tierra" SÍ aparece en el Diagrama unifilar (excepción
+//     explícita, 2026-12-03) — "circuito"/"diferencial" TAMBIÉN, ahora
+//     que viven ahí. Caja de empalme/Fuente de agua siguen solo en Plano. ---
 const idsDiagrama = idsDe(componentesPorCategoriaDiagrama());
-assert(!idsDiagrama.includes("puesta_tierra"), "'Puesta a tierra' NO aparece en el selector del Diagrama unifilar");
+assert(idsDiagrama.includes("puesta_tierra"), "'Puesta a tierra' SÍ aparece en el selector del Diagrama unifilar (excepción a propósito)");
+assert(idsDiagrama.includes("circuito"), "'Circuito (PIA)' aparece en el selector del Diagrama unifilar (mudado del Plano)");
+assert(idsDiagrama.includes("diferencial"), "'Diferencial (ID)' aparece en el selector del Diagrama unifilar (mudado del Plano)");
+assert(!idsDiagrama.includes("caja_empalme") && !idsDiagrama.includes("fuente_agua"), "'Caja de empalme'/'Fuente de agua' siguen sin aparecer en el Diagrama unifilar (puramente de Plano)");
 assert(idsDiagrama.includes("transformador") && idsDiagrama.includes("medidor"), "El Diagrama unifilar SIGUE teniendo sus propios tipos de topología (sin tocar)");
 
 // --- 5. El catálogo completo (componentesPorCategoria, sin filtrar) sigue trayendo TODO, cero cambio de comportamiento ---

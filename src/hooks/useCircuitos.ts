@@ -582,7 +582,10 @@ export function useCircuitos() {
     // los nodos del diagrama que los representaban quedan desvinculados
     // (mismo criterio que eliminarEquipo, no queda ningún entidadId muerto).
     const equiposDelCircuito = equipos.filter((e) => e.circuitoId === id);
-    let nodosLiberados = nodosDiagrama;
+    // Libera primero el nodo del propio circuito (PIA, mudado de Plano
+    // a Diagrama 2026-12-03 — ahora SÍ puede tener nodo propio ahí),
+    // después el de cada uno de sus equipos.
+    let nodosLiberados = App.diagrama.liberarNodosDeEntidad(id, nodosDiagrama);
     for (const equipo of equiposDelCircuito) {
       nodosLiberados = App.diagrama.liberarNodosDeEntidad(equipo.id, nodosLiberados);
     }
@@ -1157,10 +1160,15 @@ export function useCircuitos() {
 
   function eliminarDiferencial(id: string): void {
     // Libera (no rompe) los circuitos que agrupaba — mismo criterio que
-    // eliminarTablero/eliminarFuenteEnergia/eliminarTransformador. Un
-    // diferencial no tiene nodo propio en el diagrama (soloPlano, ver
-    // bibliotecaComponentes.js), solo su marcador del plano.
+    // eliminarTablero/eliminarFuenteEnergia/eliminarTransformador.
+    // También el/los nodo(s) del diagrama que lo representaban — ya
+    // sea colocado a mano (mudado de Plano a Diagrama, 2026-12-03) o
+    // creado solo por sincronizarCadenaProteccionREBT (bug preexistente
+    // encontrado acá: ese nodo auto-sincronizado YA se creaba con
+    // entidadId real desde antes de este cambio, pero esta función
+    // nunca lo liberaba — quedaba apuntando a un diferencial muerto).
     setCircuitos(App.diferencial.liberarCircuitos(id, circuitos));
+    setNodosDiagrama(App.diagrama.liberarNodosDeEntidad(id, nodosDiagrama));
     setMarcadoresEquipoPlano(App.plano.liberarMarcadoresDeEntidad(id, marcadoresEquipoPlano));
     setDiferenciales(diferenciales.filter((d) => d.id !== id));
   }
@@ -1904,6 +1912,14 @@ export function useCircuitos() {
   // vincular nada a mano. Un equipo del circuito que YA tenga marcador
   // en el plano (de una ronda anterior) se salta, nunca se duplica —
   // mismo criterio de exclusión que "¿Equipo ya ingresado?".
+  //
+  // YA NO genera el marcador "circuito" (PIA) (usuario, 2026-12-03: el
+  // símbolo "circuito" se mudó al Diagrama unifilar, "ahí tiene más
+  // provecho" — dejó de ser un tipo de Plano, ver bibliotecaComponentes.ts).
+  // El botón se queda en el Plano solo para lo que de verdad importa
+  // acá: ubicar de una los equipos reales del circuito. Cada equipo ya
+  // muestra su propio ID de circuito (ver etiquetaCircuitoPorMarcadorId
+  // en PlanoInteligente.tsx), así que esa referencia visual no se pierde.
   function generarCircuitoMarcadoresEquipoPlano(puntoImagen: Punto, circuitoId: string) {
     if (!planoCalibracion) return null;
     const circuito = circuitos.find((c) => c.id === circuitoId);
@@ -1911,36 +1927,21 @@ export function useCircuitos() {
     const equiposDelCircuito = equipos.filter((e) => e.circuitoId === circuitoId);
     const yaVinculados = new Set(marcadoresEquipoPlano.map((m) => m.entidadId).filter(Boolean));
     const pendientes = equiposDelCircuito.filter((e) => !yaVinculados.has(e.id));
-    // El propio circuito (PIA, usuario, 2026-11-25: "la representación
-    // de los circuitos en sí... que realmente quiero mover en el
-    // plano") se genera junto con sus equipos — un marcador propio,
-    // vinculado al circuito (no a un equipo), de una sola vez. Se
-    // salta si el circuito YA tiene marcador (mismo criterio de
-    // dedup que el resto de esta función).
-    const circuitoYaTieneMarcador = yaVinculados.has(circuitoId);
-    if (pendientes.length === 0 && circuitoYaTieneMarcador) {
-      return { nuevos: [], circuitoGenerado: false, total: equiposDelCircuito.length };
+    if (pendientes.length === 0) {
+      return { nuevos: [], total: equiposDelCircuito.length };
     }
 
-    const nuevosEquipos: MarcadorEquipoPlano[] = [];
-    let circuitoGenerado = false;
     const nuevos: MarcadorEquipoPlano[] = [];
-    if (!circuitoYaTieneMarcador) {
-      const puntoModeloCircuito = App.plano.imagenAModelo(puntoImagen, planoCalibracion.escalaMetrosPorPixel);
-      nuevos.push(App.plano.crearMarcadorEquipo(puntoModeloCircuito, "circuito", circuito.id, circuito.nombre || ""));
-      circuitoGenerado = true;
-    }
     pendientes.forEach((equipo, i) => {
-      const puntoImagenI = { x: puntoImagen.x + (i + 1) * SEPARACION_GRUPO_PX, y: puntoImagen.y + (i + 1) * SEPARACION_GRUPO_PX };
+      const puntoImagenI = { x: puntoImagen.x + i * SEPARACION_GRUPO_PX, y: puntoImagen.y + i * SEPARACION_GRUPO_PX };
       const puntoModelo = App.plano.imagenAModelo(puntoImagenI, planoCalibracion.escalaMetrosPorPixel);
       const tipo = App.diagrama.elegirSimboloEquipo(equipo);
       const marcador = App.plano.crearMarcadorEquipo(puntoModelo, tipo, equipo.id, equipo.nombre || "");
       nuevos.push(marcador);
-      nuevosEquipos.push(marcador);
     });
     guardarPuntoDeshacerPlano();
     setMarcadoresEquipoPlano([...marcadoresEquipoPlano, ...nuevos]);
-    return { nuevos: nuevosEquipos, circuitoGenerado, total: equiposDelCircuito.length };
+    return { nuevos, total: equiposDelCircuito.length };
   }
 
   function eliminarMarcadorEquipoPlano(marcadorId: string): void {

@@ -4,7 +4,7 @@ import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import { ContenidoSvgDiagrama } from "./DiagramaSvgContenido.tsx";
 import type { NodoDiagrama, ConexionDiagrama } from "../modules/diagrama/tipos.ts";
 import type { Tablero, FuenteEnergia, Transformador } from "../core/services/DataProvider.ts";
-import type { Circuito, Equipo } from "../modules/validacion/tipos.ts";
+import type { Circuito, Equipo, Diferencial } from "../modules/validacion/tipos.ts";
 import type { TransformVista } from "../modules/geometria/vistaZoomPan.ts";
 import type { Punto } from "../modules/geometria/index.ts";
 
@@ -62,6 +62,7 @@ interface DiagramaUnifilarProps {
   tableros?: Tablero[];
   equipos?: Equipo[];
   circuitos?: Circuito[];
+  diferenciales?: Diferencial[];
   fuentesEnergia?: FuenteEnergia[];
   transformadores?: Transformador[];
 }
@@ -84,6 +85,7 @@ export default function DiagramaUnifilar({
   tableros = [],
   equipos = [],
   circuitos = [],
+  diferenciales = [],
   fuentesEnergia = [],
   transformadores = [],
 }: DiagramaUnifilarProps) {
@@ -109,7 +111,7 @@ export default function DiagramaUnifilar({
   const [orientacionAutoorganizar, setOrientacionAutoorganizar] = useState<"vertical" | "horizontal">("vertical");
   const arrastreVistaRef = useRef<Punto | null>(null); // último punto de PANTALLA mientras se arrastra la VISTA (pan) — null = no se está arrastrando
 
-  const entidadesPorRef = { tableros, equipos, fuentesEnergia, transformadores };
+  const entidadesPorRef = { tableros, equipos, fuentesEnergia, transformadores, circuitos, diferenciales };
 
   function mostrarAviso(texto: string): void {
     setAviso(texto);
@@ -117,13 +119,19 @@ export default function DiagramaUnifilar({
   }
 
   /** Nombre/contexto legible de una entidad candidata, para las listas de vínculo. */
-  function etiquetaEntidad(tipoNodo: string, entidad: { nombre?: string; circuitoId?: string | null }): string {
+  function etiquetaEntidad(tipoNodo: string, entidad: { nombre?: string; etiqueta?: string; circuitoId?: string | null }): string {
     const comp = App.diagrama.obtenerComponente(tipoNodo);
     if (comp?.entidadVinculada === "equipo") {
       const circuito = circuitos.find((c) => c.id === entidad.circuitoId);
       const tablero = circuito ? tableros.find((t) => t.id === circuito.tableroId) : null;
       const contexto = [circuito?.nombre, tablero?.nombre].filter(Boolean).join(" · ");
       return contexto ? `${entidad.nombre || "Equipo sin nombre"} (${contexto})` : entidad.nombre || "Equipo sin nombre";
+    }
+    // Circuito (PIA) — mismo criterio que el resto de la app: la
+    // etiqueta corta (ej. "TD1-C3") identifica mejor que el nombre
+    // largo, con el nombre como respaldo.
+    if (comp?.entidadVinculada === "circuito") {
+      return entidad.etiqueta || entidad.nombre || "Circuito sin nombre";
     }
     return entidad.nombre || "(sin nombre)";
   }
@@ -303,7 +311,7 @@ export default function DiagramaUnifilar({
           >
             <option value="">— Vincular a (opcional) —</option>
             {App.diagrama
-              .candidatosEntidad(tipoSeleccionado, { tableros, equipos, fuentesEnergia, transformadores, nodos: nodosDiagrama })
+              .candidatosEntidad(tipoSeleccionado, { tableros, equipos, fuentesEnergia, transformadores, circuitos, diferenciales, nodos: nodosDiagrama })
               .map((c) => (
                 <option key={c.id} value={c.id}>
                   {etiquetaEntidad(tipoSeleccionado, c)}
@@ -385,6 +393,8 @@ export default function DiagramaUnifilar({
             equipos,
             fuentesEnergia,
             transformadores,
+            circuitos,
+            diferenciales,
             nodos: nodosDiagrama,
             nodoId: nodo.id,
           });

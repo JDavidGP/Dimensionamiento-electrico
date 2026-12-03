@@ -4,7 +4,7 @@ import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import { TIPOS_FUENTE_UI } from "./PanelTableros";
 import { ContenidoSvgDiagrama, cajaEnvolvente, PALETA_IMPRESION } from "./DiagramaSvgContenido.tsx";
 import type { ProyectoMeta } from "../modules/persistencia/tipos.ts";
-import type { Circuito, Equipo } from "../modules/validacion/tipos.ts";
+import type { Circuito, Equipo, Diferencial } from "../modules/validacion/tipos.ts";
 import type { ResultadoCircuito } from "../modules/motor/index.ts";
 import type { Tablero, FuenteEnergia, Transformador } from "../core/services/DataProvider.ts";
 import type { Entrada } from "../modules/validacion/index.ts";
@@ -111,6 +111,7 @@ interface InformeTecnicoProps {
   listaIntegridad: Entrada[];
   nodosDiagrama?: NodoDiagrama[];
   conexionesDiagrama?: ConexionDiagrama[];
+  diferenciales?: Diferencial[];
 }
 
 export default function InformeTecnico({
@@ -127,6 +128,7 @@ export default function InformeTecnico({
   listaIntegridad,
   nodosDiagrama = [],
   conexionesDiagrama = [],
+  diferenciales = [],
 }: InformeTecnicoProps) {
   const informe = useMemo(
     () =>
@@ -359,7 +361,7 @@ export default function InformeTecnico({
                   <ContenidoSvgDiagrama
                     nodosDiagrama={nodosDiagrama}
                     conexionesDiagrama={conexionesDiagrama}
-                    entidadesPorRef={{ tableros, equipos, fuentesEnergia, transformadores }}
+                    entidadesPorRef={{ tableros, equipos, fuentesEnergia, transformadores, circuitos, diferenciales }}
                     paleta={PALETA_IMPRESION}
                   />
                 </svg>

@@ -47,7 +47,7 @@ import type { Tablero, FuenteEnergia, Transformador } from "../services/DataProv
 import { Logger } from "../services/Logger.ts";
 import { OrigenMediator } from "./OrigenMediator.ts";
 import type { NodoDiagrama, ConexionDiagrama, DatosNodo, DatosConexion } from "../../modules/diagrama/tipos.ts";
-import type { Equipo } from "../../modules/validacion/tipos.ts";
+import type { Equipo, Circuito, Diferencial } from "../../modules/validacion/tipos.ts";
 
 export const DiagramaMediator = {
   // Catálogo expuesto para la UI — mismo patrón que OrigenMediator con sus enums.
@@ -136,7 +136,7 @@ export const DiagramaMediator = {
    */
   candidatosEntidad(
     tipoNodo: string,
-    { tableros = [], equipos = [], fuentesEnergia = [], transformadores = [], nodos = [], nodoId = null }: { tableros?: Tablero[]; equipos?: Equipo[]; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[]; nodos?: NodoDiagrama[]; nodoId?: string | null } = {}
+    { tableros = [], equipos = [], fuentesEnergia = [], transformadores = [], circuitos = [], diferenciales = [], nodos = [], nodoId = null }: { tableros?: Tablero[]; equipos?: Equipo[]; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[]; circuitos?: Circuito[]; diferenciales?: Diferencial[]; nodos?: NodoDiagrama[]; nodoId?: string | null } = {}
   ) {
     const comp = obtenerComponente(tipoNodo);
     if (!comp?.entidadVinculada) return [];
@@ -156,13 +156,23 @@ export const DiagramaMediator = {
     if (comp.entidadVinculada === "transformador") {
       return transformadores.filter((t) => !vinculados.has(t.id));
     }
+    // "circuito" (PIA) y "diferencial" (ID) — mudados de Plano a acá
+    // (usuario, 2026-12-03). El marcador del Plano ya vinculaba por
+    // estos mismos entidadVinculada; esto solo extiende el mismo
+    // mecanismo de "candidatos disponibles" al editor del Diagrama.
+    if (comp.entidadVinculada === "circuito") {
+      return circuitos.filter((c) => !vinculados.has(c.id));
+    }
+    if (comp.entidadVinculada === "diferencial") {
+      return diferenciales.filter((d) => !vinculados.has(d.id));
+    }
     return [];
   },
 
-  /** La entidad real (tablero/equipo/fuenteEnergia/transformador) que representa este nodo, o null si no tiene vínculo o la entidad ya no existe. */
+  /** La entidad real (tablero/equipo/fuenteEnergia/transformador/circuito/diferencial) que representa este nodo, o null si no tiene vínculo o la entidad ya no existe. */
   resolverEntidad(
     nodo: NodoDiagrama | null | undefined,
-    { tableros = [], equipos = [], fuentesEnergia = [], transformadores = [] }: { tableros?: Tablero[]; equipos?: Equipo[]; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[] } = {}
+    { tableros = [], equipos = [], fuentesEnergia = [], transformadores = [], circuitos = [], diferenciales = [] }: { tableros?: Tablero[]; equipos?: Equipo[]; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[]; circuitos?: Circuito[]; diferenciales?: Diferencial[] } = {}
   ) {
     if (!nodo?.entidadId) return null;
     const comp = obtenerComponente(nodo.tipo);
@@ -170,6 +180,8 @@ export const DiagramaMediator = {
     if (comp?.entidadVinculada === "equipo") return equipos.find((e) => e.id === nodo.entidadId) ?? null;
     if (comp?.entidadVinculada === "fuenteEnergia") return fuentesEnergia.find((f) => f.id === nodo.entidadId) ?? null;
     if (comp?.entidadVinculada === "transformador") return transformadores.find((t) => t.id === nodo.entidadId) ?? null;
+    if (comp?.entidadVinculada === "circuito") return circuitos.find((c) => c.id === nodo.entidadId) ?? null;
+    if (comp?.entidadVinculada === "diferencial") return diferenciales.find((d) => d.id === nodo.entidadId) ?? null;
     return null;
   },
 

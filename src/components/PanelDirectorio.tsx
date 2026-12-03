@@ -3,7 +3,7 @@ import { colores, fuentes } from "../styles/colores.ts";
 import { inputStyle } from "./Campo.tsx";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import type { Tablero, FuenteEnergia, Transformador } from "../core/services/DataProvider.ts";
-import type { Circuito, Equipo } from "../modules/validacion/tipos.ts";
+import type { Circuito, Equipo, Diferencial } from "../modules/validacion/tipos.ts";
 import type { NodoDiagrama } from "../modules/diagrama/tipos.ts";
 import type { HabitacionPlano, RutaConductorPlano, MarcadorEquipoPlano } from "../modules/plano/tipos.ts";
 import type { DatosTablero } from "../modules/tablero/tipos.ts";
@@ -134,6 +134,7 @@ interface PanelDirectorioProps {
   eliminarMarcadorEquipoPlano: (id: string) => void;
   fuentesEnergia?: FuenteEnergia[];
   transformadores?: Transformador[];
+  diferenciales?: Diferencial[];
 }
 
 export default function PanelDirectorio({
@@ -160,6 +161,7 @@ export default function PanelDirectorio({
   eliminarMarcadorEquipoPlano,
   fuentesEnergia = [],
   transformadores = [],
+  diferenciales = [],
 }: PanelDirectorioProps) {
   const [busqueda, setBusqueda] = useState("");
   const q = busqueda.trim().toLowerCase();
@@ -253,7 +255,13 @@ export default function PanelDirectorio({
   function filaNodoDiagrama(n: NodoDiagrama) {
     if (q && !coincide(n, ["nombre"], q)) return null;
     const comp = App.diagrama.obtenerComponente(n.tipo);
-    const entidad = App.diagrama.resolverEntidad(n, { tableros, equipos, fuentesEnergia, transformadores });
+    const entidad = App.diagrama.resolverEntidad(n, { tableros, equipos, fuentesEnergia, transformadores, circuitos, diferenciales });
+    // Circuito (PIA, mudado de Plano a Diagrama 2026-12-03) se
+    // identifica por `etiqueta` (ej. "TD1-C3") ANTES que por `nombre`
+    // — mismo criterio que el resto de la app. Acotado a "circuito":
+    // los demás tipos siguen priorizando `nombre` como siempre.
+    const etiquetaEntidad = (entidad as { etiqueta?: string } | null)?.etiqueta;
+    const nombreEntidad = n.tipo === "circuito" ? etiquetaEntidad || entidad?.nombre : entidad?.nombre;
     return (
       <div key={n.id} style={{ display: "flex", gap: 6, alignItems: "center", marginLeft: 14, marginBottom: 4 }}>
         <span style={{ fontSize: 10.5, color: colores.textDim, flex: "0 0 150px", fontFamily: fuentes.condensada, textTransform: "uppercase", letterSpacing: "0.03em" }}>
@@ -261,7 +269,7 @@ export default function PanelDirectorio({
         </span>
         {campoInline(n.nombre || "", (v) => editarNodoDiagrama(n.id!, { nombre: v }), "Nombre del nodo")}
         <span style={{ fontSize: 11, color: entidad ? colores.ok : colores.textDim, flex: "0 0 160px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {entidad ? `↳ ${entidad.nombre || "(sin nombre)"}` : "sin vincular"}
+          {entidad ? `↳ ${nombreEntidad || "(sin nombre)"}` : "sin vincular"}
         </span>
         {botonEliminar(() => eliminarNodoDiagrama(n.id!), n.nombre || "nodo", "Eliminar nodo del diagrama")}
       </div>

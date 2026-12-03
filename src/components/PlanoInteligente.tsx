@@ -778,20 +778,17 @@ export default function PlanoInteligente({
         mostrarAviso("Calibrá el plano primero.");
         return;
       }
-      if (!resultado.circuitoGenerado && resultado.nuevos.length === 0) {
+      if (resultado.nuevos.length === 0) {
         mostrarAviso(
           resultado.total === 0
-            ? "Ese circuito ya tiene su propio marcador y todavía no tiene equipos cargados en Circuitos y resultados."
-            : "Ese circuito y todos sus equipos ya tienen marcador en el plano — no se generó ninguno nuevo."
+            ? "Ese circuito todavía no tiene equipos cargados en Circuitos y resultados."
+            : "Todos los equipos de ese circuito ya tienen marcador en el plano — no se generó ninguno nuevo."
         );
         return;
       }
       const saltados = resultado.total - resultado.nuevos.length;
-      const partes = [];
-      if (resultado.circuitoGenerado) partes.push("el marcador del circuito (PIA)");
-      if (resultado.nuevos.length > 0) partes.push(`${resultado.nuevos.length} equipo(s)`);
       mostrarAviso(
-        `Se generó ${partes.join(" + ")}, YA vinculados a sus entidades reales, apilados cerca del click — arrastrá cada uno a su lugar real con "Mover equipo".` +
+        `Se generaron ${resultado.nuevos.length} equipo(s), YA vinculados a sus entidades reales, apilados cerca del click — arrastrá cada uno a su lugar real con "Mover equipo".` +
           (saltados > 0 ? ` (${saltados} equipo(s) ya tenían marcador y se saltaron.)` : "")
       );
       return;

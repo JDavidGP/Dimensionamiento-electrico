@@ -108,18 +108,19 @@ await page.waitForTimeout(200);
 
 assert((await page.getByText(/Todavía ningún circuito\/tablero vinculado pasa por acá/).count()) === 1, "Recién colocada, sin ninguna ruta vinculada, la caja avisa que todavía nadie pasa por ahí");
 
-// --- 5. "Generar circuito": 1 click genera el marcador del circuito + su equipo, YA VINCULADO al equipo real ---
+// --- 5. "Generar circuito": 1 click genera el equipo, YA VINCULADO al
+//     equipo real (ya NO genera ningún marcador "circuito" acá — ese
+//     símbolo se mudó al Diagrama unifilar, usuario 2026-12-03). ---
 await panelPlano.getByRole("button", { name: "Generar circuito", exact: true }).click();
 await page.waitForTimeout(100);
 const selectGenerarCircuito = panelPlano.locator("select").filter({ has: page.locator('option:has-text("¿Qué circuito?")') });
 await selectGenerarCircuito.selectOption({ label: await selectGenerarCircuito.locator("option").filter({ hasText: "Circuito caja" }).textContent() });
-// El equipo se genera con un offset de 18px respecto al click (ver
-// SEPARACION_GRUPO_PX, useCircuitos.js) — clickeamos 18px antes en
-// cada eje para que el EQUIPO (no el marcador del circuito en sí)
-// quede exactamente sobre el nodo D (500,300) del conductor ya trazado.
-await click({ x: 482, y: 282 });
+// Sin marcador "circuito" consumiendo el primer lugar del lote, el
+// ÚNICO equipo generado cae exactamente en el punto del click — se
+// clickea directo sobre el nodo D (500,300) del conductor ya trazado.
+await click({ x: 500, y: 300 });
 await page.waitForTimeout(200);
-assert((await page.getByText(/Se generó el marcador del circuito \(PIA\) \+ 1 equipo\(s\)/).count()) >= 1, "Generó el marcador del circuito + su único equipo, ya vinculado");
+assert((await page.getByText(/Se generaron 1 equipo\(s\)/).count()) >= 1, "Generó el único equipo del circuito, ya vinculado");
 
 // --- 6. "Sugerir ruta automática", eligiendo la CAJA como origen (no el tablero) ---
 const selectOrigen = panelPlano.locator("select").filter({ hasText: "Desde:" });

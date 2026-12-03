@@ -9,10 +9,12 @@
 //
 // Cubre: creación (PanelDiferenciales, solo bajo IEC_ES), asignación de
 // circuitos (select en TablaResultados), la advertencia de ITC-BT-25 al
-// superar 5, y el marcador propio en el Plano (colocación manual +
-// mover + la limpieza de referencias muertas al eliminar el diferencial
-// real — mismo criterio ya verificado para Circuito en
-// test_marcador_circuito_plano_ui.mjs).
+// superar 5, y el nodo propio en el Diagrama unifilar (colocación
+// manual + mover + la limpieza de referencias muertas al eliminar el
+// diferencial real — mismo criterio ya verificado para Circuito en
+// test_nodo_circuito_diagrama_ui.mjs). El marcador vivía en el Plano
+// hasta el 2026-12-03 ("circuito pia diferencial pasan a diagrama
+// unifilar ahí tiene más provecho esos símbolos") — mudado acá.
 import { chromium } from "playwright";
 import { fileURLToPath } from "url";
 const DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -25,15 +27,6 @@ await page.goto(process.env.BASE_URL || "http://localhost:4343", { waitUntil: "n
 
 function assert(cond, msg) {
   if (!cond) { console.error("FALLO:", msg); process.exitCode = 1; } else { console.log("OK:", msg); }
-}
-
-async function puntoPantallaDesdeImagen(puntoImagen) {
-  const svg = page.locator("svg").last();
-  const box = await svg.boundingBox();
-  const transformAttr = await page.locator("svg > g").last().getAttribute("transform");
-  const m = transformAttr.match(/translate\(([-\d.]+),([-\d.]+)\) scale\(([-\d.]+)\)/);
-  const panX = parseFloat(m[1]), panY = parseFloat(m[2]), zoom = parseFloat(m[3]);
-  return { x: box.x + puntoImagen.x * zoom + panX, y: box.y + puntoImagen.y * zoom + panY };
 }
 
 // --- 0. Normativa IEC_ES (REBT) — el Diferencial es exclusivo de esta normativa ---
@@ -126,60 +119,47 @@ await page.getByRole("button", { name: "Tableros", exact: true }).click();
 await page.waitForTimeout(250);
 assert((await page.getByText(/Agrupa 6 circuitos/).count()) === 0, "Al volver a 5 circuitos, la advertencia de ITC-BT-25 (límite de 5) desaparece");
 
-// --- 4. Marcador propio en el Plano: colocar a mano, vincular, mover ---
+// --- 4. Nodo propio en el Diagrama unifilar: colocar a mano, vincular, mover ---
 await page.getByRole("button", { name: "Esquemas", exact: true }).click();
 await page.waitForTimeout(150);
-await page.getByRole("button", { name: "Plano", exact: true }).click();
-await page.waitForTimeout(300);
-const panelPlano = page.getByText("Plano inteligente", { exact: true }).locator("xpath=../../..");
-
-await page.locator('input[type="file"][accept="image/*,application/pdf"]').setInputFiles(DIR + "fixtures/plano_test.png");
-await page.waitForTimeout(400);
-await page.getByRole("button", { name: "Calibrar", exact: true }).click();
-await page.waitForTimeout(150);
-let p = await puntoPantallaDesdeImagen({ x: 100, y: 100 });
-await page.mouse.click(p.x, p.y);
-await page.waitForTimeout(100);
-p = await puntoPantallaDesdeImagen({ x: 500, y: 100 });
-await page.mouse.click(p.x, p.y);
-await page.waitForTimeout(150);
-await page.getByPlaceholder("Ej: 5").fill("5");
-await page.getByRole("button", { name: "Calibrar", exact: true }).last().click();
+await page.getByRole("button", { name: "Diagrama unifilar", exact: true }).click();
 await page.waitForTimeout(200);
+const panelDiagrama = page.locator("div", { hasText: "Diagrama unifilar" }).filter({ has: page.locator("select") }).first();
+// El editor embebe el MISMO <ContenidoSvgDiagrama> que el Informe
+// técnico (memoria en PDF) — TabsViewPager monta ambas pestañas a la
+// vez. Se distingue el svg del editor por su atributo `height="420"`
+// (fijo, ver DiagramaUnifilar.tsx); el del informe usa `viewBox` sin
+// `height` fijo — mismo criterio que test_nodo_circuito_diagrama_ui.mjs.
+const svgEditor = page.locator('svg[height="420"]');
+const selectTipoDiagrama = panelDiagrama.locator("select").filter({ has: page.locator('option:has-text("Acometida")') });
+const inputNombreDiagrama = panelDiagrama.getByPlaceholder("Nombre (ej. Q1, TD-01)");
+const botonAgregarDiagrama = panelDiagrama.getByRole("button", { name: "+ Agregar", exact: true });
 
-await page.getByRole("button", { name: "Colocar equipo", exact: true }).click();
+await selectTipoDiagrama.selectOption({ label: "Diferencial (ID)" });
+await inputNombreDiagrama.fill("Nodo-ID1");
+const selectVinculoDiagrama = panelDiagrama.locator("select").filter({ has: page.locator('option:has-text("— Vincular a (opcional) —")') });
+assert((await selectVinculoDiagrama.locator("option").filter({ hasText: "ID-1" }).count()) === 1, "El diferencial real aparece como candidato para 'Vincular a' al elegir el tipo 'Diferencial (ID)'");
+await selectVinculoDiagrama.selectOption({ label: "ID-1" });
+await botonAgregarDiagrama.click();
 await page.waitForTimeout(150);
-const toolbarEquipo = page.locator("select", { hasText: "¿Equipo ya ingresado?" }).locator("xpath=..");
-const selectTipo = toolbarEquipo.locator("select").nth(1);
-await selectTipo.selectOption("diferencial");
-await page.waitForTimeout(100);
-const selectVincularA = toolbarEquipo.locator("select").last();
-assert((await selectVincularA.locator("option").filter({ hasText: "ID-1" }).count()) === 1, "El diferencial real aparece como candidato para 'Vincular a' al elegir el tipo 'Diferencial (ID)'");
-await selectVincularA.selectOption({ label: await selectVincularA.locator("option").filter({ hasText: "ID-1" }).textContent() });
-p = await puntoPantallaDesdeImagen({ x: 200, y: 200 });
-await page.mouse.click(p.x, p.y);
-await page.waitForTimeout(300);
 
-assert((await panelPlano.getByText("Equipos en el plano (1)").count()) === 1, "Se creó el marcador del diferencial");
-const listaEquiposPlano = panelPlano.getByText(/^Equipos en el plano \(/).locator("xpath=following-sibling::div[1]");
-assert((await listaEquiposPlano.getByText("Diferencial (ID)", { exact: true }).count()) === 1, "El marcador colocado a mano muestra el símbolo 'Diferencial (ID)'");
-const tarjetaDiferencial = listaEquiposPlano.locator("div").filter({ hasText: "Diferencial (ID)" }).first();
-assert((await tarjetaDiferencial.locator("select").last().locator("option:checked").textContent()).includes("ID-1"), "Quedó vinculado al diferencial real elegido, con su cuenta de circuitos en la etiqueta");
+let svgTextosDiferencial = await svgEditor.locator("text").allTextContents();
+assert(svgTextosDiferencial.includes("ID-1"), 'El nodo muestra el nombre vivo del diferencial real ("ID-1"), no el nombre propio del nodo');
+assert(!svgTextosDiferencial.includes("Nodo-ID1"), "El nombre propio del nodo (fallback) NO se muestra mientras está vinculado");
 
-// Mover — se puede mover como cualquier otro marcador
-await page.getByRole("button", { name: "Mover equipo", exact: true }).click();
-await page.waitForTimeout(150);
-const pInicio = await puntoPantallaDesdeImagen({ x: 200, y: 200 });
-const pFin = await puntoPantallaDesdeImagen({ x: 400, y: 350 });
-await page.mouse.move(pInicio.x, pInicio.y);
+// Mover — se puede mover como cualquier otro nodo
+await panelDiagrama.getByRole("button", { name: "Mover", exact: true }).click();
+const nodoDiferencial = svgEditor.locator("g").filter({ has: page.locator("text", { hasText: "ID-1" }) }).first();
+const cajaAntesDiferencial = await nodoDiferencial.boundingBox();
+await page.mouse.move(cajaAntesDiferencial.x + 20, cajaAntesDiferencial.y + 20);
 await page.mouse.down();
-await page.mouse.move((pInicio.x + pFin.x) / 2, (pInicio.y + pFin.y) / 2, { steps: 5 });
-await page.mouse.move(pFin.x, pFin.y, { steps: 5 });
+await page.mouse.move(cajaAntesDiferencial.x + 120, cajaAntesDiferencial.y + 90, { steps: 5 });
 await page.mouse.up();
-await page.waitForTimeout(300);
-assert((await panelPlano.getByText("Equipos en el plano (1)").count()) === 1, "Mover el marcador del diferencial no lo duplica ni lo borra — sigue siendo 1");
+await page.waitForTimeout(200);
+const cajaDespuesDiferencial = await nodoDiferencial.boundingBox();
+assert(cajaAntesDiferencial.x !== cajaDespuesDiferencial.x || cajaAntesDiferencial.y !== cajaDespuesDiferencial.y, "El nodo del diferencial se puede mover como cualquier otro");
 
-// --- 5. Eliminar el diferencial REAL: el marcador queda DESVINCULADO, no destruido (mismo criterio que Circuito/Tablero/...) ---
+// --- 5. Eliminar el diferencial REAL: el nodo queda DESVINCULADO, no destruido (mismo criterio que Circuito/Tablero/...) ---
 await page.getByRole("button", { name: "Tableros", exact: true }).click();
 await page.waitForTimeout(250);
 await page.getByRole("button", { name: "Eliminar diferencial ID-1" }).click();
@@ -187,11 +167,11 @@ await page.waitForTimeout(200);
 
 await page.getByRole("button", { name: "Esquemas", exact: true }).click();
 await page.waitForTimeout(150);
-await page.getByRole("button", { name: "Plano", exact: true }).click();
-await page.waitForTimeout(300);
-assert((await panelPlano.getByText("Equipos en el plano (1)").count()) === 1, "El marcador NO se borró al eliminar el diferencial real — queda desvinculado, no destruido");
-const tarjetaTrasEliminar = panelPlano.getByText(/^Equipos en el plano \(/).locator("xpath=following-sibling::div[1]").locator("div").filter({ hasText: "Diferencial (ID)" }).first();
-assert((await tarjetaTrasEliminar.locator("select").last().locator("option:checked").textContent()).includes("Sin vincular"), "Tras eliminar el diferencial real, el marcador queda 'Sin vincular' (no apunta a un id muerto)");
+await page.getByRole("button", { name: "Diagrama unifilar", exact: true }).click();
+await page.waitForTimeout(200);
+svgTextosDiferencial = await svgEditor.locator("text").allTextContents();
+assert(svgTextosDiferencial.includes("Nodo-ID1"), "Tras borrar el diferencial real, el nodo NO desaparece y vuelve a mostrar su propio nombre (Nodo-ID1)");
+assert(!svgTextosDiferencial.includes("ID-1"), "El nombre del diferencial borrado ya no se muestra (no quedó una referencia fantasma)");
 
 // Y los 5 circuitos que agrupaba quedaron sin asignar (no se borraron)
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();

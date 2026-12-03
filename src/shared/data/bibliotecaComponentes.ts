@@ -66,12 +66,16 @@ export const CATALOGO_COMPONENTES: Componente[] = [
   // (ese es puramente decorativo, sin entidad, pensado para dibujar un
   // diferencial cualquiera en el Diagrama unifilar): ESTE representa el
   // diferencial REAL (ver modules/diferencial/index.ts), vinculado por
-  // `entidadId` — mismo patrón que "circuito" (soloPlano, se coloca y
-  // mueve como pieza propia). Agrupa hasta MAX_CIRCUITOS_POR_DIFERENCIAL
-  // circuitos. REBT únicamente — la entidad en sí (y su UI de creación)
-  // queda gateada a IEC_ES, NEC/CIEN no tienen este concepto de
-  // agrupación.
-  { id: "diferencial", nombre: "Diferencial (ID)", categoria: "medicion_proteccion", puntosConexion: { entradas: 1, salidas: Infinity }, entidadVinculada: "diferencial", soloPlano: true },
+  // `entidadId`. Agrupa hasta MAX_CIRCUITOS_POR_DIFERENCIAL circuitos.
+  // REBT únicamente — la entidad en sí (y su UI de creación) queda
+  // gateada a IEC_ES, NEC/CIEN no tienen este concepto de agrupación.
+  // Mudado de Plano a Diagrama unifilar (usuario, 2026-12-03: "ahí
+  // tiene más provecho esos símbolos") — de hecho YA vivía ahí de forma
+  // automática (`sincronizarCadenaProteccionREBT` en useCircuitos.ts ya
+  // crea estos nodos solo, colgando de la Barra), esto solo habilita
+  // además colocarlo A MANO en el editor del Diagrama. Sacado de
+  // IDS_PLANO_EQUIPO más abajo — ya no se ofrece para colocar en Plano.
+  { id: "diferencial", nombre: "Diferencial (ID)", categoria: "medicion_proteccion", puntosConexion: { entradas: 1, salidas: Infinity }, entidadVinculada: "diferencial" },
   { id: "spd", nombre: "Protector contra sobretensiones (SPD)", categoria: "medicion_proteccion", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: null },
   { id: "fusible", nombre: "Fusible", categoria: "medicion_proteccion", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
 
@@ -93,11 +97,14 @@ export const CATALOGO_COMPONENTES: Componente[] = [
   // esencial que un electricista necesita ver en el Plano ("tablero o
   // tableros eléctricos, puesta a tierra que se me olvidó, caja de
   // empalme, toma corriente y los puntos de luz con sus interruptores").
-  // Igual criterio que "Caja de empalme"/"Fuente de agua": puramente
-  // físico (sin carga, sin breaker), nunca se vincula a ninguna
-  // entidad — `soloPlano` a propósito, no aporta nada a la topología
-  // eléctrica del Diagrama unifilar.
-  { id: "puesta_tierra", nombre: "Puesta a tierra", categoria: "distribucion", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: null, soloPlano: true },
+  // Puramente físico (sin carga, sin breaker), nunca se vincula a
+  // ninguna entidad. A diferencia de "Caja de empalme"/"Fuente de agua"
+  // (puramente de Plano, de ruteo/volúmenes), el usuario pidió
+  // explícitamente mantener este símbolo en AMBOS formatos (2026-12-03)
+  // — sí tiene sentido como referencia también en la topología del
+  // Diagrama unifilar (dónde está la puesta a tierra del sistema), por
+  // eso NO lleva `soloPlano`.
+  { id: "puesta_tierra", nombre: "Puesta a tierra", categoria: "distribucion", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: null },
   // Fuente de agua (bañera/ducha) — usuario, 2026-11-26, continuando
   // REBT ITC-BT-27 (volúmenes de seguridad del baño): referencia
   // puramente física (sin carga, sin breaker, nunca se vincula a una
@@ -108,17 +115,22 @@ export const CATALOGO_COMPONENTES: Componente[] = [
   { id: "fuente_agua", nombre: "Fuente de agua (bañera/ducha)", categoria: "distribucion", puntosConexion: { entradas: 0, salidas: 0 }, entidadVinculada: null, soloPlano: true },
   // Circuito (PIA) — usuario, 2026-11-25: "la representación de los
   // circuitos en sí... no [están] los circuitos individuales que
-  // realmente quiero mover en el plano". Hasta ahora un Circuito, como
-  // entidad, no tenía NINGÚN marcador propio — solo se veían sus
-  // equipos sueltos (ver "Generar circuito" arriba). Este marcador
-  // representa el PIA de un circuito real, vinculado por `entidadId`
-  // (mismo patrón que tablero_electrico, no uno nuevo) — se puede
-  // colocar y mover como una pieza propia, típicamente cerca de su
-  // tablero. `soloPlano` a propósito: el Diagrama unifilar sigue sin
-  // un nodo por circuito (los equipos se conectan directo al tablero
-  // ahí) — cambiar ESO es un alcance más grande (cardinalidad 1→N real
-  // en vez de genérica), que queda aparte.
-  { id: "circuito", nombre: "Circuito (PIA)", categoria: "distribucion", puntosConexion: { entradas: 1, salidas: Infinity }, entidadVinculada: "circuito", soloPlano: true },
+  // realmente quiero mover en el plano". Vinculado por `entidadId`
+  // (mismo patrón que tablero_electrico).
+  // Mudado de Plano a Diagrama unifilar (usuario, 2026-12-03: "ahí
+  // tiene más provecho esos símbolos") — sacado de IDS_PLANO_EQUIPO más
+  // abajo, ya no se ofrece para colocar en Plano; a cambio, ya NO lleva
+  // `soloPlano`, así que ahora se puede colocar a mano desde el editor
+  // del Diagrama. Ojo, pendiente real: a diferencia de "diferencial"
+  // (que `sincronizarCadenaProteccionREBT` en useCircuitos.ts YA crea y
+  // conecta solo), este tipo todavía NO está integrado a esa
+  // sincronización automática — hoy los equipos se conectan directo a
+  // la Barra/Diferencial, sin pasar por un nodo "circuito" intermedio.
+  // Colocado a mano, el símbolo existe y se vincula bien a la entidad,
+  // pero queda desconectado hasta que el usuario lo cablee él mismo.
+  // Integrarlo a la sincronización automática es trabajo aparte (ver
+  // BACKLOG.md), no incluido en este cambio.
+  { id: "circuito", nombre: "Circuito (PIA)", categoria: "distribucion", puntosConexion: { entradas: 1, salidas: Infinity }, entidadVinculada: "circuito" },
 
   // --- Carga ---
   { id: "contacto", nombre: "Contacto (tomacorriente)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
@@ -210,20 +222,25 @@ export function componentesPorCategoriaDiagrama(): MapaComponentesPorCategoria {
 // abrumaba la tarea real de ubicar un tomacorriente o una luz. Esta
 // lista es un WHITELIST explícito, no un criterio derivado (a
 // diferencia de `soloPlano`, que separa por "sirve al Diagrama o no")
-// — incluye los `soloPlano` YA existentes (caja_empalme, fuente_agua,
-// circuito, diferencial) que siguen siendo relevantes acá, más los
-// tipos de carga/distribución físicos que un electricista sí ubica a
-// mano. NO borra ni deja de reconocer ningún tipo del catálogo — un
-// marcador YA colocado de un tipo fuera de esta lista (de una ronda
-// anterior) sigue dibujándose normal, esto solo filtra qué se OFRECE
-// al colocar uno nuevo.
+// — incluye los `soloPlano` YA existentes (caja_empalme, fuente_agua)
+// que siguen siendo relevantes acá, más los tipos de carga/distribución
+// físicos que un electricista sí ubica a mano. NO borra ni deja de
+// reconocer ningún tipo del catálogo — un marcador YA colocado de un
+// tipo fuera de esta lista (de una ronda anterior) sigue dibujándose
+// normal, esto solo filtra qué se OFRECE al colocar uno nuevo.
+//
+// "circuito" (PIA) y "diferencial" (ID) SACADOS de acá (usuario,
+// 2026-12-03: "pasan a diagrama unifilar ahí tiene más provecho esos
+// símbolos") — ver sus notas junto a la definición en
+// CATALOGO_COMPONENTES más arriba. Un marcador de esos tipos ya
+// colocado en un proyecto viejo sigue dibujándose normal en el Plano
+// (esto no borra nada existente), solo deja de ofrecerse para colocar
+// uno NUEVO ahí.
 const IDS_PLANO_EQUIPO: Set<string> = new Set([
   "tablero_electrico",
   "puesta_tierra",
   "caja_empalme",
   "fuente_agua",
-  "circuito",
-  "diferencial",
   "contacto",
   "interruptor",
   "interruptor_doble",
