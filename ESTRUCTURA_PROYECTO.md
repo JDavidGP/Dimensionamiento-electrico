@@ -21,7 +21,10 @@ conductor, breaker, caída de tensión, demanda, etc. bajo **NEC**,
 - **Diagrama unifilar**: editor de la topología eléctrica (tableros →
   protecciones → circuitos), sincronizado con la tabla de circuitos.
 - **Importación de proyectos desde PDF** usando una IA local (Ollama) —
-  nunca manda el PDF a un servicio externo.
+  nunca manda el PDF a un servicio externo. *Decisión de producto,
+  2026-12-03: oculta de la UI en esta ronda para no atrasar la primera
+  publicación — el código sigue intacto, se reactiva en una
+  actualización futura. Ver `BACKLOG.md`.*
 - **Memoria técnica en PDF** con todo lo anterior embebido.
 - Funciona como **PWA**: se puede instalar en el celular y calcula sin
   internet (todo corre en el navegador).

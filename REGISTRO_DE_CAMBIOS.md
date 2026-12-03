@@ -13,7 +13,8 @@ de una entrada puntual, el mensaje de commit real (`git log --grep`) o
 `README.md` → "Hoja de ruta" tienen la versión larga.
 
 **Leyenda:** 🐛 arreglo de bug · ✨ función nueva / mejora · 🔧
-infraestructura (CI, migración, limpieza) · 📝 documentación
+infraestructura (CI, migración, limpieza) · 📝 documentación · 🎯
+decisión de producto (recorte/cambio de alcance deliberado)
 
 **De acá en adelante:** cada vez que se cierra un item del
 `BACKLOG.md`, se agrega como entrada nueva acá (al final, en la sección
@@ -223,3 +224,4 @@ del mes que corresponda) — así este archivo se mantiene al día solo.
 - ✨ `2026-12-02` Plano: click derecho borra pared/conductor/nodo en cualquier modo de edición
 - 📝 `2026-12-02` Agregar CLAUDE.md: regla de pedidos acotados + notas sobre reparto de trabajo entre modelos
 - ✨ `2026-12-02` Rediseño de interruptores: sencillo/doble/conmutado/conmutado transitorio, vínculo por ID a varias luminarias
+- 🎯 `2026-12-03` Decisión de producto: ocultar "Importar PDF (IA local)" de la UI para no atrasar la primera publicación (código intacto, se reactiva más adelante)

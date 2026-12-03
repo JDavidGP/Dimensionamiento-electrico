@@ -17,6 +17,37 @@ viejos — si no se resuelve en el momento, se anota ACÁ.
 
 ---
 
+## Decisión de producto: la IA local queda para una actualización futura
+
+**2026-12-03** — para llegar a publicar en el plazo que el usuario se
+comprometió, decidió **no incluir la importación de PDF con IA local
+en la primera publicación**. Seguirá trabajándose, pero como tarea
+secundaria; se reactiva en una actualización posterior. No es un
+bug ni un pendiente a resolver — es un recorte de alcance deliberado.
+
+- La pestaña/bloque "Importar PDF (IA local)" quedó OCULTA de la UI:
+  `MOSTRAR_IMPORTAR_PDF_IA = false` en `src/App.tsx`. El componente,
+  el hook y `modules/iaLocal/` quedan intactos — se reactiva volviendo
+  ese booleano a `true`.
+- Las 5 pruebas que dependían de esa UI (`test_importar_pdf_*.mjs`,
+  salvo las que ya se integraron a otros flujos) quedan excluidas de
+  `tests/run-all.mjs` mientras el flag esté en `false` — ver la nota
+  en ese archivo. No son deuda de pruebas, no van en
+  `known-failures.json`.
+- Cuando se reactive la IA: volver `MOSTRAR_IMPORTAR_PDF_IA` a `true`,
+  sacar esos 5 nombres de `PRUEBAS_IA_LOCAL_OCULTA` en
+  `tests/run-all.mjs`, correr la suite completa y mover este bloque a
+  `REGISTRO_DE_CAMBIOS.md`.
+
+## Rumbo a publicación
+
+Sección para ir armando juntos qué falta/qué es indispensable antes de
+publicar la primera versión. Todavía sin definir — pendiente de que el
+usuario aporte la lista de "esto sí tiene que estar". En cuanto la
+tengamos, va acá como checklist, priorizada.
+
+---
+
 ## Pendientes activos (pedidos ya hechos, sin resolver)
 
 ### 1. Variantes de "Caja de empalme" (2/3/5 entradas/bocas)

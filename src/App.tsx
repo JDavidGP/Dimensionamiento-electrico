@@ -27,6 +27,15 @@ import { useCuenta } from "./hooks/useCuenta.ts";
 import { colores, fuentes } from "./styles/colores.ts";
 import { OPCIONES_TIPO_INSTALACION, TIPOS_INSTALACION } from "./shared/constants/constantes.ts";
 
+// Decisión de producción (usuario, 2026-12-03): "decide no incluir la
+// IA por el momento para agilizar el desarrollo... en una futura
+// actualización agregar la IA" — para llegar a publicar en el plazo
+// prometido, la importación de PDF con IA local queda OCULTA de la UI
+// en esta ronda. El componente, el hook y modules/iaLocal/ quedan
+// intactos (nunca se tocan ni se borran) — esto solo deja de OFRECERLA;
+// se reactiva cambiando este booleano. Ver BACKLOG.md → "Rumbo a publicación".
+const MOSTRAR_IMPORTAR_PDF_IA = false;
+
 // Tab layout + ViewPager2 (pedido del usuario, retomado 2026-11-19):
 // 7 pestañas, escalonadas por el ORDEN en que se van ingresando los
 // datos — Normativa (lo primero que se configura) → Tableros (incluye
@@ -377,9 +386,11 @@ export default function App() {
                   />
                 </div>
 
-                <div style={{ marginTop: 16 }}>
-                  <ImportarProyectoPDF onConfirmar={confirmarImportacionProyectoPDF} normativaActiva={normativaActiva} />
-                </div>
+                {MOSTRAR_IMPORTAR_PDF_IA && (
+                  <div style={{ marginTop: 16 }}>
+                    <ImportarProyectoPDF onConfirmar={confirmarImportacionProyectoPDF} normativaActiva={normativaActiva} />
+                  </div>
+                )}
 
                 {/* Transformador: origen seleccionable SOLO en instalación
                     industrial (ver TIPOS_ORIGEN.TRANSFORMADOR en

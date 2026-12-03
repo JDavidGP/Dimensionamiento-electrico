@@ -67,10 +67,29 @@ async function correrConcurrencia(archivos, limite) {
   return resultados;
 }
 
+// Pruebas que dependen de la UI de "Importar PDF (IA local)", OCULTA
+// a propósito desde `MOSTRAR_IMPORTAR_PDF_IA = false` en App.tsx —
+// decisión de producción del usuario, 2026-12-03, para no atrasar la
+// primera publicación (ver BACKLOG.md → "Rumbo a publicación"). No es
+// deuda de las pruebas (por eso no van en known-failures.json): la
+// función sigue intacta en el código, solo no se ofrece en la UI
+// todavía, así que estas pruebas no tienen cómo llegar a ella. Se
+// EXCLUYEN de la corrida en vez de borrarse — vuelven a entrar solas
+// en cuanto el flag vuelva a `true`.
+const PRUEBAS_IA_LOCAL_OCULTA = new Set([
+  "test_importar_pdf_breaker_plausible.mjs",
+  "test_importar_pdf_circuito_dedicado.mjs",
+  "test_importar_pdf_dispositivo_proteccion_sin_datos.mjs",
+  "test_importar_pdf_ia.mjs",
+  "test_importar_pdf_reset_truncado.mjs",
+]);
+
 async function main() {
   const filtro = process.env.TEST_FILTER || "";
-  const todasLasPruebas = readdirSync(DIR).filter((f) => f.startsWith("test_") && f.endsWith(".mjs") && f.includes(filtro));
-  console.log(`Encontradas ${todasLasPruebas.length} pruebas.`);
+  const todasLasPruebas = readdirSync(DIR).filter(
+    (f) => f.startsWith("test_") && f.endsWith(".mjs") && f.includes(filtro) && !PRUEBAS_IA_LOCAL_OCULTA.has(f)
+  );
+  console.log(`Encontradas ${todasLasPruebas.length} pruebas (${PRUEBAS_IA_LOCAL_OCULTA.size} excluidas: dependen de la UI de Importar PDF con IA local, oculta a propósito — ver nota arriba).`);
 
   console.log(`Levantando "vite preview" en el puerto ${PUERTO} (requiere haber corrido "npm run build" antes)...`);
   const servidor = spawn("npx", ["vite", "preview", "--port", PUERTO, "--strictPort"], {
