@@ -42,6 +42,11 @@ await page.locator('input[type="file"][accept="image/*,application/pdf"]').setIn
 await page.waitForTimeout(400);
 
 // --- 1. Sin calibrar: "Generar grupo" avisa en vez de fallar en silencio ---
+// "Generar grupo" es un sub-modo de "Colocar equipo" (fusión de los 3
+// modos de equipo, usuario 2026-12-04) — hay que entrar a "Colocar
+// equipo" primero para que aparezca.
+await page.getByRole("button", { name: "Colocar equipo", exact: true }).click();
+await page.waitForTimeout(100);
 await page.getByRole("button", { name: "Generar grupo", exact: true }).click();
 await page.waitForTimeout(150);
 let p = await puntoPantallaDesdeImagen({ x: 300, y: 300 });
@@ -64,6 +69,8 @@ await page.getByRole("button", { name: "Calibrar", exact: true }).last().click()
 await page.waitForTimeout(200);
 
 // --- 3. Generar un grupo de 4 "Luminaria", nombre base "Luz" ---
+await page.getByRole("button", { name: "Colocar equipo", exact: true }).click();
+await page.waitForTimeout(100);
 await page.getByRole("button", { name: "Generar grupo", exact: true }).click();
 await page.waitForTimeout(150);
 // Antes un índice posicional global (`select.nth(2)`) — frágil: se

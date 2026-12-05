@@ -105,9 +105,7 @@ const MODOS = [
   { valor: "ambiente", label: "Generar ambiente", grupo: "Ambientes", ayuda: "Completá el nombre y la medida abajo, y hacé click en el plano donde va el CENTRO del ambiente." },
   { valor: "rectangulo", label: "Trazar rectángulo", grupo: "Ambientes", ayuda: "Hacé click en una esquina del ambiente y arrastrá hasta la esquina opuesta — soltá para crearlo con la medida real." },
   { valor: "mover-ambiente", label: "Mover ambiente", grupo: "Ambientes", ayuda: "Arrastrá un ambiente ya trazado (manual o generado) para reposicionarlo, manteniendo su forma y medida exactas." },
-  { valor: "equipo", label: "Colocar equipo", grupo: "Equipos", ayuda: "Elegí el tipo abajo y hacé click en el plano donde va ubicado." },
-  { valor: "grupo_equipo", label: "Generar grupo", grupo: "Equipos", ayuda: "Elegí el tipo y la cantidad abajo, y hacé click en el plano — aparecen todos apilados ahí cerca, listos para arrastrar cada uno a su lugar con \"Mover equipo\"." },
-  { valor: "grupo_circuito", label: "Generar circuito", grupo: "Equipos", ayuda: "Elegí un circuito ya cargado abajo y hacé click en el plano — aparece un marcador YA VINCULADO por cada uno de sus equipos, apilados ahí cerca, listos para arrastrar cada uno a su lugar real con \"Mover equipo\"." },
+  { valor: "equipo", label: "Colocar equipo", grupo: "Equipos", ayuda: "Elegí abajo si es uno solo, un grupo o un circuito completo, y el tipo — después hacé click en el plano." },
   { valor: "mover-equipo", label: "Mover equipo", grupo: "Equipos", ayuda: "Arrastrá un equipo ya colocado (individual o de un grupo) para reposicionarlo." },
   { valor: "triangular", label: "Triangular equipo", grupo: "Equipos", ayuda: "Elegí el tipo arriba. Click en 2 puntos de referencia ya existentes (nodo de pared/conductor o equipo), escribí las 2 distancias medidas con cinta métrica, y confirmá con un click aproximado en el lugar real." },
   { valor: "eliminar", label: "Borrar", grupo: "Utilidades", ayuda: "Click sobre un nodo, una pared/conductor o un equipo para eliminarlo." },
@@ -374,11 +372,22 @@ export default function PlanoInteligente({
     setNombreEquipoNuevo(equipo.nombre || "");
   }
 
-  // Modo "grupo_equipo" (usuario, 2026-11-24) — mismo tipo/nombre-base
-  // que "equipo", más la cantidad a generar de una vez.
+  // "Colocar equipo" fusiona 3 modos que antes vivían como botones
+  // separados en la barra (usuario, 2026-12-04: "unir las opciones que
+  // básicamente cumplen la misma función" — el gesto de click es
+  // idéntico en los 3, solo cambia cuántos marcadores salen de ese
+  // click y de dónde sacan sus datos). `subModoEquipo` decide cuál de
+  // los 3 corre al hacer click; `modo` en sí sigue siendo "equipo"
+  // para los 3 (así la barra principal pasa de 3 botones a 1 en el
+  // grupo "Equipos", y el sub-selector solo aparece cuando de verdad
+  // hace falta elegir, no de entrada en la barra general).
+  const [subModoEquipo, setSubModoEquipo] = useState("individual");
+
+  // Sub-modo "grupo" — mismo tipo/nombre-base que el individual, más la
+  // cantidad a generar de una vez.
   const [cantidadGrupoEquipo, setCantidadGrupoEquipo] = useState("1");
 
-  // Modo "grupo_circuito" (usuario, 2026-11-25: "desde el diagrama
+  // Sub-modo "circuito" (usuario, 2026-11-25: "desde el diagrama
   // unifilar se puede generar el circuito completo con sus
   // consumidores finales... ya con sus id ya vinculado") — circuito
   // elegido para generar su grupo de marcadores YA vinculados.
@@ -454,6 +463,7 @@ export default function PlanoInteligente({
 
   function cambiarModo(nuevoModo: string) {
     setModo(nuevoModo);
+    setSubModoEquipo("individual");
     setPuntosCalibracion([]);
     setDistanciaRealInput("");
     setPuntosContornoCalibracion([]);
@@ -733,7 +743,7 @@ export default function PlanoInteligente({
       return;
     }
 
-    if (modo === "equipo") {
+    if (modo === "equipo" && subModoEquipo === "individual") {
       if (!tipoEquipoSeleccionado) return;
       const marcador = agregarMarcadorEquipoPlano(puntoImagen, tipoEquipoSeleccionado, entidadEquipoNuevo || null, nombreEquipoNuevo);
       // agregarMarcadorEquipoPlano devuelve null sin calibrar (requiere
@@ -756,7 +766,7 @@ export default function PlanoInteligente({
       return;
     }
 
-    if (modo === "grupo_equipo") {
+    if (modo === "equipo" && subModoEquipo === "grupo") {
       if (!tipoEquipoSeleccionado) return;
       const cantidad = parseInt(cantidadGrupoEquipo, 10);
       const nuevos = generarGrupoMarcadoresEquipoPlano(puntoImagen, tipoEquipoSeleccionado, cantidad, nombreEquipoNuevo);
@@ -768,7 +778,7 @@ export default function PlanoInteligente({
       return;
     }
 
-    if (modo === "grupo_circuito") {
+    if (modo === "equipo" && subModoEquipo === "circuito") {
       if (!circuitoGrupoSeleccionado) {
         mostrarAviso("Elegí un circuito primero.");
         return;
@@ -1341,7 +1351,7 @@ export default function PlanoInteligente({
             <div style={{ fontSize: 11, color: colores.textDim, marginBottom: 10, lineHeight: 1.4 }}>
               {MODOS.find((m) => m.valor === modo)?.ayuda}
               {modo === "perspectiva" && puntosPerspectiva.length > 0 && puntosPerspectiva.length < 4 && ` (van ${puntosPerspectiva.length} de 4)`}
-              {(modo === "pared" || modo === "conductor" || modo === "ambiente" || modo === "rectangulo" || modo === "equipo" || modo === "grupo_equipo" || modo === "grupo_circuito") && !planoCalibracion && " — primero calibrá la escala."}
+              {(modo === "pared" || modo === "conductor" || modo === "ambiente" || modo === "rectangulo" || modo === "equipo") && !planoCalibracion && " — primero calibrá la escala."}
               {modo === "pared" && trazoActual.length > 0 && (
                 <>
                   {" "}·{" "}
@@ -1449,9 +1459,23 @@ export default function PlanoInteligente({
               </form>
             )}
 
-            {(modo === "equipo" || modo === "triangular" || modo === "grupo_equipo") && (
+            {modo === "equipo" && (
+              <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                <BotonPill flex="0 0 auto" activo={subModoEquipo === "individual"} onClick={() => setSubModoEquipo("individual")}>
+                  Uno
+                </BotonPill>
+                <BotonPill flex="0 0 auto" activo={subModoEquipo === "grupo"} onClick={() => setSubModoEquipo("grupo")}>
+                  Generar grupo
+                </BotonPill>
+                <BotonPill flex="0 0 auto" activo={subModoEquipo === "circuito"} onClick={() => setSubModoEquipo("circuito")}>
+                  Generar circuito
+                </BotonPill>
+              </div>
+            )}
+
+            {(modo === "triangular" || (modo === "equipo" && subModoEquipo !== "circuito")) && (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
-                {modo !== "grupo_equipo" && (
+                {!(modo === "equipo" && subModoEquipo === "grupo") && (
                   <select
                     value={equipoYaIngresadoSeleccionado}
                     onChange={(e) => alElegirEquipoYaIngresado(e.target.value)}
@@ -1490,10 +1514,10 @@ export default function PlanoInteligente({
                 <input
                   value={nombreEquipoNuevo}
                   onChange={(e) => setNombreEquipoNuevo(e.target.value)}
-                  placeholder={modo === "grupo_equipo" ? "Nombre base (opcional, ej: Luz)" : "Nombre (opcional)"}
-                  style={{ padding: "6px 8px", borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.bg, color: colores.textMain, fontSize: 12, width: modo === "grupo_equipo" ? 190 : 140 }}
+                  placeholder={modo === "equipo" && subModoEquipo === "grupo" ? "Nombre base (opcional, ej: Luz)" : "Nombre (opcional)"}
+                  style={{ padding: "6px 8px", borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.bg, color: colores.textMain, fontSize: 12, width: modo === "equipo" && subModoEquipo === "grupo" ? 190 : 140 }}
                 />
-                {modo === "grupo_equipo" && (
+                {modo === "equipo" && subModoEquipo === "grupo" && (
                   <input
                     type="number"
                     min="1"
@@ -1508,7 +1532,7 @@ export default function PlanoInteligente({
                     marcadores compartiendo 1 solo vínculo) — cada uno se
                     vincula después, individualmente, desde la lista
                     "Equipos en el plano". */}
-                {modo !== "grupo_equipo" && App.plano.obtenerComponente(tipoEquipoSeleccionado)?.entidadVinculada && (
+                {!(modo === "equipo" && subModoEquipo === "grupo") && App.plano.obtenerComponente(tipoEquipoSeleccionado)?.entidadVinculada && (
                   <select
                     value={entidadEquipoNuevo}
                     onChange={(e) => setEntidadEquipoNuevo(e.target.value)}
@@ -1527,7 +1551,7 @@ export default function PlanoInteligente({
               </div>
             )}
 
-            {modo === "grupo_circuito" && (
+            {modo === "equipo" && subModoEquipo === "circuito" && (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
                 <select
                   value={circuitoGrupoSeleccionado}

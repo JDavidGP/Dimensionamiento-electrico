@@ -82,6 +82,11 @@ await panelPlano.getByPlaceholder("Ej: 5").fill("5");
 await panelPlano.getByRole("button", { name: "Calibrar", exact: true }).last().click();
 await page.waitForTimeout(200);
 
+// "Generar circuito" es un sub-modo de "Colocar equipo" (fusión de los
+// 3 modos de equipo, usuario 2026-12-04) — hay que entrar a "Colocar
+// equipo" primero para que aparezca.
+await panelPlano.getByRole("button", { name: "Colocar equipo", exact: true }).click();
+await page.waitForTimeout(100);
 await panelPlano.getByRole("button", { name: "Generar circuito", exact: true }).click();
 await page.waitForTimeout(100);
 const selectGenerarCircuito = panelPlano.locator("select").filter({ has: page.locator('option:has-text("¿Qué circuito?")') });

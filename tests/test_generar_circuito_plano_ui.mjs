@@ -86,6 +86,11 @@ await page.getByRole("button", { name: "Calibrar", exact: true }).last().click()
 await page.waitForTimeout(200);
 
 // --- 2. "Generar circuito": sin elegir circuito, avisa en vez de fallar en silencio ---
+// "Generar circuito" es un sub-modo de "Colocar equipo" (fusión de los
+// 3 modos de equipo, usuario 2026-12-04) — hay que entrar a "Colocar
+// equipo" primero para que aparezca.
+await page.getByRole("button", { name: "Colocar equipo", exact: true }).click();
+await page.waitForTimeout(100);
 await page.getByRole("button", { name: "Generar circuito", exact: true }).click();
 await page.waitForTimeout(150);
 p = await puntoPantallaDesdeImagen({ x: 300, y: 250 });
