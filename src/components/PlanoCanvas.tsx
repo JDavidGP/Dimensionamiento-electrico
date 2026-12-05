@@ -224,13 +224,6 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
   // rectángulo real lo arma el padre (onTrazarRectangulo) recién al
   // soltar, nunca mientras se arrastra.
   const [rectanguloArrastre, setRectanguloArrastre] = useState<RectanguloArrastre | null>(null);
-  // Nombre del ambiente al pasar el mouse — usuario, 2026-11-28: "quiero
-  // que cada vez ponga el cursor sobre el ambiente me diga qué ambiente
-  // es". Puramente local/efímero (nunca sale de este componente, a
-  // diferencia de habitacionResaltadaId que sí viene del padre y
-  // persiste hasta el próximo click) — no tiene sentido levantarlo más
-  // arriba, es solo un tooltip pasajero.
-  const [habitacionHoverId, setHabitacionHoverId] = useState<string | null>(null);
   // Ambiente que se está arrastrando ahora mismo (modo "mover ambiente")
   // — usuario, 2026-11-28: "demasiados números amontonados" al tener
   // varios ambientes juntos. Mientras se arrastra uno, sus medidas (para
@@ -514,17 +507,6 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
 
   function alPointerMove(e: ReactPointerEvent<SVGSVGElement>): void {
     if (punterosRef.current.has(e.pointerId)) punterosRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    // Nombre del ambiente al pasar el cursor (usuario, 2026-11-28) —
-    // calculado aquí, NO con onMouseEnter/onMouseLeave en el <polygon>
-    // de sombreado: activar pointer-events en ese polygon rompía el
-    // click-to-toggle existente de habitacionResaltadaId (ver commit).
-    // Point-in-polygon puro sobre la posición del cursor, igual que ya
-    // se hace en alPointerDown/alClick — sin tocar pointer-events de nada.
-    if (punterosRef.current.size < 2) {
-      const puntoImagenHover = App.plano.aModelo(puntoPantallaDesdeEvento(e), transformVista);
-      const hoverId = habitacionEn(puntoImagenHover)?.id ?? null;
-      if (hoverId !== habitacionHoverId) setHabitacionHoverId(hoverId);
-    }
     if (punterosRef.current.size >= 2 && pinchRef.current) {
       // Zoom Y pan de 2 dedos a la vez (igual que cualquier mapa
       // táctil) — funciona en CUALQUIER modo, es un gesto de la VISTA,
@@ -604,7 +586,6 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
 
   function alPointerLeave(e: ReactPointerEvent<SVGSVGElement>): void {
     alPointerUp(e);
-    setHabitacionHoverId(null);
   }
 
   function zoomBoton(factor: number): void {
@@ -845,36 +826,32 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
                 const c = px(centroideModelo);
                 const resaltada = h.id === habitacionResaltadaId;
                 const arrastrando = h.id === habitacionArrastrandoId;
-                // Nombre al pasar el mouse (usuario, 2026-11-28: "quiero
-                // que cada vez ponga el cursor sobre el ambiente me diga
-                // qué ambiente es") O al tocarlo (usuario, 2026-11-27,
-                // "modo Mover vista" — un click sin arrastre ahí no hacía
-                // nada antes de esto) O al arrastrarlo (usuario,
-                // 2026-11-28: "demasiados números amontonados" — antes se
-                // mostraban SIEMPRE las de TODOS los ambientes en modo
-                // "Mover ambiente", ahora solo las del que se está
-                // moviendo): revelado bajo demanda, no siempre visible,
-                // para no amontonar el dibujo en un plano con muchos
-                // ambientes chicos. El click/arrastre se ve más marcado
-                // (negrita/acento) porque además destapa el
-                // área/perímetro y las medidas de sus paredes — el hover
-                // es solo un vistazo rápido del nombre, sin abrir nada más.
-                const enHover = h.id === habitacionHoverId;
+                // Nombre SIEMPRE visible (usuario, 2026-12-05, mirando
+                // referencias reales de planos eléctricos: "en TODAS las
+                // referencias el nombre del ambiente se ve siempre" —
+                // antes solo aparecía al pasar el cursor/tocarlo/
+                // arrastrarlo, revelado bajo demanda). A diferencia del
+                // área/perímetro de abajo (2 números, más pesado visual,
+                // con su propio ocultamiento ya resuelto para "demasiados
+                // números amontonados" en modoQuieto), un solo nombre
+                // corto es justo lo que SIEMPRE se ve en las 8 referencias
+                // revisadas (incluso las de muchos ambientes chicos), así
+                // que no se le aplica el mismo ocultamiento — el
+                // resaltado en negrita/acento se conserva para cuando SÍ
+                // se está interactuando con ese ambiente en particular.
                 return (
                   <Fragment key={`medidas-${h.id}`}>
-                    {(resaltada || arrastrando || enHover) && (
-                      <text
-                        x={c.x}
-                        y={c.y - 14 / transformVista.zoom}
-                        textAnchor="middle"
-                        fontSize={13 / transformVista.zoom}
-                        fontWeight={resaltada || arrastrando ? "bold" : undefined}
-                        fill={resaltada || arrastrando ? colores.copper : colores.textMain}
-                        pointerEvents="none"
-                      >
-                        {h.nombre || "(sin nombre)"}
-                      </text>
-                    )}
+                    <text
+                      x={c.x}
+                      y={c.y - 14 / transformVista.zoom}
+                      textAnchor="middle"
+                      fontSize={13 / transformVista.zoom}
+                      fontWeight={resaltada || arrastrando ? "bold" : undefined}
+                      fill={resaltada || arrastrando ? colores.copper : colores.textMain}
+                      pointerEvents="none"
+                    >
+                      {h.nombre || "(sin nombre)"}
+                    </text>
                     {(!modoQuieto || resaltada || arrastrando) && (
                       <text
                         x={c.x}

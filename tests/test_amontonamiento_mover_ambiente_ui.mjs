@@ -1,11 +1,17 @@
 // Amontonamiento de números en modo "Mover ambiente" (usuario,
 // 2026-11-28, viendo varios ambientes juntos/encimados: "se ve un montón
 // de números que... se puede confundir o no entender"). Antes de esto,
-// en modo "Mover ambiente" el nombre + área/perímetro de TODOS los
-// ambientes se mostraban siempre, sin importar cuál se estuviera
-// arrastrando — ahora solo se muestran los del ambiente que se está
-// arrastrando (igual que "resaltada" por click en modo "Mover vista"),
-// el resto queda oculto hasta que lo toques/arrastres/pases el cursor.
+// en modo "Mover ambiente" el ÁREA/PERÍMETRO de TODOS los ambientes se
+// mostraba siempre, sin importar cuál se estuviera arrastrando — ahora
+// solo se muestra el del ambiente que se está arrastrando (igual que
+// "resaltada" por click en modo "Mover vista"), el resto queda oculto
+// hasta que lo toques/arrastres.
+//
+// El NOMBRE ya no entra en este "amontonamiento" (usuario, 2026-12-05,
+// mirando referencias reales: "el nombre del ambiente se ve siempre") —
+// desde ese cambio el nombre se muestra SIEMPRE, en cualquier modo,
+// independiente de si se arrastra o no — por eso este archivo ya no
+// hace ninguna aserción sobre el nombre, solo sobre área/perímetro.
 import { chromium } from "playwright";
 import { fileURLToPath } from "url";
 const DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -65,8 +71,8 @@ assert((await page.getByText("Ambientes (2)").count()) >= 1, "Dormitorio y Cocin
 await page.getByRole("button", { name: "Mover ambiente", exact: true }).click();
 await page.waitForTimeout(150);
 
-assert((await svg().getByText("Dormitorio", { exact: true }).count()) === 0, "Sin arrastrar nada, el nombre de 'Dormitorio' está oculto");
-assert((await svg().getByText("Cocina", { exact: true }).count()) === 0, "...y el de 'Cocina' también");
+assert((await svg().getByText("Dormitorio", { exact: true }).count()) === 1, "El nombre de 'Dormitorio' se ve siempre, incluso sin arrastrar nada");
+assert((await svg().getByText("Cocina", { exact: true }).count()) === 1, "...y el de 'Cocina' también");
 assert((await svg().getByText("9.00m² · 12.00m perímetro").count()) === 0, "Ningún área/perímetro visible sin arrastrar nada (antes se mostraban SIEMPRE los 2)");
 
 // --- Arrastrar 'Dormitorio' (mousedown + move, SIN soltar todavía) ---
@@ -76,21 +82,17 @@ await page.mouse.down();
 await page.mouse.move(desde.x + 15, desde.y + 15, { steps: 5 });
 await page.waitForTimeout(150);
 
-assert((await svg().getByText("Dormitorio", { exact: true }).count()) === 1, "Arrastrando 'Dormitorio', su nombre se revela");
-assert((await svg().getByText("Cocina", { exact: true }).count()) === 0, "...pero el de 'Cocina' sigue oculto (no se amontonan los 2)");
+assert((await svg().getByText("Dormitorio", { exact: true }).count()) === 1, "El nombre de 'Dormitorio' se sigue viendo mientras se arrastra (ya se veía antes también)");
+assert((await svg().getByText("Cocina", { exact: true }).count()) === 1, "...y el de 'Cocina' también (el nombre nunca se amontona, siempre están los 2)");
 assert((await svg().getByText("9.00m² · 12.00m perímetro").count()) === 1, "Solo el área/perímetro de 'Dormitorio' (el que se arrastra) está visible, no los 2");
 
 await page.mouse.up();
-// El cursor queda posado sobre 'Dormitorio' tras soltar — el hover
-// (independiente del arrastre) seguiría revelando su nombre, así que
-// hay que sacarlo de encima para comprobar que YA NO se está
-// arrastrando (igual truco que test_nombre_ambiente_al_tocar_ui.mjs).
 const afuera = await puntoPantallaDesdeImagen({ x: 0.2 * 120, y: 7.5 * 120 });
 await page.mouse.move(afuera.x, afuera.y);
 await page.waitForTimeout(200);
 
-assert((await svg().getByText("Dormitorio", { exact: true }).count()) === 0, "Al soltar y sacar el cursor, el nombre de 'Dormitorio' se oculta de nuevo (ya no se está arrastrando)");
-assert((await svg().getByText("9.00m² · 12.00m perímetro").count()) === 0, "...y su área/perímetro también");
+assert((await svg().getByText("Dormitorio", { exact: true }).count()) === 1, "Al soltar, el nombre de 'Dormitorio' se sigue viendo (siempre visible)");
+assert((await svg().getByText("9.00m² · 12.00m perímetro").count()) === 0, "...pero su área/perímetro se oculta de nuevo (ya no se está arrastrando)");
 
 console.log("\nErrores de página:", errores);
 assert(errores.length === 0, "Sin errores de página en todo el flujo");
