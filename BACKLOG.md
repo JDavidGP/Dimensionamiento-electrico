@@ -39,6 +39,40 @@ bug ni un pendiente a resolver — es un recorte de alcance deliberado.
   `tests/run-all.mjs`, correr la suite completa y mover este bloque a
   `REGISTRO_DE_CAMBIOS.md`.
 
+## Decisión de producto: alcance industrial para la v1 — sin diseño de control
+
+**2026-12-05** — investigando referencias de planos para instalaciones
+industriales, el usuario trajo esquemas de arranque de motores
+(estrella-triángulo con inversión de giro, control de varios motores
+con contactores, circuito con PLC). Decisión: **para la v1, DEC cubre
+industria hasta el nivel de dimensionamiento** (lo que ya existe) —
+**NO** se construye diseño de circuitos de mando/control (lógica de
+contactores, enclavamientos, temporizadores de transición
+estrella-triángulo, numeración de contactos auxiliares). Eso queda
+para una actualización posterior, si se retoma. No es un recorte de
+algo que existía — es delimitar el alcance antes de empezar.
+
+- **Lo que YA cubre el dimensionamiento industrial, sin tocar nada
+  nuevo:** símbolo "Motor" en el catálogo (`bibliotecaComponentes.ts`)
+  con la regla NEC real (125% del motor mayor + 100% del resto) y
+  campo opcional de corriente de rotor bloqueado (LRA) — con aviso ya
+  existente si falta ("el arranque puede subestimarse"). Diagrama
+  unifilar ya tiene categoría "Control" con los símbolos relevantes
+  (Contactor, Relé, PLC, Variador de frecuencia, Inversor, Bobina,
+  Sensor) para representar a nivel de UNIFILAR que un circuito de
+  motor lleva contactor/variador/etc. — sin modelar la lógica interna.
+- **Resuelve de paso una duda que había quedado abierta**: en algún
+  momento se sugirió ocultar la categoría "Control" del Diagrama para
+  simplificarlo — **NO se oculta**, es justo lo que hace falta para
+  industria.
+- **Lo que NO se construye (deliberado, no por falta de tiempo)**:
+  diseño de circuito de mando completo (qué contacto auxiliar
+  alimenta qué bobina, enclavamientos entre arranques, temporizadores)
+  — es diseño de lógica de control/automatización (dominio de un PLC o
+  software tipo EPLAN/CADe_SIMU), un tipo de programa distinto a una
+  calculadora de dimensionamiento eléctrico. Si se retoma más adelante,
+  es una decisión de producto aparte, no una corrección de alcance.
+
 ## Rumbo a publicación
 
 Sección para ir armando juntos qué falta/qué es indispensable antes de
