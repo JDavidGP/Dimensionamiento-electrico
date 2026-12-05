@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, Fragment, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, Fragment, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { colores, colorAmbiente } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import { SimboloDiagrama } from "./simbolosDiagrama.tsx";
@@ -232,6 +232,10 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
   // SIEMPRE las de todos los ambientes en este modo (ver mostrarMedida
   // más abajo), que es justo lo que generaba el amontonamiento.
   const [habitacionArrastrandoId, setHabitacionArrastrandoId] = useState<string | null>(null);
+  // Leyenda: abierta por defecto (todo el sentido de "fija en el
+  // lienzo" es que se vea sin tocar nada) — colapsable para cuando
+  // estorba en pantallas chicas o con muchos símbolos distintos.
+  const [leyendaAbierta, setLeyendaAbierta] = useState(true);
   // Canvas oculto con los píxeles de la imagen cargada — solo para que
   // alClick pueda leer un parche chico y "pegarse" al borde más
   // cercano (ver modules/plano/deteccionBordes.js). Se arma UNA vez
@@ -630,6 +634,27 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
   // sin cambios — ahí la medida en vivo de cada pared es la que guía el
   // trazado.
   const modoQuieto = modo === "mover" || modo === "mover-ambiente";
+
+  // Leyenda fija del lienzo (usuario, 2026-12-05, mirando referencias
+  // reales de planos eléctricos: "la mayoría tiene un cuadro de
+  // leyenda siempre visible" — hasta ahora esto no existía en ninguna
+  // parte de DEC). Se arma SOLO con los tipos de equipo que de verdad
+  // están colocados en ESTE plano (no el catálogo completo) — un
+  // plano real nunca lista símbolos que no usa. `marcadoresEquipo` ya
+  // viene filtrado por la capa "Equipos" (ver PlanoInteligente.tsx,
+  // capasVisibles.equipos) — ocultar esa capa también oculta la
+  // leyenda sin lógica aparte, mismo criterio de "la leyenda refleja
+  // lo que el lienzo dibuja ahora mismo". Orden alfabético por nombre:
+  // simple y estable, sin depender del orden interno del catálogo.
+  const leyenda = useMemo(() => {
+    const vistos = new Map<string, string>();
+    for (const m of marcadoresEquipo) {
+      if (vistos.has(m.tipo)) continue;
+      const nombre = App.plano.obtenerComponente(m.tipo)?.nombre ?? m.tipo;
+      vistos.set(m.tipo, nombre);
+    }
+    return [...vistos.entries()].map(([tipo, nombre]) => ({ tipo, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }, [marcadoresEquipo]);
 
   return (
     <div style={{ position: "relative" }}>
@@ -1097,6 +1122,78 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
           <button type="button" onClick={() => zoomBoton(1.3)} style={botonZoomEstilo}>
             +
           </button>
+        </div>
+      )}
+
+      {/* Leyenda fija — esquina libre (arriba-derecha ya tiene pantalla
+          completa, abajo-derecha ya tiene el zoom). Nada que listar
+          (ningún equipo colocado, o la capa "Equipos" está apagada) =
+          no se dibuja el cuadro, en vez de uno vacío sin sentido.
+          Punto de color (no el símbolo vectorial completo) a
+          PROPÓSITO: un <svg> nuevo acá adentro rompería la convención
+          ya establecida en ~47 pruebas de "el último <svg>/<g> de la
+          página es el lienzo principal" (cualquier <svg> nuevo,
+          aunque esté afuera del lienzo, se cuela en esa cuenta). El
+          color es el MISMO que ya pinta el símbolo real en el lienzo
+          (colorDeEquipo, por categoría) — "qué es este punto violeta"
+          se responde mirando la leyenda, sin duplicar el dibujo. */}
+      {imagen && leyenda.length > 0 && (
+        <div
+          style={{
+            position: "absolute",
+            top: 10,
+            left: 10,
+            maxWidth: 190,
+            maxHeight: "60%",
+            display: "flex",
+            flexDirection: "column",
+            background: colores.panel,
+            border: `1px solid ${colores.border}`,
+            borderRadius: 4,
+            opacity: 0.95,
+            overflow: "hidden",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setLeyendaAbierta((v) => !v)}
+            style={{
+              background: "none",
+              border: "none",
+              color: colores.textMain,
+              cursor: "pointer",
+              fontSize: 11,
+              fontWeight: 700,
+              padding: "6px 8px",
+              textAlign: "left",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              flex: "0 0 auto",
+            }}
+          >
+            <span style={{ color: colores.copper }}>{leyendaAbierta ? "▾" : "▸"}</span>
+            Leyenda ({leyenda.length})
+          </button>
+          {leyendaAbierta && (
+            <div style={{ overflowY: "auto", padding: "0 8px 8px", display: "flex", flexDirection: "column", gap: 6 }}>
+              {leyenda.map(({ tipo, nombre }) => (
+                <div key={tipo} style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                  <span
+                    style={{
+                      flex: "0 0 auto",
+                      width: 10,
+                      height: 10,
+                      borderRadius: "50%",
+                      background: colorDeEquipo(tipo),
+                      border: `1px solid ${colores.border}`,
+                    }}
+                  />
+                  <span style={{ fontSize: 11, color: colores.textMain, lineHeight: 1.25 }}>{nombre}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
