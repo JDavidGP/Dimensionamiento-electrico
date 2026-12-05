@@ -183,3 +183,46 @@ tengamos, va acá como checklist, priorizada.
   mínimo de intercambio inicial (ej. código/QR) para que los 2
   dispositivos se encuentren — a definir cuál, sin que ese intercambio
   en sí exponga datos del proyecto.
+
+### 6. Ductos del Plano: conteo de conductores + conexión interactiva en caja de empalme
+- **De dónde salió:** usuario, 2026-12-05, evaluando "color por
+  circuito en los conductores" (una de las 3 mejoras del Plano
+  identificadas con referencias reales) — descartada esa idea en
+  concreto (pintar cada conductor por separado amontona el dibujo
+  cuando varios circuitos comparten el mismo ducto físico, caso normal
+  en una instalación real), pero surgió esta idea alternativa en su
+  lugar, que son en realidad 2 partes distintas:
+
+  **Parte A — conteo de conductores por ducto (alcance acordado,
+  simplificado):** el Plano muestra solo el ducto/tubería por donde
+  transitan los conductores, con la CANTIDAD que pasa por ahí (un
+  número, no un color por conductor) — cantidad que va bajando tramo a
+  tramo a medida que los conductores se derivan hacia sus consumidores
+  en cada caja (comportamiento real correcto: menos conductores cuanto
+  más lejos del tablero). El usuario descartó explícitamente mostrar
+  colores por fase/neutro/tierra/retorno o un detalle por doble click
+  en esta primera versión — "por el momento está bien que el plano
+  solo muestre la cantidad".
+  - **Qué falta (el cambio de datos real detrás del conteo):** hoy
+    `RutaConductorPlano.entidadId` vincula una ruta a **un solo**
+    circuito o tablero (ver `modules/plano/tipos.ts`). Si 3 circuitos
+    comparten físicamente un ducto, hoy se trazan como 3 rutas
+    superpuestas, cada una con su propio vínculo — el número no
+    sumaría correctamente sin antes permitir vincular **varios**
+    circuitos a la MISMA ruta trazada (cambiar `entidadId: string |
+    null` a una lista). Ese cambio de vínculo múltiple es el trabajo
+    real, no el conteo en sí (una vez hecho, sumar conductores por
+    circuito vinculado — fases/tiene tierra — es directo).
+
+  **Parte B — conexión interactiva en caja de empalme (idea aparte,
+  sin acotar todavía):** doble click en una caja de empalme para
+  conectar/asignar conductores según la instalación — "un detalle
+  bastante interactivo". A diferencia de la Parte A (solo
+  visualización), esto es una UI de edición nueva — la caja de
+  empalme hoy es un punto de topología de ruteo, sin ningún concepto
+  de "conexión interna configurable". Sin diseño todavía; se retoma
+  junto con la Parte A o por separado, a definir.
+
+  **Informe técnico:** mostrar los ductos con su cantidad de
+  conductores (dentro o fuera del informe) depende de que la Parte A
+  exista primero — no hay nada que listar sin el conteo real.
