@@ -80,6 +80,14 @@ publicar la primera versión. Todavía sin definir — pendiente de que el
 usuario aporte la lista de "esto sí tiene que estar". En cuanto la
 tengamos, va acá como checklist, priorizada.
 
+**Fecha objetivo (usuario, 2026-12-05):** el 14 de este mes (diciembre
+2026) — va a probar la PWA actual primero, y "muy probablemente" decida
+convertirlo a `.APK` y/o `.exe` para esa fecha (ver conversación: ambos
+son viables sin herramientas locales, vía GitHub Actions — Android
+SDK/Gradle y un runner de Windows, igual que ya hace `deploy-pages.yml`
+para la PWA). Sin alcance confirmado todavía más allá de "probar y
+decidir" — cuando confirme que sí, se arman los workflows nuevos.
+
 ---
 
 ## Pendientes activos (pedidos ya hechos, sin resolver)
