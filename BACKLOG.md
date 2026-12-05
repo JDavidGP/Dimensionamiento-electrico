@@ -119,3 +119,33 @@ tengamos, va acá como checklist, priorizada.
   registro es una entidad nueva del Plano, o se deriva de los nodos
   donde varias rutas de conductor se cruzan/empalman? A definir si se
   retoma. Detalle completo en `README.md` → "Ideas futuras".
+
+### 5. Compartir proyecto directo entre dispositivos cercanos (tipo Xender)
+- **De dónde salió:** usuario, 2026-12-05 — pensando cómo evitar pagar
+  servidores propios para guardar datos de clientes de terceros sin que
+  lo pidan explícitamente, compartió un PDF con una arquitectura más
+  grande ("Burbujas P2P": Host por proyecto, roles, sincronización
+  diferencial, CRDT, cifrado por proyecto — queda archivado como
+  visión a futuro, NO es el alcance de este item). Conversando se
+  acotó a algo mucho más chico y concreto: transferencia punto a punto
+  de un archivo, estilo Xender/AirDrop — sin servidor, sin internet,
+  sin edición simultánea ni resolución de conflictos.
+- **La idea confirmada (alcance acotado):** un botón para enviar el
+  `.json` del proyecto directo a otro dispositivo cercano (ej. vía
+  WebRTC — conexión punto a punto entre navegadores, sin que el
+  archivo pase por ningún servidor propio), como alternativa a
+  USB/email/WhatsApp. Es el MISMO formato que ya usa "Guardar (.json)"/
+  "Abrir" — el dispositivo que lo recibe lo abre igual que cualquier
+  otro `.json` y tiene acceso normal a TODAS las funciones locales
+  (incluido "Guardar (.pdf)"), sin ninguna diferencia.
+- **Explícitamente FUERA de este item** (eso sí sería la parte grande
+  del PDF original, no resuelto ni empezado): 2+ personas editando EL
+  MISMO proyecto a la vez en dispositivos distintos, con fusión de
+  cambios y resolución de conflictos. Si en algún momento se necesita
+  eso de verdad, es una conversación aparte.
+- **Qué falta:** no programado todavía — el usuario sigue priorizando
+  mejoras al Plano (referencias visuales de planos eléctricos reales)
+  antes de retomar esto. WebRTC típicamente necesita algún mecanismo
+  mínimo de intercambio inicial (ej. código/QR) para que los 2
+  dispositivos se encuentren — a definir cuál, sin que ese intercambio
+  en sí exponga datos del proyecto.
