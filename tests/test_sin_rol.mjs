@@ -6,8 +6,16 @@
 // mini-formulario inline del tablero se eliminó por completo (usuario,
 // 2026-11-22, "duplicado/confuso" con este panel dedicado). La tesis
 // original del test sigue siendo válida: el rol NUNCA es obligatorio
-// para crear una fuente — solo que ahora se ofrece como pill marcado
-// explícitamente "(opcional)", en vez de no aparecer en absoluto.
+// para crear una fuente.
+//
+// Reescrito de nuevo 2026-12-06: "Rol" se sacó del todo del cuadro de
+// arriba (usuario: "no tiene sentido que se repita... entraría en
+// conflicto" declarar un rol acá y otro distinto en la edición de esa
+// misma fuente) — ya no aparece ahí NI SIQUIERA como pill opcional;
+// vive único en "Configurar características" (el cuadro de abajo),
+// que de todos modos se auto-abre apenas se crea. El punto del test
+// sigue siendo el mismo (rol nunca obligatorio), con una prueba más
+// fuerte: ahora ni se OFRECE la opción de elegirlo al crear.
 import { chromium } from "playwright";
 import { fileURLToPath } from "url";
 const DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -29,13 +37,13 @@ await page.waitForTimeout(300);
 assert((await page.getByText("Declarar fuente de energía", { exact: true }).count()) === 1, "Existe el panel 'Declarar fuente de energía'");
 assert((await page.getByText("Configurar características", { exact: true }).count()) === 1, "Existe el panel 'Configurar características'");
 
-// --- Crear una fuente SIN tocar el pill de Rol: el label dice "(opcional)" y no bloquea la creación ---
+// --- Crear una fuente: el cuadro de creación ni siquiera OFRECE un pill de Rol ---
 const formCrearFuente = page.locator("form").filter({ has: page.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW") });
-assert((await page.getByText("Rol en la instalación (opcional)", { exact: true }).count()) === 1, "El pill de rol está marcado explícitamente como opcional");
+assert((await formCrearFuente.getByText(/Rol/).count()) === 0, "'Rol' no aparece para nada en el cuadro de creación — vive solo en 'Configurar características'");
 
 await formCrearFuente.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW").fill("Generador diesel 10kW");
 await formCrearFuente.getByRole("button", { name: "Generador", exact: true }).click();
-// A propósito NO se clickea ningún pill de Rol — el punto del test.
+// A propósito NO se toca ningún rol tampoco en "Configurar características" — el punto del test.
 await formCrearFuente.getByRole("button", { name: "+ Crear fuente" }).click();
 await page.waitForTimeout(200);
 

@@ -32,16 +32,22 @@ await page.waitForTimeout(300);
 // --- 1. Declarar 2 fuentes con su rol global ---
 const formCrearFuente = page.locator("form").filter({ has: page.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW") });
 
+// "Rol" ya no se pide al crear (usuario, 2026-12-06) — se elige en
+// "Configurar características", que se auto-abre apenas se crea cada una.
 await formCrearFuente.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW").fill("Banco solar");
 await formCrearFuente.getByRole("button", { name: "Batería", exact: true }).click();
-await formCrearFuente.getByRole("button", { name: "Secundaria", exact: true }).click();
 await formCrearFuente.getByRole("button", { name: "+ Crear fuente" }).click();
+await page.waitForTimeout(200);
+await page.getByRole("button", { name: "Secundaria", exact: true }).first().click();
+await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 
 await formCrearFuente.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW").fill("Generador diesel");
 await formCrearFuente.getByRole("button", { name: "Generador", exact: true }).click();
-await formCrearFuente.getByRole("button", { name: "Auxiliar", exact: true }).click();
 await formCrearFuente.getByRole("button", { name: "+ Crear fuente" }).click();
+await page.waitForTimeout(200);
+await page.getByRole("button", { name: "Auxiliar", exact: true }).first().click();
+await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 console.log("2 fuentes declaradas (Banco solar/secundaria, Generador diesel/auxiliar): OK");
 

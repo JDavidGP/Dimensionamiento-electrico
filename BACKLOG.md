@@ -146,19 +146,6 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   concreta del caso — no se puede arreglar a ciegas sin un ejemplo
   reproducible.
 
-### 3. Fuentes de energía: el panel de edición se auto-abre tras crear (percepción de "formulario duplicado")
-- **De dónde salió:** usuario, 2026-12-06, viendo el mismo campo "Rol
-  en la instalación" 2 veces seguidas al crear una fuente.
-- **Confirmado que NO es un bug de datos** — es el mismo patrón que ya
-  usa Tableros (formulario de creación rápida + panel de edición
-  completo), pero `alCrear` en `PanelFuentesEnergia.tsx` auto-expande
-  el panel de edición inmediatamente después de crear, mostrando los
-  mismos campos (Nombre/Tipo/Rol) que recién se llenaron.
-- **Qué falta:** decidir la solución (candidatos discutidos: no
-  auto-expandir tras crear, o dejar el panel de edición colapsado por
-  defecto) — pendiente de confirmar con el usuario antes de tocar
-  código.
-
 ---
 
 ## Ideas futuras (sin empezar, sin alcance definido)

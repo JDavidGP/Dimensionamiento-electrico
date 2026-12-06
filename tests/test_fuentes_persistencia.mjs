@@ -14,8 +14,12 @@ await page.getByPlaceholder("Ej: Tablero principal, Subpanel cocina").fill("Casa
 const formCrearFuente = page.locator("form").filter({ has: page.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW") });
 await formCrearFuente.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW").fill("Banco solar 5kWh");
 await formCrearFuente.getByRole("button", { name: "Batería", exact: true }).click();
-await formCrearFuente.getByRole("button", { name: "Principal", exact: true }).click();
 await formCrearFuente.getByRole("button", { name: "+ Crear fuente" }).click();
+await page.waitForTimeout(200);
+// "Rol" ya no se pide al crear (usuario, 2026-12-06) — se elige en
+// "Configurar características", que se auto-abre apenas se crea.
+await page.getByRole("button", { name: "Principal", exact: true }).first().click();
+await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 
 await page

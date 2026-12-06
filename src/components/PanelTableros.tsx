@@ -1590,7 +1590,7 @@ export default function PanelTableros({
             </Campo>
           )}
 
-          {tipoInstalacion !== TIPOS_INSTALACION.RESIDENCIAL_BASICO ? (
+          {tipoInstalacion !== TIPOS_INSTALACION.RESIDENCIAL_BASICO && (
           <>
           <Campo label="Fuente de energía — Secundaria (autoconsumo, opcional)">
             <select
@@ -1653,7 +1653,23 @@ export default function PanelTableros({
               )}
             </Campo>
           )}
+          </>
+          )}
 
+          {/* Distancia/material del alimentador — SIEMPRE visibles, sin
+              importar tipoInstalacion (usuario, 2026-12-06: "la opción
+              por defecto 'Red eléctrica local' no tiene datos que la
+              respalde... hace que no tenga calibre de conductor...
+              inválido"). Confirmado en el código: calcularAlimentador()
+              ya devuelve `pendiente: "Falta la longitud del
+              alimentador"` en vez de inventar un calibre — correcto —
+              pero para Residencial básico este bloque entero quedaba
+              oculto (simplificación de 2026-11-25 pensada solo para
+              esconder el trifásico, que sin querer se llevó puesta
+              también la distancia/material) y NO HABÍA NINGÚN otro
+              lugar para cargarlos si se usaba la opción por defecto
+              (sin una Fuente de energía real declarada) — quedaba
+              "pendiente" sin ninguna forma de resolverlo. */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <Campo label="Distancia propia de este tablero (m)">
               <input
@@ -1688,14 +1704,6 @@ export default function PanelTableros({
             Distancia específica de ESTE tablero hasta su fuente/padre (red local, batería, generador, tablero padre o transformador). Si la dejás vacía,
             se usa la distancia <strong>por defecto</strong> de esa fuente, configurable en la pestaña "Fuentes de energía" — nunca se suman, se usa una de las dos.
           </div>
-          </>
-          ) : (
-            fuentesEnergia.some((f) => f.id === form.tableroPadreId) && (
-              <div style={{ fontSize: 10.5, color: colores.textDim, lineHeight: 1.4, margin: "-4px 0 12px" }}>
-                La distancia por defecto, el material del conductor y el rol (principal/secundaria/auxiliar) de esta fuente se configuran en la pestaña "Fuentes de energía".
-              </div>
-            )
-          )}
 
           <Campo label="Notas (opcional)">
             <textarea

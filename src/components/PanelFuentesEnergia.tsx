@@ -146,25 +146,17 @@ export default function PanelFuentesEnergia({ fuentesEnergia = [], crearFuenteEn
             </div>
           </Campo>
 
-          <Campo label="Rol en la instalación (opcional)">
-            <div style={{ display: "flex", gap: 6 }}>
-              {ROLES_UI.map((r) => (
-                <BotonPill
-                  key={r.valor}
-                  activo={formCrear.rol === r.valor}
-                  onClick={() => setFormCrear({ ...formCrear, rol: formCrear.rol === r.valor ? "" : r.valor })}
-                >
-                  {r.label}
-                </BotonPill>
-              ))}
-            </div>
-            {formCrear.rol && rolTomadoPor(formCrear.rol, null) && (
-              <div style={{ fontSize: 10.5, color: colores.warn, marginTop: 4 }}>
-                Le quitará el rol "{ROLES_UI.find((r) => r.valor === formCrear.rol)?.label}" a "{rolTomadoPor(formCrear.rol, null)?.nombre}" (solo puede
-                haber una fuente con cada rol).
-              </div>
-            )}
-          </Campo>
+          {/* "Rol" sacado de ESTE formulario (usuario, 2026-12-06: "no
+              tiene sentido que se repita... imaginá el caso: declarás
+              Principal acá y en la edición seleccionás Secundaria o
+              Aux para esa misma fuente, entraría en conflicto") — vive
+              ÚNICO en "Configurar características" de abajo, que se
+              auto-abre apenas se crea la fuente (alCrear más abajo),
+              así que el flujo real no cambia (se sigue eligiendo el
+              rol en el mismo instante) pero ya no hay 2 lugares que
+              puedan contradecirse — y a diferencia de sacarlo de
+              "Configurar" en cambio, acá SÍ se puede seguir cambiando
+              el rol de una fuente ya creada más adelante. */}
 
           <button
             type="submit"
