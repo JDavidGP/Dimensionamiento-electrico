@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { colores } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import { TIPOS_FUENTE_UI } from "./PanelTableros";
@@ -130,6 +130,17 @@ export default function InformeTecnico({
   conexionesDiagrama = [],
   diferenciales = [],
 }: InformeTecnicoProps) {
+  // Resumen OK/advertencia/error clickeable — usuario, 2026-12-06: "me
+  // gustaría que al tocar todo lo que está bien, advertencia y lo que
+  // está mal me señale con un resumen o mini lista para que el
+  // instalador esté consciente de esos datos". Antes el conteo era
+  // texto fijo y la lista de abajo solo mostraba las entradas CON
+  // problemas (advertencia/error) — las "OK" nunca se nombraban. Se
+  // excluye de @media print (ver estilo noImprimir más abajo): en
+  // papel no hay click, así que ahí se listan las 3 categorías
+  // siempre abiertas.
+  const [bucketAbierto, setBucketAbierto] = useState<"ok" | "advertencia" | "error" | null>(null);
+
   const informe = useMemo(
     () =>
       App.documento.memoriaTecnica({
@@ -393,28 +404,83 @@ export default function InformeTecnico({
         )}
 
         <Seccion titulo="Advertencias de integridad del proyecto">
-          <div style={{ fontSize: 11.5, marginBottom: 8 }}>
-            <span style={{ color: COLOR_OK }}>{informe.integridad.resumen.ok ?? 0} OK</span>
-            {" · "}
-            <span style={{ color: COLOR_ADVERTENCIA }}>{informe.integridad.resumen.advertencia ?? 0} advertencia(s)</span>
-            {" · "}
-            <span style={{ color: COLOR_ERROR }}>{informe.integridad.resumen.error ?? 0} error(es)</span>
+          {/* Interactivo en pantalla: tocar un conteo despliega la mini-lista
+              de ESA categoría (incluida "OK", que antes nunca se nombraba,
+              solo se contaba) — usuario, 2026-12-06. Oculto al imprimir
+              (id referenciado en App.tsx @media print) porque ahí no hay
+              click: la versión de impresión de abajo muestra las 3 listas
+              siempre abiertas, sin perder lo que YA se imprimía antes. */}
+          <div id="informe-integridad-interactivo">
+            <div style={{ fontSize: 11.5, marginBottom: 8 }}>
+              {(
+                [
+                  { estado: "ok" as const, color: COLOR_OK, label: "OK" },
+                  { estado: "advertencia" as const, color: COLOR_ADVERTENCIA, label: "advertencia(s)" },
+                  { estado: "error" as const, color: COLOR_ERROR, label: "error(es)" },
+                ] as const
+              ).map((b, i) => (
+                <span key={b.estado}>
+                  {i > 0 && " · "}
+                  <span
+                    onClick={() => setBucketAbierto(bucketAbierto === b.estado ? null : b.estado)}
+                    style={{ color: b.color, cursor: "pointer", textDecoration: bucketAbierto === b.estado ? "underline" : "none", fontWeight: bucketAbierto === b.estado ? 700 : 400 }}
+                    title="Tocar para ver el detalle"
+                  >
+                    {listaIntegridad.filter((e) => e.estado === b.estado).length} {b.label}
+                  </span>
+                </span>
+              ))}
+            </div>
+            {bucketAbierto &&
+              (listaIntegridad.filter((e) => e.estado === bucketAbierto).length === 0 ? (
+                <div style={{ fontSize: 12, color: COLOR_TEXTO_DIM }}>Ninguna entrada en esta categoría.</div>
+              ) : (
+                listaIntegridad
+                  .filter((e) => e.estado === bucketAbierto)
+                  .map((e) => (
+                    <div key={`${e.tipo}-${e.id}`} style={{ fontSize: 11, marginBottom: 3 }}>
+                      <strong>
+                        {e.tipo} "{e.nombre}"
+                      </strong>
+                      : {e.estado === "ok" ? e.resumen : e.problemas.join("; ")}
+                    </div>
+                  ))
+              ))}
           </div>
-          {/* entradasConProblemas es un .filter() de la prop listaIntegridad
-              (mismos objetos Entrada) — cast justificado, mismo cruce de
-              límite que ya documenta DocumentoMediator.memoriaTecnica. */}
-          {(informe.integridad.entradas as unknown as Entrada[]).length === 0 ? (
-            <div style={{ fontSize: 12, color: COLOR_TEXTO_DIM }}>Sin advertencias pendientes.</div>
-          ) : (
-            (informe.integridad.entradas as unknown as Entrada[]).map((e) => (
-              <div key={`${e.tipo}-${e.id}`} style={{ fontSize: 11, marginBottom: 3 }}>
-                <strong>
-                  {e.tipo} "{e.nombre}"
-                </strong>
-                : {e.problemas.join("; ")}
-              </div>
-            ))
-          )}
+
+          {/* Versión impresa: las 3 categorías siempre abiertas (sin click
+              posible en papel) — display:none en pantalla, display:block
+              solo bajo @media print, ver App.tsx. */}
+          <div id="informe-integridad-impresion" style={{ display: "none" }}>
+            {(
+              [
+                { estado: "ok" as const, label: "OK" },
+                { estado: "advertencia" as const, label: "advertencia(s)" },
+                { estado: "error" as const, label: "error(es)" },
+              ] as const
+            ).map((b) => {
+              const entradas = listaIntegridad.filter((e) => e.estado === b.estado);
+              return (
+                <div key={b.estado} style={{ marginBottom: 8 }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, marginBottom: 4 }}>
+                    {entradas.length} {b.label}
+                  </div>
+                  {entradas.length === 0 ? (
+                    <div style={{ fontSize: 11, color: COLOR_TEXTO_DIM }}>Ninguna.</div>
+                  ) : (
+                    entradas.map((e) => (
+                      <div key={`${e.tipo}-${e.id}`} style={{ fontSize: 11, marginBottom: 3 }}>
+                        <strong>
+                          {e.tipo} "{e.nombre}"
+                        </strong>
+                        : {e.estado === "ok" ? e.resumen : e.problemas.join("; ")}
+                      </div>
+                    ))
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </Seccion>
 
         <div style={{ marginTop: 24, paddingTop: 10, borderTop: `1px solid ${COLOR_BORDE}`, fontSize: 10, color: COLOR_TEXTO_DIM }}>

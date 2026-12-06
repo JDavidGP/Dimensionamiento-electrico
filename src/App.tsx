@@ -353,6 +353,12 @@ export default function App() {
           #informe-memoria-tecnica, #informe-memoria-tecnica * { visibility: visible; }
           #informe-memoria-tecnica { position: absolute; top: 0; left: 0; width: 100%; }
           #informe-memoria-tecnica-boton-imprimir { display: none; }
+          /* Resumen OK/advertencia/error de integridad (InformeTecnico.tsx):
+             en pantalla es clickeable (despliega UNA categoría a la vez);
+             en papel no hay click, así que se imprime la versión con las
+             3 categorías siempre abiertas en vez de la interactiva. */
+          #informe-integridad-interactivo { display: none; }
+          #informe-integridad-impresion { display: block; }
           /* El transform de TabsViewPager vuelve a .tabs-viewpager-strip el
              "contenedor de posicionamiento" de cualquier descendiente con
              position:absolute (CSS: un ancestro con transform SIEMPRE lo
