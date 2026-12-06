@@ -307,3 +307,33 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
     quedan como alternativa para casos sin padre claro (ej. el primer
     nodo del diagrama, la fuente de energía). Esto es detalle de
     implementación, no decisión de diseño pendiente.
+
+### 8. Re-evaluar si "Red local" debe seguir siendo una Fuente de energía declarable
+- **De dónde salió:** usuario, 2026-12-06, probando en su PC — al
+  preguntarle por qué "Red local" seguía figurando en "Declarar fuente
+  de energía" si el formulario de crear TABLERO ya pide esos mismos
+  datos (distancia/material) para la opción implícita "— Red eléctrica
+  local (acometida/poste) —", el propio usuario se replanteó la
+  pregunta de fondo: *"es necesario que 'Red local' siga figurando en
+  la declaración de fuentes de energía... en la configuración de dicha
+  fuente es necesario que siga representándose la opción de conexión
+  principal? ahora que lo pienso sí es necesario en caso que 'Red
+  local' no sea la fuente principal, hay que pensar y volver a evaluar
+  esta parte"*.
+- **Por qué no se tocó hoy:** el propio usuario pidió pausarlo para
+  pensarlo con calma, no es un bug — hay 2 caminos de "Red local" hoy
+  que no quedaron claros ni para él ni evaluados a fondo:
+  1. La opción IMPLÍCITA del selector de Tablero ("— Red eléctrica
+     local (acometida/poste) —", valor `""`) — sin declarar nada,
+     siempre disponible, con su propia distancia/material por tablero
+     (arreglado hoy, ver 🐛 2026-12-06 más arriba).
+  2. Una Fuente de energía EXPLÍCITA de tipo `red_local` (creable desde
+     "Declarar fuente de energía") — pensada originalmente (ver
+     `modules/origen/fuentesEnergia.ts`) para el caso donde la red local
+     NO es la principal (ej. conmuta con generador/batería y necesita
+     su propio Rol/datos como fuente secundaria o auxiliar).
+- **Qué falta:** decidir si (1) y (2) deben seguir coexistiendo tal
+  cual, si (2) debería SOLO ofrecerse cuando hace falta declarar un rol
+  distinto a "principal" (ocultarla del todo si no), o si hay que
+  unificar el concepto. Conversación de diseño propia, no implementar
+  sin volver a hablarlo.
