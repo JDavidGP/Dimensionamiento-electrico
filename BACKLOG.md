@@ -146,6 +146,47 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   concreta del caso — no se puede arreglar a ciegas sin un ejemplo
   reproducible.
 
+### 3. Texto que se selecciona accidentalmente en el Diagrama unifilar
+- **De dónde salió:** usuario, 2026-12-06, probando en su PC
+  ("MEDIDOR"/"GND" quedaron resaltados en azul en una captura, típico
+  de selección de texto del navegador en vez de arrastrar el nodo).
+- **Qué falta:** reproducirlo y confirmar el gesto exacto que lo
+  dispara (¿arrastrar un nodo? ¿Autoorganizar?) — probablemente falte
+  un `user-select: none` en los nodos/etiquetas del lienzo del
+  Diagrama. Priorizado DESPUÉS de los ítems 4 y 5 de esta sección
+  (menor impacto: molesta pero no rompe nada).
+
+### 4. "Autoorganizar" no reacomoda al cambiar de Horizontal a Vertical
+- **De dónde salió:** usuario, 2026-12-06, probando en su PC: "cuando
+  quiero cambiar de horizontal a vertical y toco autoorganizar no
+  sucede nada... a pesar que todo ya está vinculado y ordenado".
+- **Qué falta:** investigar por qué no reacomoda — sin ningún aviso,
+  posible falla silenciosa (viola el criterio del proyecto de nunca
+  fallar en silencio). Es el próximo a resolver, después de haber
+  arreglado el `window.prompt()` que sacaba de pantalla completa.
+
+### 5. Diagrama unifilar: no entran 5+ circuitos sin alejar demasiado
+- **De dónde salió:** usuario, 2026-12-06: "todavía tengo el problema
+  del espacio... a partir de 5 [circuitos] no puedo alcanzar ver
+  todos... tengo que alejarlo y se ve pequeño".
+- **Qué falta:** investigar qué hay construido hoy (zoom/auto-fit,
+  layout horizontal/vertical) antes de proponer opciones concretas —
+  pinta a casi cualquier instalación real de tamaño normal, no un caso
+  raro, así que es importante aunque no sea un bug puntual.
+
+### 6. Fuentes de energía: el panel de edición se auto-abre tras crear (percepción de "formulario duplicado")
+- **De dónde salió:** usuario, 2026-12-06, viendo el mismo campo "Rol
+  en la instalación" 2 veces seguidas al crear una fuente.
+- **Confirmado que NO es un bug de datos** — es el mismo patrón que ya
+  usa Tableros (formulario de creación rápida + panel de edición
+  completo), pero `alCrear` en `PanelFuentesEnergia.tsx` auto-expande
+  el panel de edición inmediatamente después de crear, mostrando los
+  mismos campos (Nombre/Tipo/Rol) que recién se llenaron.
+- **Qué falta:** decidir la solución (candidatos discutidos: no
+  auto-expandir tras crear, o dejar el panel de edición colapsado por
+  defecto) — pendiente de confirmar con el usuario antes de tocar
+  código.
+
 ---
 
 ## Ideas futuras (sin empezar, sin alcance definido)
@@ -234,3 +275,20 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   **Informe técnico:** mostrar los ductos con su cantidad de
   conductores (dentro o fuera del informe) depende de que la Parte A
   exista primero — no hay nada que listar sin el conteo real.
+
+### 7. Vincular equipos por ID (C1-E1, C1-E2) en Plano y Diagrama unifilar
+- **De dónde salió:** usuario, 2026-12-06, probando en su PC —
+  propuesta propia para simplificar cómo se vinculan los equipos.
+- **La idea:** en el Plano, colocar símbolos genéricos (caja de
+  breaker/panel, punto de luz, interruptor, tomacorriente, puesta a
+  tierra, equipo especial de autoconsumo) y, al tocar uno, asignarle
+  el equipo real por un ID corto (ej. "C1-E1", "C1-E2" = circuito
+  1/equipo 1, circuito 1/equipo 2) en vez de elegirlo de una lista
+  larga. La MISMA filosofía aplicada al Diagrama unifilar: tocar
+  TD-01 → agregar C1 → elegir tipo de protección → vincular equipo
+  (toma, punto de luz, mixto, motor/alto consumo) sin salir de ahí.
+- **Qué falta:** todo — es un cambio de fondo en la mecánica de
+  vinculación de equipos en LOS 2 lugares (Plano y Diagrama), no un
+  ajuste chico. Se merece su propia conversación de diseño tranquila,
+  separada de los bugs sueltos del mismo lote (ver items 3-6 de
+  "Pendientes activos"), antes de tocar código.
