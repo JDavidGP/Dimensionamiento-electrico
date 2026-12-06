@@ -105,15 +105,55 @@ export function autoorganizarNodos(
     if (!nivelDe.has(n.id)) nivelDe.set(n.id, 0);
   });
 
-  // Agrupados por nivel, en el mismo orden relativo que ya traían (lista
-  // `nodos` estable) — reordenar la vista no debería "barajar" la
-  // topología sin motivo.
+  // Orden DENTRO de cada nivel — heurística de "centro de gravedad"
+  // (barycenter, Sugiyama simplificado, una sola pasada): usuario,
+  // 2026-12-06, probando con un tablero → 4 circuitos → equipos reales:
+  // antes, los hermanos de un nivel quedaban en el orden en que
+  // `nodos` los traía (orden de creación), SIN relación con cuál es
+  // el padre de cada uno — con varios circuitos y sus propios equipos
+  // eso generaba un maraña de conexiones cruzadas en zigzag (el
+  // problema reportado como "autoorganizar horizontal colapsa todo"),
+  // y era justo el motivo por el que el usuario tenía que reordenar
+  // los nodos A MANO después de cada Autoorganizar para que los
+  // equipos de CADA circuito quedaran agrupados debajo de él.
+  //
+  // Nivel 0 (raíces, sin padre): mantiene el orden de `nodos` (no hay
+  // de qué derivar un orden mejor). Cada nivel siguiente se ordena por
+  // el promedio del orden YA calculado de sus padres en el nivel
+  // INMEDIATAMENTE anterior (empate → orden original, sort estable) —
+  // así un equipo queda cerca de sus hermanos del MISMO circuito,
+  // y cada circuito cerca de los demás hijos del mismo tablero.
+  const origenesDe = new Map<string, string[]>(nodos.map((n) => [n.id, []]));
+  for (const c of conexiones) {
+    if (!idsValidos.has(c.nodoOrigenId) || !idsValidos.has(c.nodoDestinoId)) continue;
+    origenesDe.get(c.nodoDestinoId)!.push(c.nodoOrigenId);
+  }
+
+  const nivelesOrdenados = Array.from(new Set(nodos.map((n) => nivelDe.get(n.id)!))).sort((a, b) => a - b);
+  const ordenEnNivel = new Map<string, number>();
   const idsPorNivel = new Map<number, string[]>();
-  nodos.forEach((n) => {
-    const lv = nivelDe.get(n.id)!;
-    if (!idsPorNivel.has(lv)) idsPorNivel.set(lv, []);
-    idsPorNivel.get(lv)!.push(n.id);
-  });
+
+  for (const lv of nivelesOrdenados) {
+    const idsDeEsteNivel = nodos.filter((n) => nivelDe.get(n.id) === lv).map((n) => n.id);
+    if (lv === 0) {
+      idsDeEsteNivel.forEach((id, i) => ordenEnNivel.set(id, i));
+      idsPorNivel.set(lv, idsDeEsteNivel);
+      continue;
+    }
+    const conBarycenter = idsDeEsteNivel.map((id, iOriginal) => {
+      const padresDelNivelAnterior = (origenesDe.get(id) ?? []).filter((origenId) => nivelDe.get(origenId) === lv - 1);
+      const ordenesPadres = padresDelNivelAnterior.map((origenId) => ordenEnNivel.get(origenId) ?? 0);
+      // Sin padre en el nivel inmediato anterior (ej. salta un nivel) —
+      // se deja en su posición original, no se inventa una relación
+      // que no existe.
+      const barycenter = ordenesPadres.length > 0 ? ordenesPadres.reduce((a, b) => a + b, 0) / ordenesPadres.length : iOriginal;
+      return { id, barycenter, iOriginal };
+    });
+    conBarycenter.sort((a, b) => a.barycenter - b.barycenter || a.iOriginal - b.iOriginal);
+    const idsOrdenados = conBarycenter.map((item) => item.id);
+    idsOrdenados.forEach((id, i) => ordenEnNivel.set(id, i));
+    idsPorNivel.set(lv, idsOrdenados);
+  }
 
   // Centrar cada nivel respecto del más ancho (usuario, 2026-12-06:
   // "me gustaría que se auto centraran los nodos que están más
