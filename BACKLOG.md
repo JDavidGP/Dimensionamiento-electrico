@@ -146,17 +146,7 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   concreta del caso — no se puede arreglar a ciegas sin un ejemplo
   reproducible.
 
-### 3. Texto que se selecciona accidentalmente en el Diagrama unifilar
-- **De dónde salió:** usuario, 2026-12-06, probando en su PC
-  ("MEDIDOR"/"GND" quedaron resaltados en azul en una captura, típico
-  de selección de texto del navegador en vez de arrastrar el nodo).
-- **Qué falta:** reproducirlo y confirmar el gesto exacto que lo
-  dispara (¿arrastrar un nodo? ¿Autoorganizar?) — probablemente falte
-  un `user-select: none` en los nodos/etiquetas del lienzo del
-  Diagrama. Priorizado DESPUÉS de los ítems 4 y 5 de esta sección
-  (menor impacto: molesta pero no rompe nada).
-
-### 4. Fuentes de energía: el panel de edición se auto-abre tras crear (percepción de "formulario duplicado")
+### 3. Fuentes de energía: el panel de edición se auto-abre tras crear (percepción de "formulario duplicado")
 - **De dónde salió:** usuario, 2026-12-06, viendo el mismo campo "Rol
   en la instalación" 2 veces seguidas al crear una fuente.
 - **Confirmado que NO es un bug de datos** — es el mismo patrón que ya

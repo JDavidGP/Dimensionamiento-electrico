@@ -493,7 +493,20 @@ export default function DiagramaUnifilar({
           ref={svgRef}
           width="100%"
           height={420}
-          style={{ background: colores.bg, border: `1px solid ${colores.border}`, borderRadius: 4, display: "block", cursor: modo === "mover" ? "grab" : "default" }}
+          style={{
+            background: colores.bg,
+            border: `1px solid ${colores.border}`,
+            borderRadius: 4,
+            display: "block",
+            cursor: modo === "mover" ? "grab" : "default",
+            // Usuario, 2026-12-06, probando en su PC: nodos como
+            // "MEDIDOR"/"GND" quedaban resaltados en azul (selección de
+            // texto del navegador) al arrastrar en vez de moverse —
+            // mismo fix que ya tiene el <svg> del Plano (PlanoCanvas.jsx)
+            // para el mismo problema, nunca aplicado acá.
+            userSelect: "none",
+            WebkitUserSelect: "none",
+          }}
           onMouseDown={alMouseDownSvg}
           onMouseMove={alMouseMoveSvg}
           onMouseUp={alMouseUpSvg}
