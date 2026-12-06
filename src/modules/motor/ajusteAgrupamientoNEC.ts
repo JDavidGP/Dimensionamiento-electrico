@@ -33,15 +33,27 @@ export function factorAjusteConductoresPortadoresNEC(cantidadCCC: number): numbe
 /**
  * Conductores portadores de corriente (CCC) de UN circuito, según sus
  * fases — NEC 310.15(E) y nota al pie de la Tabla 310.15(B)(2)(a).
- * Simplificación deliberada (no modela cada excepción de la norma):
- * el neutro de un circuito monofásico/bifásico SIEMPRE cuenta (puede
- * llevar tanta corriente como cualquier fase); el de un circuito
- * trifásico de 4 hilos NO cuenta, asumiendo carga balanceada (la
- * excepción más común en instalaciones residenciales/comerciales
- * típicas) — un trifásico con carga no-lineal severamente desbalanceada
- * SÍ debería contar el neutro, pero eso requiere un dato que hoy el
- * circuito no declara. La tierra (EGC) nunca cuenta, en ningún caso.
+ * Texto confirmado por el usuario (NEC 2026, 310.15(E)):
+ *
+ *   (1) Current-Carrying: (1) un circuito de 2 hilos (1 vivo + 1
+ *   neutro); (2) un circuito de 3 hilos con 2 vivos + el neutro DE UN
+ *   SISTEMA TRIFÁSICO WYE de 4 hilos (no aplica a DEC — "bi" acá es
+ *   monofásico partido 120/240V tipo EE.UU./Centroamérica, no un tap
+ *   de 2 de 3 fases de un wye, ver fasesDisponibles en
+ *   modules/normativa/tipos.ts); (3) un circuito trifásico de 4 hilos
+ *   donde la MAYOR PARTE de la carga es no lineal.
+ *   (2) Non-Current-Carrying: cualquier otro caso (el neutro que solo
+ *   lleva la corriente desbalanceada de los otros conductores del
+ *   mismo circuito NO cuenta).
+ *
+ * Aplicado al modelo de DEC: el neutro de un circuito monofásico/
+ * bifásico SIEMPRE cuenta ((1)/(2) de arriba); el de un trifásico de 4
+ * hilos cuenta SOLO si `cargaNoLinealMayoritaria` es true (ver
+ * mayoriaCargaNoLineal en cargaCombinada.ts — "mayor parte" es más de
+ * la mitad de la carga por potencia real, no por presencia). La
+ * tierra (EGC) nunca cuenta, en ningún caso.
  */
-export function conductoresPortadoresCorriente(fases: string): number {
-  return fases === "tri" ? 3 : 2;
+export function conductoresPortadoresCorriente(fases: string, cargaNoLinealMayoritaria: boolean = false): number {
+  if (fases !== "tri") return 2;
+  return cargaNoLinealMayoritaria ? 4 : 3;
 }

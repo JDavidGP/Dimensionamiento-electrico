@@ -124,6 +124,7 @@ export interface FormularioEquipo {
   cosPhi: string | number;
   tipoEquipoNEC?: string;
   esCargaContinua?: boolean;
+  cargaNoLineal?: boolean;
   corrienteRotorBloqueado?: string | number | null;
   alturaInstalacionM?: string | number | null;
   referenciaAltura?: "techo" | "piso";
@@ -178,6 +179,7 @@ export function formularioAEquipo(form: FormularioEquipo, circuitoId: string | n
     cosPhi: parseFloat(String(form.cosPhi)),
     tipoEquipoNEC: form.tipoEquipoNEC || "CARGA_GENERAL",
     esCargaContinua: !!form.esCargaContinua,
+    cargaNoLineal: !!form.cargaNoLineal,
     corrienteRotorBloqueado:
       form.tipoEquipoNEC === "MOTOR" && lra != null && lra > 0 ? lra : null,
     alturaInstalacionM: alturaInstalacionM != null && alturaInstalacionM >= 0 ? alturaInstalacionM : null,
@@ -197,6 +199,7 @@ export function equipoAFormulario(equipo: Equipo): FormularioEquipo {
     cosPhi: String(equipo.cosPhi),
     tipoEquipoNEC: equipo.tipoEquipoNEC || "CARGA_GENERAL",
     esCargaContinua: !!equipo.esCargaContinua,
+    cargaNoLineal: !!equipo.cargaNoLineal,
     corrienteRotorBloqueado:
       equipo.corrienteRotorBloqueado == null ? "" : String(equipo.corrienteRotorBloqueado),
     alturaInstalacionM: equipo.alturaInstalacionM == null ? "" : String(equipo.alturaInstalacionM),

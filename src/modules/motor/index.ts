@@ -9,7 +9,7 @@ export { calcularCaidaTension } from "./caidaTension.ts";
 export { evaluarCaidaAcumulada } from "./caidaTensionAcumulada.ts";
 export { seleccionarBreaker } from "./breaker.ts";
 export { resistenciaOhmKm } from "./resistencia.ts";
-export { combinarCargas, potenciaDeEquipo } from "./cargaCombinada.ts";
+export { combinarCargas, potenciaDeEquipo, mayoriaCargaNoLineal } from "./cargaCombinada.ts";
 export { calcularCargasDemanda } from "./factorDemanda.ts";
 export { claseCircuitoREBT } from "./claseCircuitoREBT.ts";
 export { calcularLlenadoConducto } from "./canalizacion.ts";

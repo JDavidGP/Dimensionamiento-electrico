@@ -163,6 +163,22 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
         Carga continua (&gt;3 horas, ×1.25 — Art. 210.19)
       </label>
 
+      {/* cargaNoLineal — usuario, 2026-12-06, investigando armónicos:
+          en un circuito TRIFÁSICO de 4 hilos, el neutro normalmente no
+          se cuenta como conductor portador de corriente (se asume
+          carga balanceada) — pero si la MAYOR PARTE de la carga de
+          ESTE circuito es no lineal (electrónica, LED, variadores de
+          frecuencia, fuentes conmutadas), los armónicos no se cancelan
+          entre fases y sí se suman en el neutro (NEC 310.15(E)(1)(3)).
+          Se marca a mano, nunca se infiere del nombre/tipo — la
+          detección automática (con confirmación del instalador) queda
+          para una versión futura (ver BACKLOG.md item 3). Sin efecto
+          en mono/bi (ese neutro ya cuenta siempre, sin esta casilla). */}
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: colores.textMain, marginBottom: 14, cursor: "pointer" }}>
+        <input type="checkbox" checked={!!form.cargaNoLineal} onChange={(e) => setForm({ ...form, cargaNoLineal: e.target.checked })} />
+        Carga no lineal (electrónica, LED, variador de frecuencia — afecta el neutro en trifásico)
+      </label>
+
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
 
       <div style={{ display: "flex", gap: 8 }}>

@@ -66,6 +66,9 @@ export const EQUIPO_VACIO: FormularioEquipo = {
   cosPhi: "1.0",
   tipoEquipoNEC: "CARGA_GENERAL",
   esCargaContinua: false, // Art. 210.19 — 125 % antes de agrupar
+  // NEC 310.15(E)(1)(3) — nunca se infiere, siempre lo marca el
+  // instalador a mano (ver nota larga en FormularioEquipo.tsx).
+  cargaNoLineal: false,
   corrienteRotorBloqueado: "", // solo MOTOR; opcional
   // Altura real de instalación de la caja (tomacorriente, interruptor...)
   // — opcional, puramente física (ver modules/plano/alturaInstalacion.ts).

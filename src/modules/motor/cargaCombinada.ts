@@ -45,3 +45,25 @@ export function combinarCargas(equipos: Equipo[], circuito: Circuito): CargaComb
 
   return { potenciaTotal, reactivaTotal, cosPhiEfectivo };
 }
+
+// NEC 310.15(E)(1)(3) (texto confirmado por el usuario, edición 2026):
+// "A 4-wire, 3-phase wye circuit where the major portion of the load
+// consists of nonlinear loads" — el neutro cuenta como conductor
+// portador de corriente. "Major portion" es más de la mitad de la
+// carga por POTENCIA REAL, no "si hay algún equipo no lineal
+// presente" — por eso se suma potenciaDeEquipo() de cada lado, igual
+// criterio que combinarCargas(), en vez de contar equipos a secas.
+// `cargaNoLineal` se marca a mano por equipo (FormularioEquipo.tsx) —
+// nunca se infiere del nombre/tipo (ver discusión 2026-12-06: la
+// detección automática queda para una versión futura, con
+// confirmación del instalador).
+export function mayoriaCargaNoLineal(equipos: Equipo[], circuito: Circuito): boolean {
+  let total = 0;
+  let noLineal = 0;
+  for (const e of equipos) {
+    const p = potenciaDeEquipo(e, circuito);
+    total += p;
+    if (e.cargaNoLineal) noLineal += p;
+  }
+  return total > 0 && noLineal > total / 2;
+}

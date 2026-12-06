@@ -146,106 +146,6 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   concreta del caso — no se puede arreglar a ciegas sin un ejemplo
   reproducible.
 
-### 3. Neutro sobrecargado por armónicos (cargas no lineales) en trifásico
-- **De dónde salió:** usuario, 2026-12-06, re-documentándose por su
-  cuenta sobre normativa ("estoy descubriendo varias cosas... equipos
-  y posibles soluciones") — preguntó si DEC debería considerar que
-  equipos con armónicos (sobre todo el 3º y sus múltiplos, los
-  "triplen") pueden sobrecargar el neutro en trifásico AUNQUE la carga
-  esté bien balanceada entre fases, porque esos armónicos NO se
-  cancelan entre fases como sí lo hace la corriente fundamental — se
-  SUMAN en el neutro en vez de cancelarse.
-- **Ya estaba identificado, sin implementar:** `modules/motor/
-  ajusteAgrupamientoNEC.ts` → `conductoresPortadoresCorriente()` ya
-  tiene el comentario exacto (de una sesión anterior): *"un trifásico
-  con carga no-lineal severamente desbalanceada SÍ debería contar el
-  neutro [como conductor portador de corriente, afectando el factor de
-  ajuste NEC 310.15(B)(2)(a)], pero eso requiere un dato que hoy el
-  circuito no declara"*. Hoy el neutro de un trifásico de 4 hilos
-  SIEMPRE se asume que NO cuenta (carga balanceada, caso típico
-  residencial/comercial) — un equipo no lineal (electrónica,
-  variadores de frecuencia, balastros electrónicos, fuentes
-  conmutadas) en ese circuito invalida esa suposición.
-- **Investigación 2026-12-06 (fuentes secundarias — foros/revistas
-  técnicas de electricistas en EE.UU., NO el texto oficial de NFPA
-  todavía):** confirma que son DOS artículos NEC relacionados pero
-  distintos:
-  1. **310.15(E)** (antes 310.15(B)(5)(c) en ediciones previas) — el
-     neutro de un trifásico de 4 hilos SÍ cuenta como conductor
-     portador de corriente (afecta el factor de ajuste de
-     agrupamiento/llenado de conducto, Tabla 310.15(C)(1)) cuando la
-     "porción mayor" de la carga es no lineal. Este es el que ya está
-     citado (como 310.15(B)(2)(a) para la tabla de factores, y
-     310.15(E) para el conteo de CCC) en `ajusteAgrupamientoNEC.ts` —
-     confirma que el comentario existente apunta al lugar correcto.
-  2. **220.61(C)(2)** — prohíbe aplicar la reducción del 70% por
-     desbalance (que NEC permite normalmente para el calibre del
-     propio neutro) a la porción de carga no lineal. **No aplica hoy a
-     DEC**: el motor de cálculo no implementa ninguna reducción de
-     calibre del neutro por desbalance todavía (sin matches de "70%"/
-     "220.61" en `modules/`) — el neutro ya se dimensiona sin
-     optimizar por desbalance, así que no hay nada que "dejar de
-     reducir". Si algún día se agrega esa optimización, hay que
-     recordar esta excepción.
-  - **Cita confirmada por el usuario (2026-12-06), texto NEC 2026,
-    310.15(E):**
-    > (E) Neutral Conductor. When applying 310.15(C), neutrals shall
-    > comply with 310.15(E)(1) or 310.15(E)(2).
-    > **(1) Current-Carrying.** A neutral conductor shall be
-    > considered as current-carrying in any of the following
-    > circuits: (1) A 2-wire circuit consisting of one ungrounded and
-    > one neutral conductor; (2) A 3-wire circuit consisting of two
-    > ungrounded conductors and the neutral conductor of a 4-wire,
-    > 3-phase, wye connected system; (3) A 4-wire, 3-phase wye circuit
-    > where the major portion of the load consists of nonlinear loads.
-    > **(2) Non-Current-Carrying.** For circuits not covered in
-    > 310.15(E)(1), a neutral conductor that carries only the
-    > unbalanced current from the other conductors of the same
-    > circuit shall not be considered current-carrying.
-  - **Repaso de las 3 sub-reglas de (E)(1) contra el modelo de DEC**
-    (`Fases = "mono" | "bi" | "tri"`, ver `modules/normativa/tipos.ts`):
-    - (E)(1)(1) "2-wire" → ya cubierto: `conductoresPortadoresCorriente`
-      cuenta el neutro para "mono".
-    - (E)(1)(2) "3-wire, 2 fases + neutro DE UN SISTEMA TRIFÁSICO WYE"
-      → es el típico 208V de EE.UU./comercial (2 de las 3 fases de un
-      wye, 120° entre sí) — DISTINTO de lo que DEC llama "bi"
-      (bifásico 240V tipo EE.UU./Centroamérica es monofásico partido
-      de un transformador centro-derivado, 180° entre fases, no un wye
-      trifásico — ver nota en `tipos.ts` línea ~99). DEC no modela hoy
-      ningún circuito "2 de 3 fases de un trifásico" — no hay 4ta
-      categoría de `Fases` para eso, así que esta sub-regla no aplica
-      a nada que DEC calcule hoy (no se inventa soporte para una
-      configuración que el modelo no tiene).
-    - (E)(1)(3) "trifásico 4 hilos con mayoría de carga no lineal" →
-      ESTE es el gap real, confirma lo que ya se sospechaba. Nota: el
-      texto dice *"major portion of the load"* (más de la mitad por
-      VA/W, no "cualquier equipo no lineal presente") — el cálculo
-      correcto compara la VA de los equipos no lineales contra la VA
-      total del circuito, no un simple sí/no de presencia.
-  - **Fuera de alcance de DEC, distinto problema:** el usuario también
-    compartió un documento sobre límites de emisión de armónicos
-    (IEEE 519, IEC 61000-3-2/3-12 — % de THD en el punto de
-    acoplamiento con la red). Es un dominio de calidad de energía que
-    se verifica con medición real o datos espectrales del fabricante
-    del equipo — DEC no tiene ese dato (equipos se declaran en
-    W/A, no en espectro armónico), así que no es calculable desde el
-    modelo actual. Útil como contexto, pero NO es lo mismo que el
-    problema de dimensionado del neutro de arriba, que sí es del
-    alcance de DEC (ampacidad/calibre de conductor).
-- **Qué falta antes de programar:**
-  1. Confirmar el texto oficial vigente de 310.15(E) (edición a seguir)
-     — candidato a pedirle al usuario el texto si lo tiene a mano, o
-     investigar más a fondo en una fuente primaria (NFPA/NEC Handbook).
-  2. Decidir el dato nuevo que falta: ¿un flag por EQUIPO ("carga no
-     lineal: sí/no", marcando electrónica/VFD/balastros/fuentes
-     conmutadas) que el circuito agrega si CUALQUIERA de sus equipos lo
-     tiene? ¿O un umbral/porcentaje en vez de sí/no? Candidato a
-     `AskUserQuestion` antes de tocar código (varias formas razonables
-     de modelarlo).
-- **Nota:** el usuario sigue investigando y puede traer más temas
-  parecidos — no hace falta cerrar este de una vez, se puede sumar a
-  esta misma conversación de diseño cuando junte más.
-
 ---
 
 ## Ideas futuras (sin empezar, sin alcance definido)
@@ -437,3 +337,27 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   distinto a "principal" (ocultarla del todo si no), o si hay que
   unificar el concepto. Conversación de diseño propia, no implementar
   sin volver a hablarlo.
+
+### 9. Detección automática de "carga no lineal" por equipo (con confirmación del instalador)
+- **De dónde salió:** usuario, 2026-12-06, al decidir cómo marcar
+  "carga no lineal" para el cálculo del neutro en trifásico (NEC
+  310.15(E)(1)(3), ver REGISTRO_DE_CAMBIOS.md) — eligió la casilla
+  manual por ahora, pero pidió explícitamente que en futuras versiones
+  se detecte sola: *"en futuras versiones quiero que se haga de manera
+  automática, y con la confirmación de los datos con el electricista o
+  instalador encargado"*.
+- **Ya implementado (base sobre la que construir esto):** casilla
+  manual "¿Carga no lineal?" en `FormularioEquipo.tsx`, campo
+  `Equipo.cargaNoLineal`, y `mayoriaCargaNoLineal()` en
+  `modules/motor/cargaCombinada.ts` (compara potencia real no lineal
+  vs. total del circuito — "mayoría" es más de la mitad, no presencia).
+- **Qué falta:** heurística por palabras clave en nombre/tipo del
+  equipo (mismo patrón que `elegirSimboloEquipo` en
+  `modules/diagrama/seleccionSimbolo.ts` — LED, variador/VFD,
+  electrónico, fuente conmutada...) que PRE-MARQUE la casilla, pero
+  dejándola editable y pidiendo confirmación explícita al
+  instalador antes de aplicarla al cálculo (nunca forzar un valor
+  inferido sin que la persona lo confirme — mismo criterio que el
+  resto de DEC). Ojo con el bug de plural que ya se encontró y
+  arregló hoy en esa misma heurística (`\b` de regex roto por la "s"
+  final) — aplicar el mismo cuidado acá.

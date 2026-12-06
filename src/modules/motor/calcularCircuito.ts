@@ -5,7 +5,7 @@
  */
 import { calcularCorriente } from "./corriente.ts";
 import { seleccionarBreaker } from "./breaker.ts";
-import { combinarCargas } from "./cargaCombinada.ts";
+import { combinarCargas, mayoriaCargaNoLineal } from "./cargaCombinada.ts";
 import { calcularCargasDemanda } from "./factorDemanda.ts";
 import { seleccionarSeccion } from "./seleccionSeccion.ts";
 import { claseCircuitoREBT } from "./claseCircuitoREBT.ts";
@@ -80,6 +80,10 @@ export function calcularCircuito(circuito: Circuito, equipos: Equipo[], normativ
 
   // cos φ efectivo a partir de las cargas conectadas reales (P + jQ)
   const { cosPhiEfectivo } = combinarCargas(equipos, circuito);
+
+  // NEC 310.15(E)(1)(3) — solo tiene sentido para trifásico de 4 hilos
+  // (mono/bi ya cuentan el neutro de por sí, ver conductoresPortadoresCorriente).
+  const cargaNoLinealMayoritaria = fases === "tri" && mayoriaCargaNoLineal(equipos, circuito);
 
   // Corriente de diseño = la que dimensiona (demanda normativa)
   const corrienteDiseno = calcularCorriente(
@@ -163,6 +167,7 @@ export function calcularCircuito(circuito: Circuito, equipos: Equipo[], normativ
       caidaPct,
       breaker,
       claseCircuitoREBT: claseCircuito,
+      cargaNoLinealMayoritaria,
       advertencias,
       notaDimensionamiento: `Conductor y breaker calculados sobre carga de demanda ${normativa.id}, no sobre estimada de uso.`,
     };

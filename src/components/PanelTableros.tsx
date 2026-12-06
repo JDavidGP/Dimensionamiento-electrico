@@ -740,7 +740,7 @@ function BloqueLlenadoConducto({ circuitosDelTablero, resultados, normativaActiv
     .map((c) => {
       const r = resultados.find((res) => res.id === c.id);
       return r?.ok
-        ? { id: c.id, nombre: c.nombre, seccion: r.seccion, fases: c.fases, ampacidadCorregida: r.ampacidadCorregida, corrienteDiseno: r.corrienteDiseno }
+        ? { id: c.id, nombre: c.nombre, seccion: r.seccion, fases: c.fases, ampacidadCorregida: r.ampacidadCorregida, corrienteDiseno: r.corrienteDiseno, cargaNoLinealMayoritaria: r.cargaNoLinealMayoritaria }
         : null;
     })
     .filter((c): c is NonNullable<typeof c> => c !== null);
@@ -770,7 +770,8 @@ function BloqueLlenadoConducto({ circuitosDelTablero, resultados, normativaActiv
   // (normativa.id !== "IEC_ES"), que es justo para lo que `tabla` ya
   // existe acá (ver nota de cabecera del componente).
   const seleccionadosArr = candidatos.filter((c) => seleccionados.has(c.id));
-  const cccTotal = seleccionadosArr.reduce((s, c) => s + App.motor.conductoresPortadoresCorriente(c.fases), 0);
+  const cccTotal = seleccionadosArr.reduce((s, c) => s + App.motor.conductoresPortadoresCorriente(c.fases, c.cargaNoLinealMayoritaria), 0);
+  const circuitosNeutroPorArmonicos = seleccionadosArr.filter((c) => c.cargaNoLinealMayoritaria);
   const factorCCC = cccTotal > 0 ? App.motor.factorAjusteCCCNec(cccTotal) : null;
   const circuitosEnRiesgo = factorCCC != null && factorCCC < 1 ? seleccionadosArr.filter((c) => c.ampacidadCorregida * factorCCC < c.corrienteDiseno) : [];
 
@@ -833,6 +834,12 @@ function BloqueLlenadoConducto({ circuitosDelTablero, resultados, normativaActiv
               {" "}⚠ Con este agrupamiento, {circuitosEnRiesgo.map((c) => c.nombre).join(", ")} ya no alcanza la ampacidad necesaria con el calibre actual — subí de calibre o separá en otro tubo.
             </>
           )}
+        </div>
+      )}
+
+      {circuitosNeutroPorArmonicos.length > 0 && (
+        <div style={{ fontSize: 11, color: colores.textDim, lineHeight: 1.5, marginTop: 4 }}>
+          El neutro de {circuitosNeutroPorArmonicos.map((c) => c.nombre).join(", ")} se cuenta como conductor portador de corriente (NEC 310.15(E)(1)(3)) — la mayor parte de su carga es no lineal.
         </div>
       )}
 

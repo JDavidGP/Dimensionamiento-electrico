@@ -20,6 +20,8 @@ export interface Equipo {
   cosPhi?: number;
   cantidad?: number;
   esCargaContinua?: boolean;
+  /** ¿Este equipo es una carga no lineal (electrónica, LED, variador de frecuencia, fuente conmutada)? Marcado a mano por el instalador (nunca inferido) — ver mayoriaCargaNoLineal en cargaCombinada.ts, NEC 310.15(E)(1)(3). */
+  cargaNoLineal?: boolean;
   tipoEquipoNEC?: string;
   corrienteRotorBloqueado?: number | null;
 }
@@ -80,6 +82,8 @@ export interface ResultadoCircuitoOk {
   breaker: number | null;
   /** "alumbrado" si tiene algún equipo de iluminación (REBT lo clasifica así incluso mezclado con otros usos), "otros_usos" si ninguno — ver claseCircuitoREBT.ts. NEC/CIEN lo calculan igual pero no lo usan para nada. */
   claseCircuitoREBT: ClaseCircuitoREBT;
+  /** NEC 310.15(E)(1)(3): en un trifásico de 4 hilos, ¿la mayor parte de la carga (por potencia real, no por presencia) es no lineal? Si es true, el neutro cuenta como conductor portador de corriente — ver conductoresPortadoresCorriente en ajusteAgrupamientoNEC.ts. Siempre false para mono/bi (ese caso ya cuenta el neutro de por sí). */
+  cargaNoLinealMayoritaria: boolean;
   advertencias: string[];
   notaDimensionamiento: string;
 }

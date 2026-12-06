@@ -47,6 +47,7 @@ const CAMPOS_EQUIPO_POR_DEFECTO = {
   cosPhi: "1.0",
   tipoEquipoNEC: "CARGA_GENERAL",
   esCargaContinua: false,
+  cargaNoLineal: false,
   corrienteRotorBloqueado: "",
 };
 

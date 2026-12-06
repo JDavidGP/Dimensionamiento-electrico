@@ -108,6 +108,7 @@ function validarEquipoElectrico(equipo: Equipo): ReporteElectrico {
       cosPhi: equipo.cosPhi,
       tipoEquipoNEC: equipo.tipoEquipoNEC,
       esCargaContinua: !!equipo.esCargaContinua,
+      cargaNoLineal: !!equipo.cargaNoLineal,
       corrienteRotorBloqueado: equipo.corrienteRotorBloqueado ?? null,
     },
     mensajes,
