@@ -349,7 +349,20 @@ export default function DiagramaUnifilar({
             </select>
             <button
               type="button"
-              onClick={() => autoorganizarDiagrama(orientacionAutoorganizar)}
+              onClick={() => {
+                autoorganizarDiagrama(orientacionAutoorganizar);
+                // Usuario, 2026-12-06, probando en su PC: "cuando quiero
+                // cambiar de horizontal a vertical y toco autoorganizar
+                // no sucede nada" — SÍ recalculaba las posiciones (ver
+                // autoorganizarDiagrama), pero nunca tocaba zoom/pan: si
+                // ya estabas acercado/desplazado mirando el layout
+                // anterior, el nuevo (en otro lugar del espacio modelo)
+                // quedaba fuera de vista — parecía que no había pasado
+                // nada. Restablecer la vista acá es lo mismo que ya hace
+                // el botón "Restablecer" de al lado, para que el
+                // resultado se vea de inmediato sin un segundo click.
+                restablecerVista();
+              }}
               disabled={nodosDiagrama.length === 0}
               title="Acomoda los nodos en capas según el sentido de las conexiones — se puede seguir moviendo a mano después"
               style={{
