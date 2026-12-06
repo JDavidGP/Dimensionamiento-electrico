@@ -88,7 +88,6 @@ await page.waitForTimeout(150);
 await page.getByRole("button", { name: "Trazar pared", exact: true }).click();
 await page.waitForTimeout(150);
 
-page.once("dialog", (d) => d.accept("Sala de prueba"));
 const esquinas = [
   { x: 100, y: 100 },
   { x: 500, y: 100 },
@@ -102,6 +101,13 @@ for (const esquina of esquinas) {
   await page.waitForTimeout(150);
 }
 await page.waitForTimeout(300);
+
+// El modal propio (ya no un window.prompt nativo — ver nota en
+// PlanoInteligente.jsx sobre por qué, bug de pantalla completa) pide
+// el nombre del ambiente antes de registrarlo.
+await page.getByRole("dialog").locator("input").fill("Sala de prueba");
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
+await page.waitForTimeout(200);
 
 // El Directorio (pestaña nueva, siguiente ronda) ahora TAMBIÉN
 // muestra "Ambientes (N)" en su propia sub-sección — TabsViewPager

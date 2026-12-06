@@ -85,7 +85,6 @@ await page.waitForTimeout(150);
 const checkboxAsistencia = page.locator("label", { hasText: "Asistencia de bordes" }).locator('input[type="checkbox"]');
 await checkboxAsistencia.uncheck(); // la imagen de prueba no tiene bordes reales -> evitar que "ajuste" el click a cualquier cosa
 
-page.once("dialog", (d) => d.accept("Habitación rectificada"));
 const esquinasRectificado = [
   { x: 2, y: 2 },
   { x: 478, y: 2 },
@@ -99,6 +98,9 @@ for (const esquina of esquinasRectificado) {
   await page.waitForTimeout(120);
 }
 await page.waitForTimeout(300);
+await page.getByRole("dialog").locator("input").fill("Habitación rectificada");
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
+await page.waitForTimeout(200);
 
 const textoArea = await page.locator("div", { hasText: /m² · perímetro/ }).last().textContent();
 const matchArea = textoArea.match(/([\d.]+) m² · perímetro ([\d.]+) m/);

@@ -133,8 +133,10 @@ async function trazarTramo(puntoA, puntoB, nombre) {
     await page.mouse.click(pp.x, pp.y);
     await page.waitForTimeout(150);
   }
-  page.once("dialog", (d) => d.accept(nombre));
   await page.getByRole("button", { name: /Terminar ruta/ }).click();
+  await page.waitForTimeout(150);
+  await page.getByRole("dialog").locator("input").fill(nombre);
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await page.waitForTimeout(250);
 }
 

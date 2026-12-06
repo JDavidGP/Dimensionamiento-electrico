@@ -95,6 +95,8 @@ await click({ x: 150, y: 300 }); // B — acá va la caja de empalme
 await click({ x: 350, y: 300 }); // C
 await click({ x: 500, y: 300 }); // D — acá va el equipo
 await panelPlano.getByRole("button", { name: /Terminar ruta/ }).click();
+await page.waitForTimeout(150);
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
 await page.waitForTimeout(200);
 
 // --- 4. Colocar la caja de empalme EXACTAMENTE sobre ese nodo (150,300) ---

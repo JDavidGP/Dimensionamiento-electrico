@@ -99,6 +99,8 @@ await page.waitForTimeout(100);
 await click({ x: 100, y: 300 });
 await click({ x: 350, y: 300 });
 await panelPlano.getByRole("button", { name: /Terminar ruta/ }).click();
+await page.waitForTimeout(150);
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
 await page.waitForTimeout(200);
 
 // Sin cruces de pared: trazado ~5m + bajada (2.5m techo - 0.4m instalación = 2.1m) = ~7.1m total.

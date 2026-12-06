@@ -14,7 +14,6 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 const errores = [];
 page.on("pageerror", (e) => errores.push(String(e)));
-page.on("dialog", (d) => d.accept("Dormitorio arrastrado"));
 await page.goto((process.env.BASE_URL || "http://localhost:4354"), { waitUntil: "networkidle" });
 
 function assert(cond, msg) {
@@ -66,6 +65,9 @@ await page.mouse.move((esquinaA.x + esquinaB.x) / 2, (esquinaA.y + esquinaB.y) /
 await page.mouse.move(esquinaB.x, esquinaB.y, { steps: 5 });
 await page.mouse.up();
 await page.waitForTimeout(300);
+await page.getByRole("dialog").locator("input").fill("Dormitorio arrastrado");
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
+await page.waitForTimeout(200);
 
 assert((await page.getByText(/"Dormitorio arrastrado" generado/).count()) === 1, "Avisa que el ambiente se generó al soltar");
 const panelAmbientes = page.getByText("Plano inteligente", { exact: true }).locator("xpath=../../..");
@@ -86,6 +88,8 @@ await page.mouse.move(puntoQuieto.x, puntoQuieto.y);
 await page.mouse.down();
 await page.mouse.move(puntoQuieto.x + 1, puntoQuieto.y + 1);
 await page.mouse.up();
+await page.waitForTimeout(200);
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
 await page.waitForTimeout(200);
 assert((await panelAmbientes.getByText("Ambientes (1)").count()) === 1, "Un arrastre casi nulo (sin mover de verdad) no crea un segundo ambiente inventado");
 

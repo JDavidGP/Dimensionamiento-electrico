@@ -79,6 +79,8 @@ assert((await svg().locator("line").count()) === 0, "Click derecho sobre la pare
 await click({ x: 5 * 120, y: 5 * 120 });
 await click({ x: 6 * 120, y: 5 * 120 });
 await page.getByRole("button", { name: /Terminar ruta/ }).click();
+await page.waitForTimeout(150);
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
 await page.waitForTimeout(200);
 assert((await svg().locator('line[stroke-dasharray]').count()) >= 1, "Seguía en modo 'Trazar conductor' tras el click derecho — se pudo trazar un conductor normal después, sin reseleccionar el modo");
 

@@ -286,6 +286,61 @@ export default function PlanoInteligente({
   // "conductor") en curso — lista ORDENADA de ids de nodo. Se resetea
   // al cambiar de modo o al cerrar/terminar el trazo.
   const [trazoActual, setTrazoActual] = useState<string[]>([]);
+
+  // Reemplaza los 3 window.prompt() que pedían un nombre opcional
+  // (usuario, 2026-12-06, probando en su PC en pantalla completa: "al
+  // terminar una ruta me saca del modo zoom" — un diálogo NATIVO del
+  // navegador (prompt/alert/confirm) fuerza la salida de la Fullscreen
+  // API real, sea cual sea el motivo de la llamada; no es algo que DEC
+  // pueda evitar mientras siga usando window.prompt). Reemplazado por
+  // un formulario propio, dentro de la misma página — nunca dispara
+  // ese comportamiento del navegador. De paso corrige una rareza del
+  // prompt nativo: "Cancelar" ahí devolvía null -> "" (sin nombre) y
+  // igual GUARDABA la habitación/ruta sin nombre — un verdadero
+  // "Cancelar" ahora sí descarta el registro (la geometría ya trazada
+  // — paredes/conductores — no se toca, nunca se borra sola).
+  const [accionPendienteNombre, setAccionPendienteNombre] = useState<
+    { tipo: "ambiente-trazo"; trazoIds: string[] } | { tipo: "ambiente-rectangulo"; puntoA: Punto; puntoB: Punto } | { tipo: "ruta-conductor"; trazoIds: string[] } | null
+  >(null);
+  const [nombrePendienteInput, setNombrePendienteInput] = useState("");
+
+  function confirmarAccionPendienteNombre(nombre: string) {
+    if (!accionPendienteNombre) return;
+    if (accionPendienteNombre.tipo === "ambiente-trazo") {
+      cerrarHabitacionPlano(accionPendienteNombre.trazoIds, nombre);
+      setTrazoActual([]);
+      mostrarAviso("Ambiente cerrado — área y perímetro calculados.");
+    } else if (accionPendienteNombre.tipo === "ambiente-rectangulo") {
+      const habitacion = generarHabitacionPorArrastre(accionPendienteNombre.puntoA, accionPendienteNombre.puntoB, nombre);
+      if (!habitacion) {
+        mostrarAviso(planoCalibracion ? "El arrastre fue demasiado chico — probá estirar más el rectángulo." : "Calibrá el plano primero.");
+      } else {
+        mostrarAviso(`"${habitacion.nombre}" generado — ${habitacion.areaM2.toFixed(2)} m². Podés reposicionarlo con "Mover ambiente".`);
+      }
+    } else if (accionPendienteNombre.tipo === "ruta-conductor") {
+      const ruta = cerrarRutaConductorPlano(accionPendienteNombre.trazoIds, nombre);
+      setTrazoActual([]);
+      if (ruta) mostrarAviso(`Ruta registrada — longitud ${ruta.longitudM.toFixed(2)} m.`);
+    }
+    setAccionPendienteNombre(null);
+    setNombrePendienteInput("");
+  }
+
+  function cancelarAccionPendienteNombre() {
+    if (!accionPendienteNombre) return;
+    // Solo se descarta el REGISTRO (habitación/ruta nombrada) — la
+    // geometría ya trazada (nodos/segmentos de pared o conductor)
+    // sigue intacta, nunca se borra por cancelar acá.
+    if (accionPendienteNombre.tipo === "ambiente-trazo") {
+      setTrazoActual([]);
+      mostrarAviso("Trazo cerrado, sin registrar como ambiente (las paredes ya trazadas quedan).");
+    } else if (accionPendienteNombre.tipo === "ruta-conductor") {
+      setTrazoActual([]);
+      mostrarAviso("Ruta descartada (el conductor ya trazado queda, pero no se registró como ruta).");
+    }
+    setAccionPendienteNombre(null);
+    setNombrePendienteInput("");
+  }
   // Nombre del ambiente al tocarlo (usuario, 2026-11-27, probando el
   // .zip en su PC: "cumple un rol informativo para el instalador, así
   // localiza y realiza los cambios que quiera más fácil"). Vive en modo
@@ -705,10 +760,8 @@ export default function PlanoInteligente({
 
       if (nodo.id === trazoActual[0] && trazoActual.length >= 3) {
         // El trazo volvió a su propio inicio — se cierra como habitación.
-        const nombre = window.prompt("Nombre del ambiente (opcional):", "") ?? "";
-        cerrarHabitacionPlano(trazoActual, nombre);
-        setTrazoActual([]);
-        mostrarAviso("Ambiente cerrado — área y perímetro calculados.");
+        setAccionPendienteNombre({ tipo: "ambiente-trazo", trazoIds: trazoActual });
+        setNombrePendienteInput("");
         return;
       }
       setTrazoActual([...trazoActual, nodo.id]);
@@ -830,13 +883,8 @@ export default function PlanoInteligente({
       reconocerParedesEnArea(puntoImagenA, puntoImagenB);
       return;
     }
-    const nombre = window.prompt("Nombre del ambiente (opcional):", "") ?? "";
-    const habitacion = generarHabitacionPorArrastre(puntoImagenA, puntoImagenB, nombre);
-    if (!habitacion) {
-      mostrarAviso(planoCalibracion ? "El arrastre fue demasiado chico — probá estirar más el rectángulo." : "Calibrá el plano primero.");
-      return;
-    }
-    mostrarAviso(`"${habitacion.nombre}" generado — ${habitacion.areaM2.toFixed(2)} m². Podés reposicionarlo con "Mover ambiente".`);
+    setAccionPendienteNombre({ tipo: "ambiente-rectangulo", puntoA: puntoImagenA, puntoB: puntoImagenB });
+    setNombrePendienteInput("");
   }
 
   // "Reconocer paredes (área)" — usuario, 2026-11-24: arrastrar un
@@ -925,10 +973,8 @@ export default function PlanoInteligente({
       setTrazoActual([]);
       return;
     }
-    const nombre = window.prompt("Nombre del conductor/ruta (opcional):", "") ?? "";
-    const ruta = cerrarRutaConductorPlano(trazoActual, nombre);
-    setTrazoActual([]);
-    if (ruta) mostrarAviso(`Ruta registrada — longitud ${ruta.longitudM.toFixed(2)} m.`);
+    setAccionPendienteNombre({ tipo: "ruta-conductor", trazoIds: trazoActual });
+    setNombrePendienteInput("");
   }
 
   function terminarTrazo() {
@@ -1043,6 +1089,7 @@ export default function PlanoInteligente({
   // directo en `document.body` — en modo normal sigue exactamente en su
   // lugar de siempre, sin ancestros con transform de por medio.
   const vista = (
+    <Fragment>
     <div
       ref={contenedorPlanoRef}
       className="plano-grid"
@@ -2319,6 +2366,69 @@ export default function PlanoInteligente({
         </div>
       </div>
     </div>
+
+    {/* Reemplaza los 3 window.prompt() — ver accionPendienteNombre más
+        arriba para el porqué. Mismo estilo de modal que ya usa
+        MenuOpciones.jsx (fondo oscuro + panel centrado), replicado acá
+        en vez de importarlo (ese PanelModal es local a ese archivo, no
+        exportado — alcance mínimo, no vale la pena el refactor para 1
+        uso más).
+
+        createPortal a document.body SIEMPRE (no solo en pantalla
+        completa) — TabsViewPager.jsx aplica un transform (translateX,
+        para el swipe entre pestañas) a un ANCESTRO de este árbol, y un
+        transform en un ancestro vuelve a ESE ancestro el "contenedor
+        de posicionamiento" de cualquier descendiente con
+        position:fixed (mismo problema ya documentado ahí mismo para
+        @media print) — sin el portal, este modal quedaba confinado al
+        tamaño/posición de la pestaña en vez de cubrir la pantalla
+        real. */}
+    {accionPendienteNombre && createPortal(
+      <div
+        role="presentation"
+        onClick={cancelarAccionPendienteNombre}
+        style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2100 }}
+      >
+        <form
+          role="dialog"
+          aria-modal="true"
+          aria-label={accionPendienteNombre.tipo === "ruta-conductor" ? "Nombre del conductor/ruta" : "Nombre del ambiente"}
+          onClick={(e) => e.stopPropagation()}
+          onSubmit={(e) => {
+            e.preventDefault();
+            confirmarAccionPendienteNombre(nombrePendienteInput);
+          }}
+          style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 10, padding: 20, width: "min(360px, calc(100vw - 48px))" }}
+        >
+          <div style={{ fontSize: 13, fontWeight: 700, color: colores.textMain, marginBottom: 10 }}>
+            {accionPendienteNombre.tipo === "ruta-conductor" ? "Nombre del conductor/ruta (opcional)" : "Nombre del ambiente (opcional)"}
+          </div>
+          <input
+            autoFocus
+            value={nombrePendienteInput}
+            onChange={(e) => setNombrePendienteInput(e.target.value)}
+            style={{ ...inputStyle(), width: "100%", marginBottom: 14 }}
+          />
+          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+            <button
+              type="button"
+              onClick={cancelarAccionPendienteNombre}
+              style={{ padding: "7px 14px", borderRadius: 4, border: `1px solid ${colores.border}`, background: "none", color: colores.textMain, cursor: "pointer", fontSize: 12.5 }}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              style={{ padding: "7px 14px", borderRadius: 4, border: "none", background: colores.copper, color: colores.textSobreAcento, fontWeight: 700, cursor: "pointer", fontSize: 12.5 }}
+            >
+              Guardar
+            </button>
+          </div>
+        </form>
+      </div>,
+      document.body
+    )}
+    </Fragment>
   );
 
   return pantallaCompletaPlano ? createPortal(vista, document.body) : vista;

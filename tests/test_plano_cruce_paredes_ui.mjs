@@ -94,6 +94,8 @@ await page.waitForTimeout(100);
 await click({ x: 300, y: 50 });
 await click({ x: 300, y: 300 });
 await panelPlano.getByRole("button", { name: /Terminar ruta/ }).click();
+await page.waitForTimeout(150);
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
 await page.waitForTimeout(200);
 
 // --- 5. La tarjeta de la ruta muestra el extra por cruce de pared, consistente con el espesor medido ---

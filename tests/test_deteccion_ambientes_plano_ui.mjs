@@ -71,6 +71,9 @@ for (const punto of [D, A, M, B, C, N, D]) {
   await page.mouse.click(pp.x, pp.y);
   await page.waitForTimeout(150);
 }
+await page.waitForTimeout(150);
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
+await page.waitForTimeout(200);
 assert((await panelPlano.getByText("Ambientes (1)").count()) === 1, "El perímetro completo se cerró solo como 1 ambiente de 37.5 m² (mecanismo ya existente, sin tocar)");
 
 // --- 2. Trazar SOLO la pared interior M-N (2 clicks, no cierra nada

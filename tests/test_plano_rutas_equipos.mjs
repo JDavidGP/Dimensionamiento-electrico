@@ -74,8 +74,10 @@ for (const punto of tramos) {
   await page.waitForTimeout(150);
 }
 
-page.once("dialog", (d) => d.accept("Alimentador cocina"));
 await page.getByRole("button", { name: /Terminar ruta/ }).click();
+await page.waitForTimeout(150);
+await page.getByRole("dialog").locator("input").fill("Alimentador cocina");
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
 await page.waitForTimeout(250);
 
 assert((await panelPlano.getByText("Rutas de conductor (1)").count()) === 1, "Se registró 1 ruta de conductor al terminarla");

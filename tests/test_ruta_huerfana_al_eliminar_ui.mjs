@@ -66,8 +66,10 @@ for (const punto of [{ x: 100, y: 300 }, { x: 300, y: 300 }]) {
   await page.mouse.click(pp.x, pp.y);
   await page.waitForTimeout(150);
 }
-page.once("dialog", (d) => d.accept("Ruta a vincular"));
 await page.getByRole("button", { name: /Terminar ruta/ }).click();
+await page.waitForTimeout(150);
+await page.getByRole("dialog").locator("input").fill("Ruta a vincular");
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
 await page.waitForTimeout(250);
 assert((await panelPlano.getByText("Rutas de conductor (1)").count()) === 1, "La ruta se trazó");
 

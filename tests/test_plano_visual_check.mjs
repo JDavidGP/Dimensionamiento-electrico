@@ -43,8 +43,10 @@ for (const punto of [{ x: 100, y: 100 }, { x: 500, y: 100 }, { x: 500, y: 400 }]
   await page.mouse.click(pp.x, pp.y);
   await page.waitForTimeout(150);
 }
-page.once("dialog", (d) => d.accept("Conductor visual"));
 await page.getByRole("button", { name: /Terminar ruta/ }).click();
+await page.waitForTimeout(150);
+await page.getByRole("dialog").locator("input").fill("Conductor visual");
+await page.getByRole("button", { name: "Guardar", exact: true }).click();
 await page.waitForTimeout(250);
 
 await page.getByRole("button", { name: "Colocar equipo", exact: true }).click();
