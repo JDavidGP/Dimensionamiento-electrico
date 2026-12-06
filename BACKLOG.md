@@ -187,12 +187,41 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
      optimizar por desbalance, así que no hay nada que "dejar de
      reducir". Si algún día se agrega esa optimización, hay que
      recordar esta excepción.
-  - **Ojo con la edición:** la numeración del artículo (E) se
-    reorganiza DE NUEVO en la edición NEC 2026 (en (E)(1)/(E)(2)) según
-    lo encontrado — no se confirmó el texto exacto de NFPA (solo
-    fuentes secundarias: foros Mike Holt, ECmag). Antes de escribir
-    cualquier cita en código/UI, confirmar la edición que DEC debe
-    seguir y el texto literal de esa edición.
+  - **Cita confirmada por el usuario (2026-12-06), texto NEC 2026,
+    310.15(E):**
+    > (E) Neutral Conductor. When applying 310.15(C), neutrals shall
+    > comply with 310.15(E)(1) or 310.15(E)(2).
+    > **(1) Current-Carrying.** A neutral conductor shall be
+    > considered as current-carrying in any of the following
+    > circuits: (1) A 2-wire circuit consisting of one ungrounded and
+    > one neutral conductor; (2) A 3-wire circuit consisting of two
+    > ungrounded conductors and the neutral conductor of a 4-wire,
+    > 3-phase, wye connected system; (3) A 4-wire, 3-phase wye circuit
+    > where the major portion of the load consists of nonlinear loads.
+    > **(2) Non-Current-Carrying.** For circuits not covered in
+    > 310.15(E)(1), a neutral conductor that carries only the
+    > unbalanced current from the other conductors of the same
+    > circuit shall not be considered current-carrying.
+  - **Repaso de las 3 sub-reglas de (E)(1) contra el modelo de DEC**
+    (`Fases = "mono" | "bi" | "tri"`, ver `modules/normativa/tipos.ts`):
+    - (E)(1)(1) "2-wire" → ya cubierto: `conductoresPortadoresCorriente`
+      cuenta el neutro para "mono".
+    - (E)(1)(2) "3-wire, 2 fases + neutro DE UN SISTEMA TRIFÁSICO WYE"
+      → es el típico 208V de EE.UU./comercial (2 de las 3 fases de un
+      wye, 120° entre sí) — DISTINTO de lo que DEC llama "bi"
+      (bifásico 240V tipo EE.UU./Centroamérica es monofásico partido
+      de un transformador centro-derivado, 180° entre fases, no un wye
+      trifásico — ver nota en `tipos.ts` línea ~99). DEC no modela hoy
+      ningún circuito "2 de 3 fases de un trifásico" — no hay 4ta
+      categoría de `Fases` para eso, así que esta sub-regla no aplica
+      a nada que DEC calcule hoy (no se inventa soporte para una
+      configuración que el modelo no tiene).
+    - (E)(1)(3) "trifásico 4 hilos con mayoría de carga no lineal" →
+      ESTE es el gap real, confirma lo que ya se sospechaba. Nota: el
+      texto dice *"major portion of the load"* (más de la mitad por
+      VA/W, no "cualquier equipo no lineal presente") — el cálculo
+      correcto compara la VA de los equipos no lineales contra la VA
+      total del circuito, no un simple sí/no de presencia.
   - **Fuera de alcance de DEC, distinto problema:** el usuario también
     compartió un documento sobre límites de emisión de armónicos
     (IEEE 519, IEC 61000-3-2/3-12 — % de THD en el punto de
