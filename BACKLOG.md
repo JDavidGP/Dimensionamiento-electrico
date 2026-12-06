@@ -146,6 +146,45 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   concreta del caso — no se puede arreglar a ciegas sin un ejemplo
   reproducible.
 
+### 3. Neutro sobrecargado por armónicos (cargas no lineales) en trifásico
+- **De dónde salió:** usuario, 2026-12-06, re-documentándose por su
+  cuenta sobre normativa ("estoy descubriendo varias cosas... equipos
+  y posibles soluciones") — preguntó si DEC debería considerar que
+  equipos con armónicos (sobre todo el 3º y sus múltiplos, los
+  "triplen") pueden sobrecargar el neutro en trifásico AUNQUE la carga
+  esté bien balanceada entre fases, porque esos armónicos NO se
+  cancelan entre fases como sí lo hace la corriente fundamental — se
+  SUMAN en el neutro en vez de cancelarse.
+- **Ya estaba identificado, sin implementar:** `modules/motor/
+  ajusteAgrupamientoNEC.ts` → `conductoresPortadoresCorriente()` ya
+  tiene el comentario exacto (de una sesión anterior): *"un trifásico
+  con carga no-lineal severamente desbalanceada SÍ debería contar el
+  neutro [como conductor portador de corriente, afectando el factor de
+  ajuste NEC 310.15(B)(2)(a)], pero eso requiere un dato que hoy el
+  circuito no declara"*. Hoy el neutro de un trifásico de 4 hilos
+  SIEMPRE se asume que NO cuenta (carga balanceada, caso típico
+  residencial/comercial) — un equipo no lineal (electrónica,
+  variadores de frecuencia, balastros electrónicos, fuentes
+  conmutadas) en ese circuito invalida esa suposición.
+- **Qué falta (no implementar sin verificar contra el texto real de la
+  normativa primero — regla del proyecto, nunca inventar una cita):**
+  1. Verificar la redacción VIGENTE de NEC 310.15(E) (y su equivalente
+     en CIEN/IEC si aplica) — el artículo ya citado en el código es de
+     una edición anterior del motor normativa; confirmar que sigue
+     siendo el artículo correcto y qué exige exactamente (¿solo cuenta
+     el neutro como CCC para el factor de agrupamiento, o también
+     limita/elimina la reducción de calibre del neutro que normalmente
+     permite NEC 220.61 por carga no balanceada?).
+  2. Decidir el dato nuevo que falta: ¿un flag por EQUIPO ("carga no
+     lineal: sí/no", marcando electrónica/VFD/balastros/fuentes
+     conmutadas) que el circuito agrega si CUALQUIERA de sus equipos lo
+     tiene? ¿O un umbral/porcentaje en vez de sí/no? Candidato a
+     `AskUserQuestion` antes de tocar código (varias formas razonables
+     de modelarlo).
+- **Nota:** el usuario sigue investigando y puede traer más temas
+  parecidos — no hace falta cerrar este de una vez, se puede sumar a
+  esta misma conversación de diseño cuando junte más.
+
 ---
 
 ## Ideas futuras (sin empezar, sin alcance definido)
