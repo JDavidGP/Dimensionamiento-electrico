@@ -134,13 +134,20 @@ export const CATALOGO_COMPONENTES: Componente[] = [
 
   // --- Carga ---
   { id: "contacto", nombre: "Contacto (tomacorriente)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
-  { id: "interruptor", nombre: "Interruptor", categoria: "carga", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
+  // "interruptor"/doble/conmutado/conmutado transitorio: categoria
+  // "control", NO "carga" (bug reportado 2026-12-06 — un interruptor
+  // nunca es la carga final, siempre pasa corriente hacia adelante
+  // (salidas:1, a diferencia de todo lo demás en "carga" que tiene
+  // salidas:0) — por eso las reglas de reglas.ts bloqueaban
+  // interruptor→luminaria como "2 cargas no se pueden conectar entre
+  // sí", cuando en realidad es control→carga, un flujo válido.
+  { id: "interruptor", nombre: "Interruptor", categoria: "control", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
   // Interruptor doble (usuario, 2026-12-02) — una sola placa física con
   // DOS interruptores INDEPENDIENTES, cada uno con su propia carga (ej.
   // luz de pasillo + luz de baño en la misma placa) — distinto de
   // "conmutado" (3 vías, abajo), que es UN circuito controlado desde 2
   // puntos. entidadVinculada: null, mismo criterio que "interruptor".
-  { id: "interruptor_doble", nombre: "Interruptor doble", categoria: "carga", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
+  { id: "interruptor_doble", nombre: "Interruptor doble", categoria: "control", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
   // Interruptor conmutado (3 vías) — usuario, 2026-11-25: "generar el
   // símbolo del interruptor conmutado junto el punto de luz que
   // controla, para ubicar geográficamente los interruptores conmutados
@@ -149,14 +156,14 @@ export const CATALOGO_COMPONENTES: Componente[] = [
   // controlaMarcadorIds, ver modules/plano/tipos.ts) — este catálogo
   // solo da el símbolo. entidadVinculada: null, igual que "interruptor"
   // (un interruptor no es un "equipo" con carga propia en el sistema).
-  { id: "interruptor_conmutado", nombre: "Interruptor conmutado (3 vías)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
+  { id: "interruptor_conmutado", nombre: "Interruptor conmutado (3 vías)", categoria: "control", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
   // Interruptor conmutado transitorio / de cruce (4 vías) — usuario,
   // 2026-12-02: una escalera con 3+ puntos de control usa 2
   // "conmutado" (3 vías) en los EXTREMOS y uno (o más) de ESTE tipo
   // INTERMEDIO entre ellos, todos controlando la MISMA luminaria —
   // mismo mecanismo de vínculo que "conmutado" arriba (controlaMarcadorIds
   // ya soporta "varios interruptores apuntando a la misma luminaria").
-  { id: "interruptor_conmutado_transitorio", nombre: "Interruptor conmutado transitorio (4 vías)", categoria: "carga", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
+  { id: "interruptor_conmutado_transitorio", nombre: "Interruptor conmutado transitorio (4 vías)", categoria: "control", puntosConexion: { entradas: 1, salidas: 1 }, entidadVinculada: null },
   { id: "luminaria", nombre: "Luminaria", categoria: "carga", puntosConexion: { entradas: 1, salidas: 0 }, entidadVinculada: "equipo" },
   // "luminaria_conmutada"/"luminaria_cascada" — DEPRECADOS (usuario,
   // 2026-12-02: "solo genera un símbolo de una luminaria con 2 entradas

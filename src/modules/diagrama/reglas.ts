@@ -49,7 +49,10 @@ import type { ResultadoValidacion } from "./tipos.ts";
 export const FLUJO_PERMITIDO_POR_CATEGORIA: Record<string, string[]> = {
   fuente: ["medicion_proteccion", "distribucion"],
   medicion_proteccion: ["medicion_proteccion", "distribucion", "control", "carga"],
-  distribucion: ["medicion_proteccion", "distribucion", "carga"],
+  // "control" agregado 2026-12-06: un circuito/tablero (distribución) se
+  // conecta directo a un interruptor (control, ver bibliotecaComponentes.ts)
+  // antes de llegar a la luminaria — flujo normal, no debía faltar acá.
+  distribucion: ["medicion_proteccion", "distribucion", "control", "carga"],
   control: ["control", "carga", "medicion_proteccion"],
   carga: [],
 };

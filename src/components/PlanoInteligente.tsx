@@ -807,14 +807,20 @@ export default function PlanoInteligente({
         mostrarAviso("Calibrá el plano primero.");
         return;
       }
-      // Tras colocar un equipo YA vinculado, limpiar el selector de
-      // "¿Equipo ya ingresado?" — ese equipo ya no es candidato (queda
-      // excluido de la lista al estar vinculado), dejarlo seleccionado
-      // mostraría un valor que ya no está entre las opciones.
+      // Tras colocar un equipo YA vinculado, limpiar el selector SOLO si
+      // ya se colocaron todas sus unidades (equipo.cantidad) — si el
+      // equipo declaró más de 1 (ej. "4 luminarias"), sigue siendo
+      // candidato para los marcadores que faltan, así que se deja
+      // seleccionado para no obligar a reelegirlo en cada click.
       if (entidadEquipoNuevo) {
-        setEquipoYaIngresadoSeleccionado("");
-        setEntidadEquipoNuevo("");
-        setNombreEquipoNuevo("");
+        const equipoVinculado = equipos.find((e) => e.id === entidadEquipoNuevo);
+        const cantidad = equipoVinculado?.cantidad || 1;
+        const colocados = marcadoresEquipoPlano.filter((m) => m.entidadId === entidadEquipoNuevo).length + 1; // +1: el recién creado, el estado todavía no se actualizó
+        if (colocados >= cantidad) {
+          setEquipoYaIngresadoSeleccionado("");
+          setEntidadEquipoNuevo("");
+          setNombreEquipoNuevo("");
+        }
       }
       return;
     }
@@ -1531,12 +1537,17 @@ export default function PlanoInteligente({
                   >
                     <option value="">¿Equipo ya ingresado?</option>
                     {equipos
-                      .filter((e) => !marcadoresEquipoPlano.some((m) => m.entidadId === e.id))
-                      .map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {etiquetaEntidadEquipo("contacto", e)}
-                        </option>
-                      ))}
+                      .filter((e) => marcadoresEquipoPlano.filter((m) => m.entidadId === e.id).length < (e.cantidad || 1))
+                      .map((e) => {
+                        const colocados = marcadoresEquipoPlano.filter((m) => m.entidadId === e.id).length;
+                        const cantidad = e.cantidad || 1;
+                        return (
+                          <option key={e.id} value={e.id}>
+                            {etiquetaEntidadEquipo("contacto", e)}
+                            {cantidad > 1 ? ` (${colocados}/${cantidad} colocados)` : ""}
+                          </option>
+                        );
+                      })}
                   </select>
                 )}
                 <select
