@@ -238,16 +238,72 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
 ### 7. Vincular equipos por ID (C1-E1, C1-E2) en Plano y Diagrama unifilar
 - **De dónde salió:** usuario, 2026-12-06, probando en su PC —
   propuesta propia para simplificar cómo se vinculan los equipos.
-- **La idea:** en el Plano, colocar símbolos genéricos (caja de
-  breaker/panel, punto de luz, interruptor, tomacorriente, puesta a
+- **La idea original:** en el Plano, colocar símbolos genéricos (caja
+  de breaker/panel, punto de luz, interruptor, tomacorriente, puesta a
   tierra, equipo especial de autoconsumo) y, al tocar uno, asignarle
   el equipo real por un ID corto (ej. "C1-E1", "C1-E2" = circuito
   1/equipo 1, circuito 1/equipo 2) en vez de elegirlo de una lista
   larga. La MISMA filosofía aplicada al Diagrama unifilar: tocar
   TD-01 → agregar C1 → elegir tipo de protección → vincular equipo
   (toma, punto de luz, mixto, motor/alto consumo) sin salir de ahí.
-- **Qué falta:** todo — es un cambio de fondo en la mecánica de
-  vinculación de equipos en LOS 2 lugares (Plano y Diagrama), no un
-  ajuste chico. Se merece su propia conversación de diseño tranquila,
-  separada de los bugs sueltos del mismo lote (ver items 3-6 de
-  "Pendientes activos"), antes de tocar código.
+- **Alcance ya acotado (2026-12-06, 2 preguntas cerradas con el
+  usuario — diseño cerrado, listo para implementar):**
+
+  **Parte A — Plano: el ID es solo un selector rápido, NO crea nada
+  nuevo.** Confirmado: "C1-E1" vincula a un equipo YA creado en
+  "Circuitos y resultados" — nunca crea un equipo ahí mismo pidiendo
+  datos eléctricos (eso violaría la regla de "Plano es vista, nunca
+  entrada paralela de datos"). Es un cambio de UI chico, sin tocar
+  modelo de datos ni arquitectura:
+  - El circuito ya tiene una "Etiqueta" editable (ej. "C1", sugerida
+    por defecto, el usuario puede renombrarla — si la renombra, el ID
+    compuesto simplemente refleja esa etiqueta, ej. "Cocina-E1", y
+    sigue siendo válido).
+  - Falta un índice corto POR EQUIPO dentro de su circuito (E1, E2...
+    según el orden en que se agregaron) — se calcula al vuelo a partir
+    del array de equipos del circuito, no se guarda como campo nuevo
+    (mismo criterio que otras etiquetas calculadas ya existentes en el
+    código, p.ej. las de marcador por ambiente).
+  - El dropdown existente "¿Equipo ya ingresado?" (en el formulario de
+    colocar equipo del Plano) pasa a mostrar el ID compuesto
+    ("C1-E1 — luz habitación 2") como PREFIJO del texto de cada
+    opción. Esto además da "buscar escribiendo" gratis: el
+    `<select>` nativo del navegador salta a la primera opción cuya
+    etiqueta visible empieza con lo tecleado, así que escribir
+    "C1-E1" ya salta directo a esa opción sin código extra de
+    búsqueda.
+  - Implementación: función pura que compute el índice E# por
+    circuito + el string del ID, usada al armar las opciones del
+    `<select>`. Sin tocar el modelo canónico, sin tocar Diagrama.
+
+  **Parte B — Diagrama unifilar: menos pasos/modos para armar la
+  cadena.** Confirmado: el objetivo es reducir CUÁNTOS modos/clics
+  hacen falta para armar tablero→circuito→protección→equipo — no es
+  un problema de "encontrar el nodo" (eso ya se resolvió hoy con
+  Autoorganizar + "Ajustar", ver items 3 y 4 arriba). Hoy son 3 modos
+  separados: "Agregar nodo" (crea un nodo suelto, sin padre) → cambiar
+  a modo "Conectar" (clic origen + clic destino) → "Vincular" (clic
+  nodo, elegir la entidad real de una lista). Rediseño propuesto:
+  - Al hacer clic en un nodo YA existente (ej. TD-01), aparece una
+    acción contextual nueva "+ Agregar hijo aquí" (al lado de donde
+    hoy aparece la UI de "Vincular" al hacer clic en un nodo).
+  - Esa acción abre el MISMO formulario de "agregar nodo" (tipo +
+    nombre) que existe hoy, pero con el origen precargado y fijo = el
+    nodo que se tocó. Al confirmar, crea el nodo nuevo Y la conexión
+    al padre en un solo paso (hoy son 2 acciones separadas: crear nodo
+    suelto + entrar a modo Conectar).
+  - El paso de "Vincular" a la entidad real (circuito/equipo/tablero)
+    sigue existiendo igual que hoy — solo que ahora se llega a él
+    inmediatamente después de crear el nodo hijo, sin salir del flujo
+    ni cambiar de modo global.
+  - Esto no cambia el modelo de datos del Diagrama (sigue siendo nodos
+    + conexiones + vínculo a entidad real) — es una reorganización de
+    la interacción: de "3 modos independientes" a "una acción
+    contextual por nodo que encadena los mismos 3 pasos".
+  - Falta por definir mañana, ya con el componente abierto: el detalle
+    exacto de dónde aparece el botón "+ Agregar hijo aquí" en la UI
+    (mismo lugar que el "Vincular" actual, probablemente) y si los
+    modos "Agregar nodo"/"Conectar" sueltos se eliminan del todo o
+    quedan como alternativa para casos sin padre claro (ej. el primer
+    nodo del diagrama, la fuente de energía). Esto es detalle de
+    implementación, no decisión de diseño pendiente.
