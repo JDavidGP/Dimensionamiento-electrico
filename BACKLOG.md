@@ -156,16 +156,7 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   Diagrama. Priorizado DESPUÉS de los ítems 4 y 5 de esta sección
   (menor impacto: molesta pero no rompe nada).
 
-### 4. Diagrama unifilar: no entran 5+ circuitos sin alejar demasiado
-- **De dónde salió:** usuario, 2026-12-06: "todavía tengo el problema
-  del espacio... a partir de 5 [circuitos] no puedo alcanzar ver
-  todos... tengo que alejarlo y se ve pequeño".
-- **Qué falta:** investigar qué hay construido hoy (zoom/auto-fit,
-  layout horizontal/vertical) antes de proponer opciones concretas —
-  pinta a casi cualquier instalación real de tamaño normal, no un caso
-  raro, así que es importante aunque no sea un bug puntual.
-
-### 5. Fuentes de energía: el panel de edición se auto-abre tras crear (percepción de "formulario duplicado")
+### 4. Fuentes de energía: el panel de edición se auto-abre tras crear (percepción de "formulario duplicado")
 - **De dónde salió:** usuario, 2026-12-06, viendo el mismo campo "Rol
   en la instalación" 2 veces seguidas al crear una fuente.
 - **Confirmado que NO es un bug de datos** — es el mismo patrón que ya

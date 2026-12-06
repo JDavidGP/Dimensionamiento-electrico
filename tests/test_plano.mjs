@@ -81,7 +81,10 @@ assert(textoCalibradoTrasZoom === textoCalibrado1, "Tras hacer zoom varias veces
 
 // Volver a "ajustar a ventana" antes de trazar (si no, parte del
 // rectángulo de prueba queda fuera del área visible tras el zoom-in).
-await page.getByRole("button", { name: "Ajustar", exact: true }).click();
+// Acotado al panel de Plano — el Diagrama unifilar (montado en
+// paralelo, ver TabsViewPager) ahora también tiene su propio botón
+// "Ajustar" (2026-12-06), "Ajustar" a secas ya no es único en la página.
+await page.locator('div[style*="grid-template-columns: 1fr 280px"]').first().getByRole("button", { name: "Ajustar", exact: true }).click();
 await page.waitForTimeout(150);
 
 // --- 4. Trazar un rectángulo de 400x300 px de imagen = 5m x 3.75m reales, cerrarlo ---

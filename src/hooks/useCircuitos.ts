@@ -1207,10 +1207,18 @@ export function useCircuitos() {
    * circuitos la vista vertical no contiene todo... pensé que una vista
    * en horizontal puede arreglar eso") — "vertical" (de siempre) o
    * "horizontal", ver la nota larga en modules/diagrama/autoorganizar.ts.
+   *
+   * Devuelve la lista nueva (además de guardarla en el estado) — usuario,
+   * 2026-12-06: el llamador (DiagramaUnifilar.jsx) necesita calcular el
+   * "Ajustar" sobre las posiciones RECIÉN calculadas en el mismo click,
+   * y `nodosDiagrama` (estado de React) todavía tendría las VIEJAS hasta
+   * el próximo render — leerlo ahí sería una lectura obsoleta.
    */
-  function autoorganizarDiagrama(orientacion: "vertical" | "horizontal" = "vertical"): void {
+  function autoorganizarDiagrama(orientacion: "vertical" | "horizontal" = "vertical"): NodoDiagrama[] {
     const posiciones = App.diagrama.autoorganizar(nodosDiagrama as unknown as NodoConId[], conexionesDiagrama, { orientacion });
-    setNodosDiagrama(nodosDiagrama.map((n) => (n.id && posiciones[n.id] ? { ...n, posicion: posiciones[n.id] } : n)));
+    const nuevos = nodosDiagrama.map((n) => (n.id && posiciones[n.id] ? { ...n, posicion: posiciones[n.id] } : n));
+    setNodosDiagrama(nuevos);
+    return nuevos;
   }
 
   // Validada contra cardinalidad (ver DiagramaMediator.crearConexionValidada)

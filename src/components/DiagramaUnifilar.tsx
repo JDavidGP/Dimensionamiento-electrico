@@ -1,7 +1,7 @@
 import { useState, useRef, type CSSProperties, type MouseEvent as ReactMouseEvent, type WheelEvent } from "react";
 import { colores } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
-import { ContenidoSvgDiagrama } from "./DiagramaSvgContenido.tsx";
+import { ContenidoSvgDiagrama, cajaEnvolvente } from "./DiagramaSvgContenido.tsx";
 import type { NodoDiagrama, ConexionDiagrama } from "../modules/diagrama/tipos.ts";
 import type { Tablero, FuenteEnergia, Transformador } from "../core/services/DataProvider.ts";
 import type { Circuito, Equipo, Diferencial } from "../modules/validacion/tipos.ts";
@@ -55,7 +55,7 @@ interface DiagramaUnifilarProps {
   crearNodoDiagrama: (datos: Parameters<typeof App.diagrama.crearNodo>[0]) => NodoDiagrama;
   editarNodoDiagrama: (id: string, cambios: Parameters<typeof App.diagrama.editarNodo>[1]) => void;
   eliminarNodoDiagrama: (id: string) => void;
-  autoorganizarDiagrama?: (orientacion?: "vertical" | "horizontal") => void;
+  autoorganizarDiagrama?: (orientacion?: "vertical" | "horizontal") => NodoDiagrama[];
   conexionesDiagrama: ConexionDiagrama[];
   crearConexionDiagrama: (datos: Parameters<typeof App.diagrama.crearConexionValidada>[0]) => { ok: boolean; motivo?: string; conexion?: ConexionDiagrama };
   eliminarConexionDiagrama: (id: string | undefined) => void;
@@ -189,6 +189,25 @@ export default function DiagramaUnifilar({
 
   function restablecerVista(): void {
     setTransformVista(App.diagrama.transformVistaInicial());
+  }
+
+  /**
+   * "Ajustar" (usuario, 2026-12-06, probando en su PC: "a partir de 5
+   * circuitos no puedo alcanzar ver todos... tengo que alejarlo y se ve
+   * pequeño") — a diferencia de restablecerVista (zoom fijo en 100%,
+   * puede no alcanzar para mostrar todo, o sobrar espacio de más si hay
+   * pocos nodos), esto calcula el zoom MÁS GRANDE que entra TODO el
+   * diagrama en el lienzo actual — mismo criterio que ya usa el botón
+   * "Ajustar" del Plano (App.plano.ajustarAVentana con el tamaño real
+   * de la imagen cargada), acá con cajaEnvolvente() en vez del tamaño
+   * de una imagen. Se recalcula cada vez (nunca se guarda) — el tamaño
+   * real del lienzo puede cambiar entre dispositivos.
+   */
+  function ajustarVistaDiagrama(nodos: NodoDiagrama[] = nodosDiagrama): void {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const caja = cajaEnvolvente(nodos);
+    setTransformVista(App.diagrama.ajustarAVentana(caja.ancho, caja.alto, rect.width, rect.height));
   }
 
   function alMouseDownNodo(e: ReactMouseEvent, nodo: NodoDiagrama): void {
@@ -350,18 +369,22 @@ export default function DiagramaUnifilar({
             <button
               type="button"
               onClick={() => {
-                autoorganizarDiagrama(orientacionAutoorganizar);
                 // Usuario, 2026-12-06, probando en su PC: "cuando quiero
                 // cambiar de horizontal a vertical y toco autoorganizar
-                // no sucede nada" — SÍ recalculaba las posiciones (ver
-                // autoorganizarDiagrama), pero nunca tocaba zoom/pan: si
-                // ya estabas acercado/desplazado mirando el layout
-                // anterior, el nuevo (en otro lugar del espacio modelo)
-                // quedaba fuera de vista — parecía que no había pasado
-                // nada. Restablecer la vista acá es lo mismo que ya hace
-                // el botón "Restablecer" de al lado, para que el
-                // resultado se vea de inmediato sin un segundo click.
-                restablecerVista();
+                // no sucede nada" — SÍ recalculaba las posiciones, pero
+                // nunca tocaba zoom/pan: si ya estabas acercado/
+                // desplazado mirando el layout anterior, el nuevo (en
+                // otro lugar del espacio modelo) quedaba fuera de vista.
+                // ajustarVistaDiagrama (no restablecerVista) para que de
+                // una quede TODO visible, sin importar cuántos nodos
+                // tenga — mismo problema que "no entran 5+ circuitos sin
+                // alejar tanto que se ve chico" (ítem aparte, mismo lote
+                // de feedback). Usa la lista RECIÉN calculada que
+                // devuelve autoorganizarDiagrama, no el estado
+                // `nodosDiagrama` — ese todavía tendría las posiciones
+                // VIEJAS hasta el próximo render.
+                const nodosNuevos = autoorganizarDiagrama(orientacionAutoorganizar);
+                ajustarVistaDiagrama(nodosNuevos);
               }}
               disabled={nodosDiagrama.length === 0}
               title="Acomoda los nodos en capas según el sentido de las conexiones — se puede seguir moviendo a mano después"
@@ -495,8 +518,17 @@ export default function DiagramaUnifilar({
           <button type="button" onClick={() => zoomBoton(1 / 1.3)} style={botonZoomEstilo} title="Alejar">
             −
           </button>
-          <button type="button" onClick={restablecerVista} style={{ ...botonZoomEstilo, width: "auto", padding: "0 10px", fontSize: 10.5 }} title="Restablecer zoom y posición">
+          <button type="button" onClick={restablecerVista} style={{ ...botonZoomEstilo, width: "auto", padding: "0 10px", fontSize: 10.5 }} title="Restablecer zoom y posición (100%, sin desplazar)">
             Restablecer
+          </button>
+          <button
+            type="button"
+            onClick={() => ajustarVistaDiagrama()}
+            disabled={nodosDiagrama.length === 0}
+            style={{ ...botonZoomEstilo, width: "auto", padding: "0 10px", fontSize: 10.5, opacity: nodosDiagrama.length === 0 ? 0.5 : 1 }}
+            title="Acercar/alejar lo justo para que entren TODOS los nodos, sin importar cuántos sean"
+          >
+            Ajustar
           </button>
           <button type="button" onClick={() => zoomBoton(1.3)} style={botonZoomEstilo} title="Acercar">
             +

@@ -7,8 +7,10 @@
 // que nunca tocaba zoom/pan: si el usuario ya estaba acercado/desplazado
 // mirando el layout anterior, el nuevo (en otro lugar del espacio
 // modelo) quedaba fuera de vista, así que parecía que no pasaba nada.
-// El botón "Autoorganizar" ahora también restablece zoom/pan (lo mismo
-// que ya hacía el botón "Restablecer" de al lado) para que el
+// El botón "Autoorganizar" ahora también AJUSTA zoom/pan para mostrar
+// TODO el diagrama (mismo cálculo que el botón "Ajustar" nuevo, ver
+// test_diagrama_ajustar_vista_ui.mjs — no un reset plano a 100%, que
+// con pocos nodos sobra espacio y con muchos no alcanza) para que el
 // resultado se vea de inmediato.
 import { chromium } from "playwright";
 
@@ -64,29 +66,53 @@ await page.waitForTimeout(100);
 const antes = await leerTransformVista();
 assert(antes.zoom !== 1 || antes.panX !== 0 || antes.panY !== 0, `La vista quedó acercada/desplazada antes de Autoorganizar (real: ${JSON.stringify(antes)})`);
 
-// --- 2. "Autoorganizar" (cualquier orientación) restablece zoom/pan solo ---
+// --- 2. "Autoorganizar" (cualquier orientación) AJUSTA zoom/pan solo —
+//     ya no queda la vista acercada/desplazada de antes. Con solo 2
+//     nodos chicos, "ajustar a contenido" agranda bastante (al revés
+//     de un reset plano a 100%) — lo que importa es que CAMBIÓ y que
+//     ambos nodos quedan dentro del lienzo visible, no un valor fijo. ---
+async function posicionEnPantalla(texto, vista) {
+  const g = panelDiagrama.locator("svg g").filter({ has: page.locator("text", { hasText: texto }) }).last();
+  const t = await g.getAttribute("transform");
+  const m = t.match(/translate\(([-\d.]+), ?([-\d.]+)\)/);
+  const x = parseFloat(m[1]), y = parseFloat(m[2]);
+  return { x: vista.panX + x * vista.zoom, y: vista.panY + y * vista.zoom };
+}
 await panelDiagrama.getByRole("button", { name: "⇅ Autoorganizar" }).click();
 await page.waitForTimeout(200);
 const despues = await leerTransformVista();
-assert(despues.zoom === 1 && despues.panX === 0 && despues.panY === 0, `"Autoorganizar" restablece zoom/pan — el resultado se ve de inmediato sin un 2do click en "Restablecer" (real: ${JSON.stringify(despues)})`);
+assert(despues.zoom !== antes.zoom || despues.panX !== antes.panX || despues.panY !== antes.panY, `"Autoorganizar" cambia la vista — ya no queda igual a como estaba acercada/desplazada (real: ${JSON.stringify(despues)})`);
+const pRed = await posicionEnPantalla("RED", despues);
+const pTd1 = await posicionEnPantalla("TD1", despues);
+assert(
+  pRed.x >= 0 && pRed.x <= box.width && pTd1.x >= 0 && pTd1.x <= box.width,
+  `Tras "Autoorganizar", los 2 nodos (RED y TD1) quedan dentro del ancho visible del lienzo (RED.x=${pRed.x.toFixed(0)}, TD1.x=${pTd1.x.toFixed(0)}, ancho=${box.width.toFixed(0)})`
+);
 
 // --- 3. Repetir el mismo acercamiento/desplazamiento y cambiar de
 //     orientación (el caso puntual que reportó el usuario) — también
-//     restablece la vista. ---
+//     ajusta la vista para mostrar todo. ---
 await botonMas.click();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 await page.mouse.down();
 await page.mouse.move(box.x + box.width / 2 - 100, box.y + box.height / 2 - 100, { steps: 5 });
 await page.mouse.up();
 await page.waitForTimeout(100);
+const antesDeCambiarOrientacion = await leerTransformVista();
 const orientSel = panelDiagrama.locator("select").filter({ has: page.locator('option:has-text("Horizontal")') });
 await orientSel.selectOption({ label: "↔ Horizontal" });
 await panelDiagrama.getByRole("button", { name: "⇅ Autoorganizar" }).click();
 await page.waitForTimeout(200);
 const trasCambiarOrientacion = await leerTransformVista();
 assert(
-  trasCambiarOrientacion.zoom === 1 && trasCambiarOrientacion.panX === 0 && trasCambiarOrientacion.panY === 0,
-  `Cambiar a Horizontal y tocar "Autoorganizar" también restablece la vista (real: ${JSON.stringify(trasCambiarOrientacion)})`
+  trasCambiarOrientacion.zoom !== antesDeCambiarOrientacion.zoom || trasCambiarOrientacion.panX !== antesDeCambiarOrientacion.panX || trasCambiarOrientacion.panY !== antesDeCambiarOrientacion.panY,
+  `Cambiar a Horizontal y tocar "Autoorganizar" también cambia la vista (real: ${JSON.stringify(trasCambiarOrientacion)})`
+);
+const pRed2 = await posicionEnPantalla("RED", trasCambiarOrientacion);
+const pTd1b = await posicionEnPantalla("TD1", trasCambiarOrientacion);
+assert(
+  pRed2.x >= 0 && pRed2.x <= box.width && pTd1b.x >= 0 && pTd1b.x <= box.width,
+  `...y los 2 nodos vuelven a quedar dentro del ancho visible del lienzo (RED.x=${pRed2.x.toFixed(0)}, TD1.x=${pTd1b.x.toFixed(0)})`
 );
 
 console.log("\nErrores de página:", errores);
