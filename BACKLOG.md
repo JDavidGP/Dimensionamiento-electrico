@@ -166,15 +166,47 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   residencial/comercial) — un equipo no lineal (electrónica,
   variadores de frecuencia, balastros electrónicos, fuentes
   conmutadas) en ese circuito invalida esa suposición.
-- **Qué falta (no implementar sin verificar contra el texto real de la
-  normativa primero — regla del proyecto, nunca inventar una cita):**
-  1. Verificar la redacción VIGENTE de NEC 310.15(E) (y su equivalente
-     en CIEN/IEC si aplica) — el artículo ya citado en el código es de
-     una edición anterior del motor normativa; confirmar que sigue
-     siendo el artículo correcto y qué exige exactamente (¿solo cuenta
-     el neutro como CCC para el factor de agrupamiento, o también
-     limita/elimina la reducción de calibre del neutro que normalmente
-     permite NEC 220.61 por carga no balanceada?).
+- **Investigación 2026-12-06 (fuentes secundarias — foros/revistas
+  técnicas de electricistas en EE.UU., NO el texto oficial de NFPA
+  todavía):** confirma que son DOS artículos NEC relacionados pero
+  distintos:
+  1. **310.15(E)** (antes 310.15(B)(5)(c) en ediciones previas) — el
+     neutro de un trifásico de 4 hilos SÍ cuenta como conductor
+     portador de corriente (afecta el factor de ajuste de
+     agrupamiento/llenado de conducto, Tabla 310.15(C)(1)) cuando la
+     "porción mayor" de la carga es no lineal. Este es el que ya está
+     citado (como 310.15(B)(2)(a) para la tabla de factores, y
+     310.15(E) para el conteo de CCC) en `ajusteAgrupamientoNEC.ts` —
+     confirma que el comentario existente apunta al lugar correcto.
+  2. **220.61(C)(2)** — prohíbe aplicar la reducción del 70% por
+     desbalance (que NEC permite normalmente para el calibre del
+     propio neutro) a la porción de carga no lineal. **No aplica hoy a
+     DEC**: el motor de cálculo no implementa ninguna reducción de
+     calibre del neutro por desbalance todavía (sin matches de "70%"/
+     "220.61" en `modules/`) — el neutro ya se dimensiona sin
+     optimizar por desbalance, así que no hay nada que "dejar de
+     reducir". Si algún día se agrega esa optimización, hay que
+     recordar esta excepción.
+  - **Ojo con la edición:** la numeración del artículo (E) se
+    reorganiza DE NUEVO en la edición NEC 2026 (en (E)(1)/(E)(2)) según
+    lo encontrado — no se confirmó el texto exacto de NFPA (solo
+    fuentes secundarias: foros Mike Holt, ECmag). Antes de escribir
+    cualquier cita en código/UI, confirmar la edición que DEC debe
+    seguir y el texto literal de esa edición.
+  - **Fuera de alcance de DEC, distinto problema:** el usuario también
+    compartió un documento sobre límites de emisión de armónicos
+    (IEEE 519, IEC 61000-3-2/3-12 — % de THD en el punto de
+    acoplamiento con la red). Es un dominio de calidad de energía que
+    se verifica con medición real o datos espectrales del fabricante
+    del equipo — DEC no tiene ese dato (equipos se declaran en
+    W/A, no en espectro armónico), así que no es calculable desde el
+    modelo actual. Útil como contexto, pero NO es lo mismo que el
+    problema de dimensionado del neutro de arriba, que sí es del
+    alcance de DEC (ampacidad/calibre de conductor).
+- **Qué falta antes de programar:**
+  1. Confirmar el texto oficial vigente de 310.15(E) (edición a seguir)
+     — candidato a pedirle al usuario el texto si lo tiene a mano, o
+     investigar más a fondo en una fuente primaria (NFPA/NEC Handbook).
   2. Decidir el dato nuevo que falta: ¿un flag por EQUIPO ("carga no
      lineal: sí/no", marcando electrónica/VFD/balastros/fuentes
      conmutadas) que el circuito agrega si CUALQUIERA de sus equipos lo
