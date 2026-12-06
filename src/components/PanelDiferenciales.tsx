@@ -7,8 +7,16 @@ import type { Entrada } from "../modules/validacion/index.ts";
 interface FormDiferencial {
   nombre: string;
   sensibilidadMA: string;
+  tipo: string;
   notas: string;
 }
+
+const OPCIONES_TIPO_DIFERENCIAL = [
+  { valor: "AC", label: "AC — cargas lineales (el más común)" },
+  { valor: "A", label: "A — electrónica monofásica (PC, LED, cargador...)" },
+  { valor: "F", label: "F — variador de frecuencia monofásico" },
+  { valor: "B", label: "B — variador de frecuencia trifásico / CC pura" },
+];
 
 // Lista propia de Diferenciales (ID), con su CRUD completo — mismo
 // patrón exacto que PanelTransformadores.jsx. REBT ITC-BT-25, cita
@@ -21,7 +29,7 @@ interface FormDiferencial {
 // circuito, no por bloque de 5) — este panel se renderiza SOLO bajo
 // IEC_ES (ver App.jsx), mismo criterio que PanelFuentesEnergia/
 // PanelTransformadores con sus bloques REBT.
-const FORM_VACIO: FormDiferencial = { nombre: "", sensibilidadMA: "30", notas: "" };
+const FORM_VACIO: FormDiferencial = { nombre: "", sensibilidadMA: "30", tipo: "AC", notas: "" };
 
 interface PanelDiferencialesProps {
   diferenciales?: Diferencial[];
@@ -47,6 +55,7 @@ export default function PanelDiferenciales({ diferenciales = [], crearDiferencia
     setForm({
       nombre: d.nombre,
       sensibilidadMA: d.sensibilidadMA ? String(d.sensibilidadMA) : "30",
+      tipo: d.tipo || "AC",
       notas: d.notas || "",
     });
     setEditandoId(d.id);
@@ -116,6 +125,22 @@ export default function PanelDiferenciales({ diferenciales = [], crearDiferencia
               onChange={(e) => setForm({ ...form, sensibilidadMA: e.target.value })}
               placeholder="Ej: 30"
             />
+          </Campo>
+
+          {/* Tipo (AC/A/F/B) — usuario, 2026-12-06: dato que faltaba
+              para dimensionar bien la protección. Un diferencial tipo
+              AC no detecta de forma confiable la fuga de un motor o
+              variador de frecuencia — ver advertencia automática más
+              abajo (listaIntegridad) si algún circuito asignado tiene
+              ese tipo de equipo y el diferencial sigue en "AC". */}
+          <Campo label="Tipo (según la forma de onda de falla — IEC 61008/61009)">
+            <select style={inputStyle()} value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+              {OPCIONES_TIPO_DIFERENCIAL.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
           </Campo>
 
           <Campo label="Notas (opcional)">
@@ -192,7 +217,7 @@ export default function PanelDiferenciales({ diferenciales = [], crearDiferencia
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 13.5, color: colores.textMain }}>{d.nombre}</div>
                     <div style={{ fontFamily: fuentes.mono, fontSize: 11, color: colores.textDim }}>
-                      {entradaIntegridad?.resumen ?? `${d.sensibilidadMA ?? 30}mA`}
+                      {entradaIntegridad?.resumen ?? `${d.sensibilidadMA ?? 30}mA · Tipo ${d.tipo || "AC"}`}
                     </div>
                   </div>
                   <button

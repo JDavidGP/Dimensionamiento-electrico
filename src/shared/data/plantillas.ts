@@ -43,6 +43,9 @@ export const CIRCUITO_VACIO: FormularioCircuito = {
   // false = sin protección todavía; dispara advertencia si algún equipo
   // de este circuito cae en un ambiente donde se exige AFCI.
   proteccionAFCI: false,
+  // Curva de disparo del breaker/PIA (IEC 60898) — usuario, 2026-12-06.
+  // "" = sin elegir todavía, no se fuerza un valor.
+  curvaDisparo: "",
   // A qué línea(s) del tablero está conectado ("L1"/"L2"/"L3", según
   // cuántas tenga disponibles su tablero) — para balance de fases.
   // [] = sin asignar todavía, el circuito NO participa en el balance

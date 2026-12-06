@@ -49,6 +49,9 @@ interface FormTablero {
   materialAlimentador: string;
   notas: string;
   llevaDPS: boolean;
+  claseDPS: string;
+  corrienteDescargaDPSKa: string;
+  polosIGA: string;
 }
 
 const FORM_VACIO: FormTablero = {
@@ -83,6 +86,9 @@ const FORM_VACIO: FormTablero = {
   materialAlimentador: "cobre",
   notas: "",
   llevaDPS: false,
+  claseDPS: "",
+  corrienteDescargaDPSKa: "",
+  polosIGA: "",
 };
 
 // Mini-formulario inline para crear un Transformador — solo los campos
@@ -165,7 +171,7 @@ function BloqueAlimentador({ resultado }: { resultado: ReturnType<typeof App.tab
   return (
     <div style={{ fontFamily: fuentes.mono, fontSize: 11.5, color: colores.textMain, lineHeight: 1.6 }}>
       <div>
-        Calibre: <strong>{resultado.seccion} {resultado.unidadSeccion}</strong> ({resultado.areaMm2.toFixed(2)} mm²) · Breaker: <strong>{resultado.breaker}A</strong>
+        Calibre: <strong>{resultado.seccion} {resultado.unidadSeccion}</strong> ({resultado.areaMm2.toFixed(2)} mm²) · Breaker (IGA): <strong>{resultado.breaker}A</strong>
       </div>
       <div style={{ color: colores.textDim }}>
         {resultado.corrienteDiseno.toFixed(2)}A diseño · caída {resultado.caidaPct.toFixed(2)}% · {resultado.cantidadCircuitos} circuito(s) agregados
@@ -1236,6 +1242,9 @@ export default function PanelTableros({
       materialAlimentador: t.materialAlimentador,
       notas: t.notas || "",
       llevaDPS: t.llevaDPS ?? false,
+      claseDPS: t.claseDPS || "",
+      corrienteDescargaDPSKa: t.corrienteDescargaDPSKa != null && t.corrienteDescargaDPSKa !== "" ? String(t.corrienteDescargaDPSKa) : "",
+      polosIGA: t.polosIGA != null && t.polosIGA !== "" ? String(t.polosIGA) : "",
     });
     setEditandoId(t.id);
     setPadreForzado(null); // al editar, el padre sigue siendo elegible desde el dropdown
@@ -1445,6 +1454,25 @@ export default function PanelTableros({
             />
           </Campo>
 
+          {/* Polos del IGA — usuario, 2026-12-06: el amperaje del IGA de
+              este tablero YA se calcula solo (ver columna "Breaker
+              (IGA)" en la tabla de Tableros/Informe técnico) — faltaba
+              un dato propio para sus polos. Sugerencia según `fases`
+              (2 para mono/bi, 3 para trifásico) solo como placeholder,
+              nunca se fuerza — un 4 polos (neutro también cortado) es
+              decisión del instalador. */}
+          <Campo label="Polos del IGA (opcional)">
+            <input
+              style={inputStyle()}
+              type="number"
+              min="1"
+              step="1"
+              value={form.polosIGA}
+              onChange={(e) => setForm({ ...form, polosIGA: e.target.value })}
+              placeholder={form.fases === "tri" ? "Ej: 3 (o 4 si también corta el neutro)" : "Ej: 2"}
+            />
+          </Campo>
+
           {normativaActiva === "IEC_ES" && (
             <div style={{ marginBottom: 10 }}>
               <label
@@ -1454,6 +1482,33 @@ export default function PanelTableros({
                 <input type="checkbox" checked={form.llevaDPS} onChange={(e) => setForm({ ...form, llevaDPS: e.target.checked })} />
                 ¿Lleva protector contra sobretensiones (DPS)?
               </label>
+
+              {/* Clase + corriente de descarga — usuario, 2026-12-06:
+                  faltaban los datos que de verdad dimensionan el DPS
+                  (antes era un sí/no sin más). Solo visible con
+                  llevaDPS marcado — documental, igual que el checkbox. */}
+              {form.llevaDPS && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 8 }}>
+                  <Campo label="Clase (ITC-BT-23)">
+                    <select style={inputStyle()} value={form.claseDPS} onChange={(e) => setForm({ ...form, claseDPS: e.target.value })}>
+                      <option value="">— Sin elegir —</option>
+                      <option value="I">Clase I — riesgo de rayo directo (estructura con pararrayos)</option>
+                      <option value="II">Clase II — caso general, en el cuadro principal</option>
+                      <option value="III">Clase III — cerca de equipos sensibles, ya con Clase I/II aguas arriba</option>
+                    </select>
+                  </Campo>
+                  <Campo label="Corriente de descarga (kA)">
+                    <input
+                      style={inputStyle()}
+                      type="number"
+                      step="0.1"
+                      value={form.corrienteDescargaDPSKa}
+                      onChange={(e) => setForm({ ...form, corrienteDescargaDPSKa: e.target.value })}
+                      placeholder="Ficha técnica del DPS"
+                    />
+                  </Campo>
+                </div>
+              )}
             </div>
           )}
 

@@ -198,6 +198,21 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         Protegido por AFCI
       </label>
 
+      {/* Curva de disparo (B/C/D) — usuario, 2026-12-06: faltaba este
+          dato del breaker/PIA (DEC ya calcula el amperaje, pero nunca
+          la curva). B = resistivo/iluminación, C = caso general/
+          motores chicos, D = motores grandes/transformadores. "" = sin
+          elegir, documental — dispara una advertencia si hay un motor
+          en este circuito y queda en "B" (ver validarCircuito). */}
+      <Campo label="Curva de disparo del breaker/PIA (opcional)">
+        <select style={inputStyle()} value={form.curvaDisparo || ""} onChange={(e) => setForm({ ...form, curvaDisparo: e.target.value })}>
+          <option value="">— Sin elegir —</option>
+          <option value="B">B — resistivo/iluminación (3-5×In)</option>
+          <option value="C">C — caso general, motores chicos (5-10×In)</option>
+          <option value="D">D — motores grandes, transformadores (10-20×In)</option>
+        </select>
+      </Campo>
+
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
 
       <div style={{ display: "flex", gap: 8 }}>

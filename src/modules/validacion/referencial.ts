@@ -170,6 +170,16 @@ function validarCircuito(
     estado = peorEstado(estado, ESTADOS.ADVERTENCIA);
   }
 
+  // Curva B + motor — usuario, 2026-12-06. Un breaker/PIA curva B dispara
+  // entre 3-5×In, un rango que un motor suele superar solo con su
+  // corriente de arranque (sin ninguna falla real) — de ahí que motores
+  // normalmente pidan curva C o D. Advertencia, no error: sigue siendo
+  // un dato a revisar, no un dato roto.
+  if (circuito.curvaDisparo === "B" && equiposDelCircuito.some((e) => e.tipoEquipoNEC === "MOTOR")) {
+    problemas.push("Breaker curva B con un motor en el circuito — puede disparar en el arranque; revisar si corresponde curva C o D");
+    estado = peorEstado(estado, ESTADOS.ADVERTENCIA);
+  }
+
   const entradaCircuito = crearEntrada({
     id: circuito.id,
     tipo: "circuito",
@@ -400,7 +410,7 @@ function validarTransformador(transformador: Transformador, idsVistos: Set<strin
  * un dato a corregir, no un dato roto (el proyecto sigue siendo válido
  * mientras se reparte en más diferenciales).
  */
-function validarDiferencial(diferencial: Diferencial, circuitos: Circuito[], idsVistos: Set<string>, proyectoId: string | undefined): Entrada {
+function validarDiferencial(diferencial: Diferencial, circuitos: Circuito[], equipos: Equipo[], idsVistos: Set<string>, proyectoId: string | undefined): Entrada {
   const problemas: string[] = [];
   let estado: Estado = ESTADOS.OK;
 
@@ -418,6 +428,24 @@ function validarDiferencial(diferencial: Diferencial, circuitos: Circuito[], ids
     estado = peorEstado(estado, ESTADOS.ADVERTENCIA);
   }
 
+  // Tipo AC (o sin declarar) + algún equipo motor/no lineal entre los
+  // circuitos agrupados — usuario, 2026-12-06. Un diferencial tipo AC
+  // solo detecta fuga de forma de onda senoidal pura; un motor o
+  // variador de frecuencia puede generar una componente de corriente
+  // continua que un AC no ve de forma confiable (de ahí existen los
+  // tipos A/F/B, ver tipos.ts). Advertencia, no error: sigue siendo un
+  // proyecto válido, es un dato a revisar.
+  if ((diferencial.tipo ?? "AC") === "AC") {
+    const idsCircuitosAsociados = new Set(circuitosAsociados.map((c) => c.id));
+    const equiposEnRiesgo = equipos.filter((e) => e.circuitoId && idsCircuitosAsociados.has(e.circuitoId) && (e.tipoEquipoNEC === "MOTOR" || e.cargaNoLineal));
+    if (equiposEnRiesgo.length > 0) {
+      problemas.push(
+        `Protege ${equiposEnRiesgo.map((e) => e.nombre).join(", ")} (motor/carga no lineal) con tipo AC — revisar si corresponde tipo A, F o B`
+      );
+      estado = peorEstado(estado, ESTADOS.ADVERTENCIA);
+    }
+  }
+
   // Sin chequeo de "representado en el diagrama unifilar" a propósito
   // — mismo criterio que el propio Circuito (soloPlano, ver bibliotecaComponentes.js):
   // ninguno de los dos tiene un tipo de nodo en el diagrama, solo marcador en el Plano.
@@ -428,7 +456,7 @@ function validarDiferencial(diferencial: Diferencial, circuitos: Circuito[], ids
     nombre: diferencial.nombre || diferencial.id,
     parentId: proyectoId,
     estado,
-    resumen: `${circuitosAsociados.length} circuito(s) · ${diferencial.sensibilidadMA ?? 30}mA`,
+    resumen: `${circuitosAsociados.length} circuito(s) · ${diferencial.sensibilidadMA ?? 30}mA · Tipo ${diferencial.tipo ?? "AC"}`,
     problemas,
   });
 }
@@ -479,7 +507,7 @@ export function validarIntegridadReferencial(
   });
 
   diferenciales.forEach((d) => {
-    entradas.push(validarDiferencial(d, circuitos, idsVistos, proj.id));
+    entradas.push(validarDiferencial(d, circuitos, equipos, idsVistos, proj.id));
   });
 
   circuitos.forEach((c) => {

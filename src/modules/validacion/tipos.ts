@@ -34,6 +34,8 @@ export interface Circuito extends CircuitoMotor {
   diferencialId?: string | null;
   /** ¿Este circuito ya tiene protección AFCI (breaker combinado o dedicado)? NEC 210.12(B) — ver modules/plano/proteccionAFCI.ts para dónde se exige. */
   proteccionAFCI?: boolean;
+  /** Curva de disparo del breaker/PIA (IEC 60898: B=resistivo/iluminación, C=caso general/motores chicos, D=motores grandes/transformadores/cargas muy inductivas) — usuario, 2026-12-06. "" = sin elegir, no se fuerza un valor. Documental: no cambia el amperaje ya calculado, solo advierte si no calza con el tipo de carga (ver validarCircuito). */
+  curvaDisparo?: "B" | "C" | "D" | "";
   lineas?: unknown[];
   voltajeManual?: boolean;
   /** No se persiste en el modelo real (se calcula) — algunos llamadores igual lo pasan de largo como dato ya resuelto. */
@@ -71,6 +73,7 @@ export interface Transformador extends EntidadConId {
 
 export interface Diferencial extends EntidadConId {
   sensibilidadMA?: number | string;
+  tipo?: string;
 }
 
 export interface NodoDiagrama {

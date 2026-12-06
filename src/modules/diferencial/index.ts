@@ -19,10 +19,12 @@
 // este módulo en sí no conoce normativas, solo datos relacionales.
 
 import { generarId } from "../../shared/utils/id.ts";
-import type { Diferencial, DatosDiferencial, ConDiferencialId } from "./tipos.ts";
+import type { Diferencial, DatosDiferencial, ConDiferencialId, TipoDiferencial } from "./tipos.ts";
 
 /** ITC-BT-25, cita exacta: "garantizando un máximo de cinco circuitos por cada diferencial". Confirmado FIJO por el usuario, no varía por tipo de instalación. */
 export const MAX_CIRCUITOS_POR_DIFERENCIAL = 5;
+
+const TIPOS_DIFERENCIAL_VALIDOS: ReadonlySet<string> = new Set(["AC", "A", "F", "B"]);
 
 function normalizar(datos: DatosDiferencial = {}): Omit<Diferencial, "id"> {
   return {
@@ -32,6 +34,12 @@ function normalizar(datos: DatosDiferencial = {}): Omit<Diferencial, "id"> {
     // diferenciales de otra sensibilidad (ej. 300mA, selectivos) que
     // este campo no restringe a propósito, documental como notas.
     sensibilidadMA: Number(datos.sensibilidadMA) || 30,
+    // "AC" por defecto (usuario, 2026-12-06, "los valores de dichas
+    // protecciones... todas son importantes") — el tipo más común/
+    // económico, correcto SOLO para cargas puramente lineales; ver
+    // TipoDiferencial en tipos.ts para el resto. No se infiere del
+    // circuito (requeriría adivinar), el instalador lo declara.
+    tipo: (TIPOS_DIFERENCIAL_VALIDOS.has(datos.tipo as string) ? datos.tipo : "AC") as TipoDiferencial,
     notas: datos.notas || "",
   };
 }

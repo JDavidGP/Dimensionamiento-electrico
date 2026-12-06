@@ -295,7 +295,7 @@ export default function InformeTecnico({
                   <Th>Fases</Th>
                   <Th alinearDerecha>Potencia</Th>
                   <Th>Calibre</Th>
-                  <Th alinearDerecha>Breaker</Th>
+                  <Th alinearDerecha>Breaker (IGA)</Th>
                   <Th alinearDerecha>Caída</Th>
                 </tr>
               </thead>

@@ -25,6 +25,7 @@ export interface FormularioCircuito {
   tableroId?: string | null;
   diferencialId?: string | null;
   proteccionAFCI?: boolean;
+  curvaDisparo?: string;
   lineas?: unknown[];
 }
 
@@ -81,6 +82,7 @@ export function formularioACircuito(form: FormularioCircuito, idExistente: strin
     // silencio el diferencial ya asignado.
     diferencialId: form.diferencialId ?? null,
     proteccionAFCI: !!form.proteccionAFCI,
+    curvaDisparo: form.curvaDisparo === "B" || form.curvaDisparo === "C" || form.curvaDisparo === "D" ? form.curvaDisparo : "",
     // Pass-through, mismo criterio: todavía no hay UI para elegir línea
     // (balance de fases), no se debe perder al re-guardar.
     lineas: form.lineas ?? [],
@@ -105,6 +107,7 @@ export function circuitoAFormulario(circuito: Circuito): FormularioCircuito {
     tableroId: circuito.tableroId ?? null,
     diferencialId: circuito.diferencialId ?? null,
     proteccionAFCI: !!circuito.proteccionAFCI,
+    curvaDisparo: circuito.curvaDisparo || "",
     lineas: circuito.lineas ?? [],
   };
 }

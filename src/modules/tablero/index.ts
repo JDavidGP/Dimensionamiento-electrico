@@ -73,6 +73,9 @@ function normalizar(datos: DatosTablero = {}): Omit<Tablero, "id"> {
     notas: datos.notas || "",
     // Ver nota larga en modules/tablero/tipos.ts.
     llevaDPS: Boolean(datos.llevaDPS),
+    claseDPS: datos.claseDPS === "I" || datos.claseDPS === "II" || datos.claseDPS === "III" ? datos.claseDPS : "",
+    corrienteDescargaDPSKa: datos.corrienteDescargaDPSKa === "" || datos.corrienteDescargaDPSKa == null ? "" : Number(datos.corrienteDescargaDPSKa) || "",
+    polosIGA: datos.polosIGA === "" || datos.polosIGA == null ? "" : Number(datos.polosIGA) || "",
   };
 }
 
