@@ -363,6 +363,7 @@ export default function InformeTecnico({
                     conexionesDiagrama={conexionesDiagrama}
                     entidadesPorRef={{ tableros, equipos, fuentesEnergia, transformadores, circuitos, diferenciales }}
                     paleta={PALETA_IMPRESION}
+                    familiaNormativa={App.normativa.obtener(normativaActiva)?.familia ?? null}
                   />
                 </svg>
               );

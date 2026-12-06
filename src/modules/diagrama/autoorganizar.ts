@@ -115,15 +115,25 @@ export function autoorganizarNodos(
     idsPorNivel.get(lv)!.push(n.id);
   });
 
+  // Centrar cada nivel respecto del más ancho (usuario, 2026-12-06:
+  // "me gustaría que se auto centraran los nodos que están más
+  // arriba... conforme vaya añadiendo circuitos la parte de arriba
+  // esté centrada") — sin esto, todos los niveles arrancaban en el
+  // mismo borde (margenX/margenY), así que una raíz con 1 solo nodo
+  // (ej. Acometida) quedaba pegada a la izquierda en vez de centrada
+  // sobre el abanico de hermanos más ancho debajo (ej. 5 circuitos).
+  const cantidadMaxima = Math.max(...Array.from(idsPorNivel.values(), (ids) => ids.length));
+
   const posiciones: Record<string, Punto> = {};
   for (const [lv, ids] of idsPorNivel) {
+    const offsetCentrado = ((cantidadMaxima - ids.length) / 2) * anchoCelda;
     ids.forEach((id, i) => {
       // altoCelda SIEMPRE espacía niveles (el "sentido del flujo"),
       // anchoCelda SIEMPRE espacía hermanos (el eje cruzado) — lo único
       // que cambia con `horizontal` es a qué eje de PANTALLA va cada uno.
       posiciones[id] = horizontal
-        ? { x: margenX + lv * altoCelda, y: margenY + i * anchoCelda }
-        : { x: margenX + i * anchoCelda, y: margenY + lv * altoCelda };
+        ? { x: margenX + lv * altoCelda, y: margenY + offsetCentrado + i * anchoCelda }
+        : { x: margenX + offsetCentrado + i * anchoCelda, y: margenY + lv * altoCelda };
     });
   }
   return posiciones;

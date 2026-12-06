@@ -52,13 +52,20 @@ const botonAgregar = panelDiagrama.getByRole("button", { name: "+ Agregar", exac
 // del informe usa `viewBox` sin `height` fijo.
 const svgEditor = page.locator('svg[height="420"]');
 
-// --- 2. Tipo "Circuito (PIA)" → "Vincular a" el circuito real ---
-// Se identifica el candidato por EXCLUSIÓN de la opción placeholder en
-// vez de por su texto literal: un circuito recién creado recibe una
-// etiqueta autosugerida (ej. "C1", ver sistema de etiquetado) que
-// prevalece sobre su nombre en etiquetaEntidad() — no vale la pena fijar
-// ese texto autogenerado a mano en la prueba.
-await selectTipo.selectOption({ label: "Circuito (PIA)" });
+// --- 2. Tipo "Circuito (Breaker)" → "Vincular a" el circuito real ---
+// El nombre mostrado para este tipo depende de la familia de la
+// normativa activa (usuario, 2026-12-06: "PIA" es terminología IEC/
+// europea, confunde con NEC) — "NEC" es la normativa por defecto de la
+// app (Config.normativaPorDefecto), sin tocar nada acá, por eso se
+// selecciona por "Circuito (Breaker)" y no por "Circuito (PIA)" (ese
+// label solo aplica con familia IEC, ver nombreComponentePorNormativa
+// en bibliotecaComponentes.ts). Se identifica el candidato de
+// "Vincular a" por EXCLUSIÓN de la opción placeholder en vez de por su
+// texto literal: un circuito recién creado recibe una etiqueta
+// autosugerida (ej. "C1", ver sistema de etiquetado) que prevalece
+// sobre su nombre en etiquetaEntidad() — no vale la pena fijar ese
+// texto autogenerado a mano en la prueba.
+await selectTipo.selectOption({ label: "Circuito (Breaker)" });
 await inputNombre.fill("Nodo-PIA1");
 const selectVinculo = panelDiagrama.locator("select").filter({ has: page.locator('option:has-text("— Vincular a (opcional) —")') });
 const opcionesVinculo = (await selectVinculo.locator("option").allTextContents()).filter((t) => t !== "— Vincular a (opcional) —");

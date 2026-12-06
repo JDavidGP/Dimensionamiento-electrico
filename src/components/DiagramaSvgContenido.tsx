@@ -83,6 +83,8 @@ interface ContenidoSvgDiagramaProps {
   onClickConexion?: (cx: ConexionDiagrama) => void;
   cursorDeNodo?: (nodo: NodoDiagrama) => string;
   paleta?: PaletaDiagrama;
+  /** "IEC" muestra "Circuito (PIA)", cualquier otra cosa (NEC, CIEN) muestra "Circuito (Breaker)" — ver nombreComponentePorNormativa. */
+  familiaNormativa?: string | null;
 }
 
 export function ContenidoSvgDiagrama({
@@ -95,6 +97,7 @@ export function ContenidoSvgDiagrama({
   onClickConexion,
   cursorDeNodo = () => "default",
   paleta = PALETA_OSCURA,
+  familiaNormativa = null,
 }: ContenidoSvgDiagramaProps): ReactNode {
   function nombreMostrado(nodo: NodoDiagrama): string {
     const entidad = App.diagrama.resolverEntidad(nodo, entidadesPorRef);
@@ -147,7 +150,7 @@ export function ContenidoSvgDiagrama({
 
       {nodosDiagrama.map((nodo) => {
         const pos = posicionDe(nodo);
-        const comp = App.diagrama.obtenerComponente(nodo.tipo);
+        const nombreComponente = App.diagrama.nombreComponentePorNormativa(nodo.tipo, familiaNormativa);
         const seleccionado = esSeleccionado(nodo.id);
         const entidad = App.diagrama.resolverEntidad(nodo, entidadesPorRef);
         const nombre = nombreMostrado(nodo);
@@ -177,7 +180,7 @@ export function ContenidoSvgDiagrama({
               {nombre.length > 16 ? `${nombre.slice(0, 15)}…` : nombre}
             </text>
             <text x={ANCHO_NODO / 2} y={60} textAnchor="middle" fontSize={8.5} fontFamily={fuentes.mono} fill={entidad ? colores.ok : paleta.textoDim}>
-              {entidad ? `${comp?.nombre ?? nodo.tipo} · vinculado` : comp?.nombre ?? nodo.tipo}
+              {entidad ? `${nombreComponente} · vinculado` : nombreComponente}
             </text>
           </g>
         );

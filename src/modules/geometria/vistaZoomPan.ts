@@ -98,11 +98,11 @@ export function aplicarPan(transformVista: TransformVista, deltaPantalla: Punto)
  * se restaura desde el archivo guardado (mismo motivo que en Plano,
  * ver PLANO_INTELIGENTE_DISENO.md §4, tabla de escenarios).
  */
-export function ajustarAVentana(anchoModelo: number, altoModelo: number, anchoCanvas: number, altoCanvas: number): TransformVista {
+export function ajustarAVentana(anchoModelo: number, altoModelo: number, anchoCanvas: number, altoCanvas: number, zoomMaximo: number = ZOOM_MAX): TransformVista {
   if (!(anchoModelo > 0) || !(altoModelo > 0) || !(anchoCanvas > 0) || !(altoCanvas > 0)) {
     return transformVistaInicial();
   }
-  const zoom = clamp(Math.min(anchoCanvas / anchoModelo, altoCanvas / altoModelo) * 0.95, ZOOM_MIN, ZOOM_MAX);
+  const zoom = clamp(Math.min(anchoCanvas / anchoModelo, altoCanvas / altoModelo) * 0.95, ZOOM_MIN, zoomMaximo);
   return {
     zoom,
     panX: (anchoCanvas - anchoModelo * zoom) / 2,

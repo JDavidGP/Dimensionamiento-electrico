@@ -207,6 +207,20 @@ export function obtenerComponente(tipoId: string): Componente | null {
   return CATALOGO_COMPONENTES.find((c) => c.id === tipoId) ?? null;
 }
 
+// "Circuito (PIA)" — usuario, 2026-12-06: "PIA" (Pequeño Interruptor
+// Automático) es terminología de la familia IEC (España/Europa);
+// usando normativa NEC (o CIEN, misma familia de prácticas
+// americanas) puede confundir, ahí se habla de "breaker". El id del
+// catálogo y el resto del modelo no cambian — esto solo ajusta el
+// NOMBRE MOSTRADO según la familia de la normativa activa.
+export function nombreComponentePorNormativa(tipoId: string, familiaNormativa?: string | null): string {
+  const comp = obtenerComponente(tipoId);
+  if (tipoId === "circuito") {
+    return familiaNormativa === "IEC" ? "Circuito (PIA)" : "Circuito (Breaker)";
+  }
+  return comp?.nombre ?? tipoId;
+}
+
 export type MapaComponentesPorCategoria = Record<string, Componente[]>;
 
 export function componentesPorCategoria(): MapaComponentesPorCategoria {

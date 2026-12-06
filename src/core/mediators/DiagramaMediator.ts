@@ -41,7 +41,7 @@ import {
   ZOOM_MIN,
   ZOOM_MAX,
 } from "../../modules/geometria/index.ts";
-import { CATALOGO_COMPONENTES, CATEGORIAS_COMPONENTE, obtenerComponente, componentesPorCategoriaDiagrama } from "../../shared/data/bibliotecaComponentes.ts";
+import { CATALOGO_COMPONENTES, CATEGORIAS_COMPONENTE, obtenerComponente, componentesPorCategoriaDiagrama, nombreComponentePorNormativa } from "../../shared/data/bibliotecaComponentes.ts";
 import { DataProvider } from "../services/DataProvider.ts";
 import type { Tablero, FuenteEnergia, Transformador } from "../services/DataProvider.ts";
 import { Logger } from "../services/Logger.ts";
@@ -54,6 +54,7 @@ export const DiagramaMediator = {
   CATALOGO_COMPONENTES,
   CATEGORIAS_COMPONENTE,
   obtenerComponente,
+  nombreComponentePorNormativa,
   // "soloPlano" (ej. caja de empalme) no es seleccionable acá —
   // ver componentesPorCategoriaDiagrama en bibliotecaComponentes.js.
   componentesPorCategoria: componentesPorCategoriaDiagrama,

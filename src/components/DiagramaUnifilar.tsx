@@ -65,6 +65,7 @@ interface DiagramaUnifilarProps {
   diferenciales?: Diferencial[];
   fuentesEnergia?: FuenteEnergia[];
   transformadores?: Transformador[];
+  normativaActiva?: string;
 }
 
 interface Arrastre {
@@ -88,8 +89,10 @@ export default function DiagramaUnifilar({
   diferenciales = [],
   fuentesEnergia = [],
   transformadores = [],
+  normativaActiva,
 }: DiagramaUnifilarProps) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const familiaNormativa = App.normativa.obtener(normativaActiva)?.familia ?? null;
   const categorias = App.diagrama.componentesPorCategoria();
   const primeraCategoria = Object.keys(categorias)[0];
   const [tipoSeleccionado, setTipoSeleccionado] = useState(categorias[primeraCategoria]?.[0]?.id ?? "");
@@ -207,7 +210,13 @@ export default function DiagramaUnifilar({
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return;
     const caja = cajaEnvolvente(nodos);
-    setTransformVista(App.diagrama.ajustarAVentana(caja.ancho, caja.alto, rect.width, rect.height));
+    // Tope de zoom propio del Diagrama (usuario, 2026-12-06: "cuando hay
+    // pocos circuitos y toco autoorganizar se agrandan bastante los
+    // símbolos") — con pocos nodos, el zoom "más grande que entra todo"
+    // puede superar varias veces el tamaño natural del símbolo (120x68).
+    // 1.5 evita eso sin afectar el tope del Plano (App.plano usa la
+    // misma función compartida, con su propio ZOOM_MAX de 8 por defecto).
+    setTransformVista(App.diagrama.ajustarAVentana(caja.ancho, caja.alto, rect.width, rect.height, 1.5));
   }
 
   function alMouseDownNodo(e: ReactMouseEvent, nodo: NodoDiagrama): void {
@@ -310,7 +319,7 @@ export default function DiagramaUnifilar({
             <optgroup key={cat} label={cat}>
               {items.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nombre}
+                  {App.diagrama.nombreComponentePorNormativa(c.id, familiaNormativa)}
                 </option>
               ))}
             </optgroup>
@@ -523,6 +532,7 @@ export default function DiagramaUnifilar({
               onMouseDownNodo={alMouseDownNodo}
               onClickConexion={(cx) => modo === "eliminar" && eliminarConexionDiagrama(cx.id)}
               cursorDeNodo={() => (modo === "mover" ? "grab" : "pointer")}
+              familiaNormativa={familiaNormativa}
             />
           </g>
         </svg>

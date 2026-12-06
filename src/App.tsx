@@ -612,6 +612,7 @@ export default function App() {
                           diferenciales={diferenciales}
                           fuentesEnergia={fuentesEnergia}
                           transformadores={transformadores}
+                          normativaActiva={normativaActiva}
                         />
                       ),
                     },
