@@ -75,11 +75,6 @@ algo que existía — es delimitar el alcance antes de empezar.
 
 ## Rumbo a publicación
 
-Sección para ir armando juntos qué falta/qué es indispensable antes de
-publicar la primera versión. Todavía sin definir — pendiente de que el
-usuario aporte la lista de "esto sí tiene que estar". En cuanto la
-tengamos, va acá como checklist, priorizada.
-
 **Fecha objetivo (usuario, 2026-12-05):** el 14 de este mes (diciembre
 2026) — va a probar la PWA actual primero, y "muy probablemente" decida
 convertirlo a `.APK` y/o `.exe` para esa fecha (ver conversación: ambos
@@ -87,6 +82,27 @@ son viables sin herramientas locales, vía GitHub Actions — Android
 SDK/Gradle y un runner de Windows, igual que ya hace `deploy-pages.yml`
 para la PWA). Sin alcance confirmado todavía más allá de "probar y
 decidir" — cuando confirme que sí, se arman los workflows nuevos.
+
+**Alcance de v1 confirmado (usuario, 2026-12-07):** lo indispensable es
+normativa (selección + validación), protecciones (AFCI/GFCI/diferencial/
+DPS/IGA/PIA, con sus valores propios ya agregados), cálculos de
+Tableros/Fuentes de energía + Circuitos y resultados, Diagrama unifilar
++ Plano + Diagrama sobre plano, e Informe técnico — y que todo eso dé
+resultados fiables. Dos recortes deliberados de alcance, mismo criterio
+ya usado con `MOSTRAR_IMPORTAR_PDF_IA` (ocultar sin borrar código):
+
+- **Registro de cuenta / guardado en la nube** — OCULTO de la UI
+  (`MOSTRAR_CUENTA = false` en `MenuOpciones.tsx`, 2026-12-07). Es
+  infraestructura para algo futuro (multi-dispositivo); abrir/guardar
+  `.json` ya cubre el caso de uso de v1. Hook, componente y wiring de
+  App.tsx quedan intactos, listos para reactivar cambiando ese booleano.
+- **Directorio** — ya identificado antes (2026-12-05) como no
+  indispensable para v1 (referencia, no cálculo).
+
+De acá en más, el trabajo rumbo al 14 es **verificación del núcleo ya
+construido** (seguir cazando huecos reales, arreglar los de seguridad),
+NO features nuevas — las que vayan saliendo se anotan en "Ideas
+futuras" para después de publicar, no se implementan en el camino.
 
 ---
 

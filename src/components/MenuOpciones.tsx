@@ -4,6 +4,20 @@ import ToggleTema from "./ToggleTema.tsx";
 import PanelCuenta from "./PanelCuenta.tsx";
 import type { useCuenta } from "../hooks/useCuenta.ts";
 
+// Decisión de producto (usuario, 2026-12-07): para la primera versión
+// estable (rumbo al APK) se recorta el alcance a lo indispensable —
+// normativa, protecciones, cálculos, Tableros/Fuentes de energía,
+// Diagrama unifilar + Plano + Informe técnico. El registro de
+// cuenta/guardado en la nube es infraestructura para algo futuro
+// (multi-dispositivo), no algo que un electricista usando la app sola
+// en su celular necesita para dimensionar una instalación — abrir/
+// guardar `.json` ya cubre eso. OCULTO de la UI en esta ronda, mismo
+// criterio que MOSTRAR_IMPORTAR_PDF_IA en App.tsx: el componente
+// (PanelCuenta.tsx), el hook (useCuenta.ts) y todo el wiring de
+// App.tsx quedan intactos, sin tocar — esto solo deja de OFRECERLO.
+// Se reactiva cambiando este booleano. Ver BACKLOG.md → "Rumbo a publicación".
+const MOSTRAR_CUENTA = false;
+
 type RetornoCuenta = ReturnType<typeof useCuenta>;
 
 export type PropsCuenta = Pick<
@@ -102,9 +116,11 @@ export default function MenuOpciones({ umbralDesbalanceFasesPct, setUmbralDesbal
           <button type="button" style={itemMenu} onClick={() => { setPanel("ajustes"); setAbierto(false); }}>
             Ajustes
           </button>
-          <button type="button" style={itemMenu} onClick={() => { setPanel("cuenta"); setAbierto(false); }}>
-            Cuenta {propsCuenta.usuario ? "●" : ""}
-          </button>
+          {MOSTRAR_CUENTA && (
+            <button type="button" style={itemMenu} onClick={() => { setPanel("cuenta"); setAbierto(false); }}>
+              Cuenta {propsCuenta.usuario ? "●" : ""}
+            </button>
+          )}
           <button type="button" style={itemMenu} onClick={() => { setPanel("ayuda"); setAbierto(false); }}>
             Ayuda
           </button>
