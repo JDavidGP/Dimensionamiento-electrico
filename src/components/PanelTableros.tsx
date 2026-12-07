@@ -909,7 +909,9 @@ function BloqueLlenadoConducto({ circuitosDelTablero, resultados, normativaActiv
 }
 
 // Diámetro de tubo REBT (ITC-BT-21) + agrupación de tubos enterrados
-// (ITC-BT-19 Tabla B) + profundidad enterrada (ITC-BT-07) — usuario,
+// (UNE 20.460-5-523, remitida por ITC-BT-19 §2.2.3 — ver la nota de
+// auditoría en shared/data/canalizacionREBT.ts) + profundidad enterrada
+// (ITC-BT-07) — usuario,
 // 2026-11-25, "canalizaciones aéreas y subterráneas". Equivalente a
 // BloqueLlenadoConducto, pero solo para IEC_ES: REBT da el diámetro
 // DIRECTO por tabla (sección+cantidad), no un % de llenado de área, y
@@ -1038,7 +1040,7 @@ function BloqueCanalizacionREBT({ circuitosDelTablero, resultados, normativaActi
       )}
 
       <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <span style={{ fontSize: 11, color: colores.textDim }}>Tubos enterrados agrupados (ITC-BT-19 Tabla B):</span>
+        <span style={{ fontSize: 11, color: colores.textDim }}>Tubos enterrados agrupados (UNE 20.460-5-523):</span>
         <input
           type="number"
           step="1"

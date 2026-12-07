@@ -22,7 +22,8 @@ export function separacionMinimaOtrasCanalizacionesREBT(gasAltaPresion: boolean 
 }
 
 /**
- * Factor de agrupación de tubos enterrados — ITC-BT-19 Tabla B.
+ * Factor de agrupación de tubos enterrados — UNE 20.460-5-523 (remitida
+ * por ITC-BT-19 §2.2.3, ver shared/data/canalizacionREBT.ts).
  * `cantidadCables` que no sea una fila exacta de la tabla se redondea
  * HACIA ARRIBA a la fila siguiente disponible (lado conservador: más
  * cables = más factor de reducción, nunca se subestima el agrupamiento).
@@ -42,7 +43,7 @@ export function factorAgrupacionTubosREBT(cantidadCables: number, separacion: Se
 
 /**
  * Bucketiza una separación real medida (en metros) a la columna más
- * cercana de la Tabla B, redondeando hacia ABAJO (lado conservador: se
+ * cercana de la tabla, redondeando hacia ABAJO (lado conservador: se
  * asume menos separación de la real si cae entre dos columnas, nunca
  * más — eso sobrestimaría el factor).
  */

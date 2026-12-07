@@ -2,7 +2,7 @@
 // pura, sin navegador (mismo criterio que test_canalizacion_rebt.mjs):
 // NEC (factor de ajuste por agrupamiento 310.15(B)(2)(a) + profundidad
 // mínima de enterrado 300.5) y REBT (profundidad enterrada ITC-BT-07 +
-// factor de agrupación de tubos ITC-BT-19 Tabla B), ambos todavía sin
+// factor de agrupación de tubos UNE 20.460-5-523), ambos todavía sin
 // UI conectada — ver la nota en MotorCalculoMediator.js. Valores de
 // referencia copiados a mano de los documentos que aportó el usuario
 // (NEC_subterr_neo.docx, REBT_conexión_subterráneo.docx), no del
@@ -51,7 +51,7 @@ assert(App.motor.profundidadMinimaEnterradaREBT("patio") === null, "Ubicación n
 assert(App.motor.separacionMinimaOtrasCanalizacionesREBT() === 0.2, "Separación general (agua/telecom): 0,20m por defecto");
 assert(App.motor.separacionMinimaOtrasCanalizacionesREBT(true) === 0.4, "Separación con gas de alta presión: 0,40m");
 
-// --- REBT: factor de agrupación de tubos enterrados (ITC-BT-19 Tabla B) ---
+// --- REBT: factor de agrupación de tubos enterrados (UNE 20.460-5-523) ---
 assert(App.motor.factorAgrupacionTubosREBT(2, "contacto") === 0.8, "2 cables en contacto: 0,80");
 assert(App.motor.factorAgrupacionTubosREBT(2, "1.00_o_mas") === 1.0, "2 cables a ≥1m: sin corrección (1,00)");
 assert(App.motor.factorAgrupacionTubosREBT(9, "0.25") === 0.53, "9 cables a 0,25m: 0,53");

@@ -1,5 +1,5 @@
 // Diámetro de tubo REBT (ITC-BT-21) + agrupación de tubos enterrados
-// (ITC-BT-19 Tabla B) + instalación enterrada (ITC-BT-07) conectados a
+// (UNE 20.460-5-523) + instalación enterrada (ITC-BT-07) conectados a
 // la UI — usuario, 2026-11-25, "empecemos a construir" (canalizaciones
 // aéreas y subterráneas). Equivalente REBT de
 // test_ccc_enterrado_nec_ui.mjs — ver BloqueCanalizacionREBT en
@@ -101,10 +101,10 @@ assert((await page.getByText("Diámetro exterior mínimo: 12 mm (al aire (tubo f
 await selectTipo.selectOption("superficial");
 await page.waitForTimeout(150);
 
-// --- Agrupación de tubos enterrados (ITC-BT-19 Tabla B) ---
+// --- Agrupación de tubos enterrados (UNE 20.460-5-523) ---
 await page.getByPlaceholder("Cantidad").fill("3");
 await page.waitForTimeout(150);
-assert((await page.getByText("factor de corrección: 0.71").count()) === 1, "3 tubos en contacto (separación por defecto): factor 0,71 (Tabla B)");
+assert((await page.getByText("factor de corrección: 0.71").count()) === 1, "3 tubos en contacto (separación por defecto): factor 0,71 (UNE 20.460-5-523)");
 
 await page.getByRole("combobox").filter({ hasText: "En contacto" }).selectOption("1.00_o_mas");
 await page.waitForTimeout(150);

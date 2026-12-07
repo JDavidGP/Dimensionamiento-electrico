@@ -397,49 +397,51 @@ futuras" para después de publicar, no se implementan en el camino.
   razonables de resolverlo — antes de programar, decidir con el
   usuario cuál prefiere (candidato a `AskUserQuestion`).
 
-### 11. Auditoría de citas REBT (2026-12-07) — 2 hallazgos que necesitan al usuario
+### 11. Auditoría de citas REBT (2026-12-07) — RESUELTA, ambos hallazgos cerrados
 - **De dónde salió:** usuario pidió revisar todas las citas de
   normativa europea (ITC-BT) del código — auditoría de las 16
   secciones citadas, vía fork de investigación + verificación propia
-  con WebSearch.
-- **Resultado general:** la gran mayoría está bien — ITC-BT-07
+  con WebSearch; cerrada con 4 archivos que aportó el usuario
+  (`UNE.docx`, `ITC_BT19.docx`, `ITC_BT23.docx` — transcripciones de su
+  propia investigación previa — y el PDF oficial del BOE, "Reglamento
+  electrotécnico para baja tensión e ITC", edición consolidada con
+  última modificación 3-sep-2025, fuente PRIMARIA usada para confirmar
+  ambos puntos).
+- **Resultado general:** la gran mayoría ya estaba bien — ITC-BT-07
   (profundidad enterrada), ITC-BT-21 (diámetro de tubo), ITC-BT-25
   (máx. 5 circuitos/diferencial), ITC-BT-19 §2.2.2 (caída de tensión
   3%/5%), ITC-BT-10 (Tabla 1 simultaneidad), ITC-BT-27 (volúmenes de
   baño), ITC-BT-47/48 (motores/transformadores) — todas confirmadas,
   varias con cita literal ya verificada en sesiones anteriores.
-- **Hallazgo 1 — posible cambio normativo EN CURSO (ITC-BT-23, DPS):**
-  encontré indicios (artículos de prensa técnica + presentación de
-  COGITI, abril 2026, NO el texto oficial del BOE) de que ITC-BT-23
-  tendría una revisión prevista para publicarse en el BOE durante el
-  2° semestre de 2026 — justo ahora. La revisión haría OBLIGATORIA la
-  protección contra sobretensiones (ya no opcional según análisis de
-  riesgo) y distinguiría 2 tipos: "temporales" (ej. rotura de neutro) y
-  "transitorias" (rayos — lo que hoy cubre la Clase I/II/III que
-  agregamos ayer). Si ya está en vigor, el modelo de "¿Lleva DPS?"
-  opcional + Clase I/II/III podría quedar incompleto o desactualizado.
-  **No se tocó código** — son fuentes secundarias, no el texto oficial;
-  hace falta que el usuario confirme contra el BOE real o aporte el
-  texto si lo tiene.
-- **Hallazgo 2 — cita probablemente mal atribuida (agrupamiento de
-  tubos enterrados):** el código (`shared/data/canalizacionREBT.ts`,
-  `modules/motor/canalizacionREBT.ts`, `PanelTableros.tsx`) llama a la
-  tabla de factores de corrección por agrupamiento de tubos enterrados
-  "ITC-BT-19, Tabla B". 2 búsquedas independientes apuntan a que esa
-  tabla en realidad es de **UNE 20460-5-523:2004, Tabla 52-E2**
-  ("Factores de reducción por agrupamiento... cables directamente
-  enterrados"), no algo publicado nativamente dentro de ITC-BT-19.
-  Matiz adicional: esa norma UNE es para cable DIRECTAMENTE enterrado,
-  no "1 cable por tubo enterrado" (el caso que modela DEC) — guías
-  técnicas del sector usan los mismos valores como aproximación
-  conservadora para ese caso, pero no es un calce 1:1 oficial. Los
-  VALORES numéricos en sí coinciden con el patrón esperado (no parecen
-  inventados) — el problema es la ETIQUETA de la fuente. **No se tocó
-  código** — el dato original vino de "el resumen normativo que aportó
-  el usuario" (ver comentario en el archivo), así que antes de cambiar
-  la cita hace falta confirmar con esa fuente original si la etiqueta
-  "ITC-BT-19 Tabla B" vino de ahí tal cual o es una simplificación de
-  una sesión anterior.
-- **Qué falta:** el usuario confirma/aporta fuente para ambos puntos
-  antes de tocar código.
+- **Hallazgo 1 — ITC-BT-23/DPS — CONFIRMADO: sin cambios de código.**
+  Se leyó el texto oficial de ITC-BT-23 directamente del PDF del BOE
+  (págs. 149-151 de la edición, actualizada a 3-sep-2025). El texto EN
+  VIGOR hoy (2026-12-07) sigue siendo la estructura "clásica": objeto
+  limitado a sobretensiones TRANSITORIAS (rayo, maniobras, defectos de
+  red — nunca menciona "temporales"/rotura de neutro), 4 categorías
+  (I-IV), y DPS exigido solo en "situación controlada" (según tipo de
+  acometida/riesgo), nunca obligatorio sin análisis de riesgo. Esto
+  coincide EXACTAMENTE con el modelo "¿Lleva DPS?" opcional +
+  Clase I/II/III que ya tiene DEC — no hay ninguna revisión en vigor
+  que obligue a cambiarlo. La revisión que haría el DPS obligatorio en
+  todo caso (con "sobretensiones temporales" como concepto nuevo) sigue
+  en trámite, NO publicada en el BOE a la fecha de este reglamento
+  consolidado — nada que hacer por ahora; revisar de nuevo si el
+  usuario ve que se publica.
+- **Hallazgo 2 — cita "ITC-BT-19 Tabla B" — CONFIRMADO mal atribuida,
+  CORREGIDA.** Se leyó el texto oficial de ITC-BT-19 §2.2.3 (pág. 126
+  del PDF del BOE): dice literalmente "las intensidades máximas
+  admisibles se regirán en su totalidad por lo indicado en la Norma UNE
+  20.460-5-523... así como para conductores enterrados, consultar la
+  Norma UNE 20.460-5-523" — ITC-BT-19 NO publica ninguna tabla de
+  agrupamiento propia, solo remite a la norma UNE. Se corrigió la
+  etiqueta en `shared/data/canalizacionREBT.ts`,
+  `modules/motor/instalacionEnterradaREBT.ts`, `PanelTableros.tsx` (UI
+  y comentarios) y los 2 tests que mencionaban la cita vieja —
+  "ITC-BT-19 Tabla B" → "UNE 20.460-5-523" (sucesora armonizada:
+  UNE-HD 60364-5-52, Anexo C). **Los valores numéricos de la tabla NO
+  se tocaron** — no hay forma de confirmarlos palabra por palabra
+  contra el texto de la propia norma UNE (de pago, no está dentro del
+  reglamento consolidado del BOE); solo se corrigió de qué norma vienen.
+  `npx tsc --noEmit` limpio tras el cambio.
 

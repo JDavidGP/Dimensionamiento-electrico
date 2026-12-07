@@ -159,14 +159,28 @@ export const TABLA_DIAMETRO_TUBO_ENTERRADO_REBT: Record<string, DiametroTuboEnte
 export const ORDEN_SECCIONES_ENTERRADO_REBT: string[] = ["1.5", "2.5", "4", "6", "10", "16", "25", "35", "50", "70"];
 
 // --- Instalación enterrada (usuario, 2026-11-25, "canalizaciones
-// aéreas y subterráneas") — ITC-BT-07 (redes subterráneas) + ITC-BT-19
-// Tabla B (factor de agrupación de tubos enterrados). Datos tomados
-// directamente del resumen normativo que aportó el usuario, no de la
-// tabla 2/5 de arriba (esas son para tubo superficial/empotrado, no
-// enterrado — ITC-BT-21 enumera una Tabla 9 propia para enterrado, pero
-// sin los valores de diámetro en mano no se fabrica esa tabla: por eso
-// acá NO hay un diametroMinimoTuboEnterradoREBT, solo lo que sigue, que
-// sí tiene dato real detrás.
+// aéreas y subterráneas") — ITC-BT-07 (redes subterráneas) + factor de
+// agrupación de tubos enterrados. Datos tomados directamente del
+// resumen normativo que aportó el usuario, no de la tabla 2/5 de arriba
+// (esas son para tubo superficial/empotrado, no enterrado — ITC-BT-21
+// enumera una Tabla 9 propia para enterrado, pero sin los valores de
+// diámetro en mano no se fabrica esa tabla: por eso acá NO hay un
+// diametroMinimoTuboEnterradoREBT, solo lo que sigue, que sí tiene dato
+// real detrás.
+//
+// Auditoría de citas 2026-12-07 (texto oficial consolidado del
+// reglamento, RD 842/2002, última modificación 3-sep-2025, aportado por
+// el usuario): ITC-BT-19 §2.2.3 dice literalmente "las intensidades
+// máximas admisibles se regirán en su totalidad por lo indicado en la
+// Norma UNE 20.460-5-523... así como para conductores enterrados,
+// consultar la Norma UNE 20.460-5-523" — la instrucción NO publica
+// ninguna "Tabla B" propia, solo remite a la norma UNE. La tabla de
+// abajo (factor de agrupación de tubos enterrados) es por tanto de UNE
+// 20.460-5-523 (su sucesora armonizada es UNE-HD 60364-5-52, Anexo C) y
+// no de ITC-BT-19 directamente — se corrige la etiqueta donde antes
+// decía "ITC-BT-19 Tabla B". Los valores numéricos no se tocan (no hubo
+// forma de confirmarlos palabra por palabra contra la norma UNE, que no
+// está en el reglamento consolidado en sí).
 
 /** ITC-BT-07, condiciones generales — profundidad mínima según dónde pasa la zanja, en metros. */
 export const PROFUNDIDAD_MINIMA_ENTERRADA_REBT_M: Record<"acera" | "calzada", number> = {
@@ -183,8 +197,10 @@ export const SEPARACION_MINIMA_OTRAS_CANALIZACIONES_REBT_M: Record<"general" | "
   gas_alta_presion: 0.4,
 };
 
-// ITC-BT-19, Tabla B — factor de corrección por agrupación de tubos
-// enterrados (un cable por tubo), según cantidad de cables y separación
+// UNE 20.460-5-523 (ITC-BT-19 §2.2.3 remite a esta norma, no la
+// publica ella misma — ver auditoría arriba) — factor de corrección por
+// agrupación de tubos enterrados (un cable por tubo), según cantidad de
+// cables y separación
 // entre tubos. A partir de 1 m de separación, factor 1,00 (sin
 // corrección) — por eso esa columna no hace falta tabularla aparte,
 // alcanza con tratar "≥1m" como el propio 1,00 en el código que la lee.
