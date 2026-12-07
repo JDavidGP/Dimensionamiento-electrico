@@ -159,8 +159,18 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
           cambio de comportamiento. Con ella, "Usar esta longitud" (en el
           Plano) suma la bajada/subida real hasta este equipo al metraje
           del circuito — ver modules/plano/alturaInstalacion.ts. */}
+      {/* Relabelado 2026-12-07 — usuario: "es bastante probable que
+          relacionen piso como [que] la altura sea referente a 0.4m del
+          piso, en vez que la instalación va por techo y el toma se
+          encuentra 0.4m del piso". Confirmado en alturaInstalacion.ts:
+          `alturaInstalacionM` SIEMPRE es la altura de la caja sobre el
+          PISO, en los 2 casos — lo único que cambia con el pill es por
+          dónde entra el conductor (resta desde la altura de techo, o
+          suma directo desde 0). El label viejo "Referencia: Desde el
+          techo/piso" sonaba a "desde dónde se mide el número", que es
+          exactamente la lectura incorrecta que el usuario anticipó. */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: 10 }}>
-        <Campo label="Altura instalación (m, opcional)">
+        <Campo label="Altura de la caja sobre el piso (m, opcional)">
           <input
             style={inputStyle()}
             type="number"
@@ -171,16 +181,21 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
             placeholder="Ej: 0.4"
           />
         </Campo>
-        <Campo label="Referencia">
+        <Campo label="¿Por dónde entra el conductor?">
           <div style={{ display: "flex", gap: 6 }}>
             <BotonPill activo={form.referenciaAltura !== "piso"} onClick={() => setForm({ ...form, referenciaAltura: "techo" })}>
-              Desde el techo
+              Baja desde el techo
             </BotonPill>
             <BotonPill activo={form.referenciaAltura === "piso"} onClick={() => setForm({ ...form, referenciaAltura: "piso" })}>
-              Desde el piso
+              Sube desde el piso
             </BotonPill>
           </div>
         </Campo>
+      </div>
+      <div style={{ fontSize: 10.5, color: colores.textDim, lineHeight: 1.4, margin: "-6px 0 10px" }}>
+        La altura de arriba SIEMPRE es la de la caja sobre el piso (ej. 0.4m para un tomacorriente), sin importar cuál de
+        los 2 botones elijas — estos solo indican si el conductor viene bajando desde el cielo/losa o subiendo embutido
+        por el piso/zócalo.
       </div>
 
       {/* GFCI — usuario, 2026-11-25/26: "el tipo de tomacorriente...

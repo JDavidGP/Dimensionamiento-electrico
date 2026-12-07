@@ -362,3 +362,22 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   arregló hoy en esa misma heurística (`\b` de regex roto por la "s"
   final) — aplicar el mismo cuidado acá.
 
+### 10. Distancia del conmutado: el desvío físico por el interruptor no se mide solo
+- **De dónde salió:** usuario, 2026-12-07, revisando cómo DEC
+  interpreta la distancia de un circuito/equipo.
+- **El hueco:** un interruptor conmutado controla una luminaria
+  (`controlaMarcadorIds`, ver `modules/plano/tipos.ts`), pero esa
+  relación es puramente LÓGICA/documental — no alimenta ningún
+  cálculo de distancia. Si el conductor real va panel → interruptor →
+  luminaria (desvío físico real), DEC solo mide ese desvío si el
+  usuario traza la ruta en el Plano pasando literalmente por donde
+  está el interruptor. Si traza un camino directo panel→luminaria
+  (ignorando el desvío), la distancia calculada queda corta —
+  silenciosamente, sin ningún aviso.
+- **Qué falta:** decidir si vale la pena detectar el caso (interruptor
+  conmutado "en el camino" entre tablero y su luminaria controlada) y
+  sumar el desvío automáticamente, o si alcanza con una nota/aviso que
+  recuerde trazar el desvío a mano cuando aplique. Dos formas
+  razonables de resolverlo — antes de programar, decidir con el
+  usuario cuál prefiere (candidato a `AskUserQuestion`).
+
