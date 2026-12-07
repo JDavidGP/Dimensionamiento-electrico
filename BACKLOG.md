@@ -362,34 +362,3 @@ decidir" — cuando confirme que sí, se arman los workflows nuevos.
   arregló hoy en esa misma heurística (`\b` de regex roto por la "s"
   final) — aplicar el mismo cuidado acá.
 
-### 10. Falta UI para elegir "Tipo de equipo (NEC)" manualmente (incluido Motor)
-- **De dónde salió:** descubierto 2026-12-06, al implementar la
-  advertencia "breaker curva B + motor" (item de "valores de las
-  protecciones", ver REGISTRO_DE_CAMBIOS.md). Para probarla hubo que
-  construir el equipo "a mano" en un test puro, no se pudo reproducir
-  haciendo click en el navegador — ahí fue donde se confirmó el hueco.
-- **El hueco real:** `tipoEquipoNEC` (Art. 220.42/220.53/220.54/220.55/
-  430.24/422/440 — ver `shared/data/tiposEquipoNEC.ts`, 8 tipos, cada
-  uno con su propia regla de demanda YA implementada en
-  `factorDemanda.ts`) **no tiene ningún selector en
-  `FormularioEquipo.tsx`**. Un equipo creado a mano con "+ Agregar
-  equipo" SIEMPRE queda en "CARGA_GENERAL", para siempre — no hay
-  forma de marcarlo Motor, Cocina eléctrica, Secadora de ropa, etc.
-  Solo se asigna automáticamente al importar equipos por texto/PDF
-  (`ImportacionMediator.ts`, por palabra clave).
-- **Por qué importa:** es una funcionalidad real, ya construida y
-  citada contra la normativa, pero INALCANZABLE para cualquiera que
-  cargue sus equipos a mano (el camino más común) — las demandas
-  especiales de Art. 430/422/440/220.53/220.54/220.55 nunca se aplican
-  en la práctica salvo que el texto importado tenga la palabra clave
-  exacta. También deja coja la advertencia nueva de curva B/motor (item
-  recién cerrado): sin poder marcar MOTOR a mano, esa advertencia casi
-  nunca dispara en el uso real.
-- **Qué falta:** agregar el selector a `FormularioEquipo.tsx` (mismo
-  patrón que el checkbox "Carga continua"/"Carga no lineal" — un
-  `<select>` con los 8 tipos de `TIPOS_EQUIPO_NEC`, mostrando
-  condicionalmente "Corriente de rotor bloqueado (LRA)" cuando se
-  elige Motor, que también existe de punta a punta sin UI). No
-  implementado todavía — es un cambio más grande que lo pedido hoy
-  (toca el formulario de equipo más usado de la app), se merece su
-  propio visto bueno antes de tocarlo.

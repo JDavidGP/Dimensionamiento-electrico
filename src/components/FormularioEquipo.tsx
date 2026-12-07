@@ -3,6 +3,7 @@ import Campo, { inputStyle } from "./Campo.tsx";
 import { colores, fuentes } from "../styles/colores.ts";
 import type { FormularioEquipo as FormularioEquipoTipo } from "../modules/validacion/formularios.ts";
 import type { Circuito } from "../modules/validacion/tipos.ts";
+import { LISTA_TIPOS_EQUIPO_NEC } from "../shared/data/tiposEquipoNEC.ts";
 
 interface BotonPillProps {
   activo: boolean;
@@ -82,6 +83,48 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
           <input style={inputStyle()} value={form.funcion} onChange={(e) => setForm({ ...form, funcion: e.target.value })} placeholder="Ej: Conserva alimentos de la cocina" />
         </Campo>
       </div>
+
+      {/* Tipo de equipo (NEC) — usuario, 2026-12-06: faltaba este
+          selector desde siempre; sin él un equipo cargado a mano
+          SIEMPRE quedaba en "Carga general" (100%, Art. 220.14), sin
+          poder aplicar las demandas especiales de Motor/Cocina/
+          Secadora/etc. (Art. 430/422/440/220.53/220.54/220.55) ya
+          implementadas en factorDemanda.ts pero inalcanzables desde
+          acá (solo se asignaban automáticamente al importar equipos
+          por texto/PDF, por palabra clave). "Carga general" sigue
+          siendo el default — nunca se fuerza ni se infiere del
+          nombre. */}
+      <Campo label="Tipo de equipo (NEC)">
+        <select
+          style={inputStyle()}
+          value={form.tipoEquipoNEC || "CARGA_GENERAL"}
+          onChange={(e) => setForm({ ...form, tipoEquipoNEC: e.target.value })}
+        >
+          {LISTA_TIPOS_EQUIPO_NEC.map((t) => (
+            <option key={t.id} value={t.id} title={`${t.articulo} — ${t.descripcion}`}>
+              {t.label} ({t.articulo})
+            </option>
+          ))}
+        </select>
+      </Campo>
+
+      {/* LRA (corriente de rotor bloqueado) — solo tiene sentido para
+          Motor (Art. 430.24: "Opcional: corriente de rotor
+          bloqueado"). El campo y su validación ya existían de punta a
+          punta (formularios.ts/tipos.ts/factorDemanda.ts), solo
+          faltaba este input — mismo hueco que el selector de arriba. */}
+      {form.tipoEquipoNEC === "MOTOR" && (
+        <Campo label="Corriente de rotor bloqueado / LRA (A, opcional)">
+          <input
+            style={inputStyle()}
+            type="number"
+            min="0"
+            value={form.corrienteRotorBloqueado ?? ""}
+            onChange={(e) => setForm({ ...form, corrienteRotorBloqueado: e.target.value })}
+            placeholder="Ficha técnica del motor — sin esto, el arranque puede subestimarse"
+          />
+        </Campo>
+      )}
 
       <Campo label="Dato disponible en ficha técnica">
         <div style={{ display: "flex", gap: 8 }}>
