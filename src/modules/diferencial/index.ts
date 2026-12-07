@@ -85,8 +85,14 @@ export function liberarCircuitosDeDiferencial<C extends ConDiferencialId>(difere
 // AFCI (protección por detección de arco) para circuitos ramales
 // residenciales en el texto consolidado — la única mención de
 // detección de arco en todo el reglamento es para corriente continua
-// de sistemas fotovoltaicos (ITC-BT-40), un contexto distinto; esto no
-// es una laguna de esta app, es que REBT de verdad no lo exige.
+// de sistemas fotovoltaicos, un contexto distinto; esto no
+// es una laguna de esta app, es que REBT de verdad no lo exige para
+// circuitos ramales. OJO: la cita exacta de ESA sección (fotovoltaico)
+// no quedó verificada palabra por palabra — auditoría 2026-12-07
+// encontró indicios de que podría vivir en una ITC distinta (posible
+// ITC-BT-53, de estatus incierto) en vez de ITC-BT-40 como decía antes;
+// se saca el número de artículo de acá hasta confirmarlo, no afecta
+// ningún cálculo (es solo una aclaración documental).
 export const SENSIBILIDAD_MAXIMA_DIFERENCIAL_GENERAL_MA = 30;
 
 export interface RequerimientoDiferencialREBT {

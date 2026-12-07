@@ -397,3 +397,49 @@ futuras" para después de publicar, no se implementan en el camino.
   razonables de resolverlo — antes de programar, decidir con el
   usuario cuál prefiere (candidato a `AskUserQuestion`).
 
+### 11. Auditoría de citas REBT (2026-12-07) — 2 hallazgos que necesitan al usuario
+- **De dónde salió:** usuario pidió revisar todas las citas de
+  normativa europea (ITC-BT) del código — auditoría de las 16
+  secciones citadas, vía fork de investigación + verificación propia
+  con WebSearch.
+- **Resultado general:** la gran mayoría está bien — ITC-BT-07
+  (profundidad enterrada), ITC-BT-21 (diámetro de tubo), ITC-BT-25
+  (máx. 5 circuitos/diferencial), ITC-BT-19 §2.2.2 (caída de tensión
+  3%/5%), ITC-BT-10 (Tabla 1 simultaneidad), ITC-BT-27 (volúmenes de
+  baño), ITC-BT-47/48 (motores/transformadores) — todas confirmadas,
+  varias con cita literal ya verificada en sesiones anteriores.
+- **Hallazgo 1 — posible cambio normativo EN CURSO (ITC-BT-23, DPS):**
+  encontré indicios (artículos de prensa técnica + presentación de
+  COGITI, abril 2026, NO el texto oficial del BOE) de que ITC-BT-23
+  tendría una revisión prevista para publicarse en el BOE durante el
+  2° semestre de 2026 — justo ahora. La revisión haría OBLIGATORIA la
+  protección contra sobretensiones (ya no opcional según análisis de
+  riesgo) y distinguiría 2 tipos: "temporales" (ej. rotura de neutro) y
+  "transitorias" (rayos — lo que hoy cubre la Clase I/II/III que
+  agregamos ayer). Si ya está en vigor, el modelo de "¿Lleva DPS?"
+  opcional + Clase I/II/III podría quedar incompleto o desactualizado.
+  **No se tocó código** — son fuentes secundarias, no el texto oficial;
+  hace falta que el usuario confirme contra el BOE real o aporte el
+  texto si lo tiene.
+- **Hallazgo 2 — cita probablemente mal atribuida (agrupamiento de
+  tubos enterrados):** el código (`shared/data/canalizacionREBT.ts`,
+  `modules/motor/canalizacionREBT.ts`, `PanelTableros.tsx`) llama a la
+  tabla de factores de corrección por agrupamiento de tubos enterrados
+  "ITC-BT-19, Tabla B". 2 búsquedas independientes apuntan a que esa
+  tabla en realidad es de **UNE 20460-5-523:2004, Tabla 52-E2**
+  ("Factores de reducción por agrupamiento... cables directamente
+  enterrados"), no algo publicado nativamente dentro de ITC-BT-19.
+  Matiz adicional: esa norma UNE es para cable DIRECTAMENTE enterrado,
+  no "1 cable por tubo enterrado" (el caso que modela DEC) — guías
+  técnicas del sector usan los mismos valores como aproximación
+  conservadora para ese caso, pero no es un calce 1:1 oficial. Los
+  VALORES numéricos en sí coinciden con el patrón esperado (no parecen
+  inventados) — el problema es la ETIQUETA de la fuente. **No se tocó
+  código** — el dato original vino de "el resumen normativo que aportó
+  el usuario" (ver comentario en el archivo), así que antes de cambiar
+  la cita hace falta confirmar con esa fuente original si la etiqueta
+  "ITC-BT-19 Tabla B" vino de ahí tal cual o es una simplificación de
+  una sesión anterior.
+- **Qué falta:** el usuario confirma/aporta fuente para ambos puntos
+  antes de tocar código.
+
