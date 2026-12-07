@@ -47,6 +47,8 @@ export { caminoMasCorto } from "./caminoRed.ts";
 export { calcularExtraAlturaInstalacion, calcularLongitudEsperadaRuta } from "./alturaInstalacion.ts";
 export { OPCIONES_TIPO_AMBIENTE } from "./tipoAmbiente.ts";
 export type { TipoAmbiente } from "./tipoAmbiente.ts";
+export { OPCIONES_VARIANTE_CAJA_EMPALME, obtenerVarianteCajaEmpalme, etiquetaVarianteCajaEmpalme } from "./variantesCajaEmpalme.ts";
+export type { VarianteCajaEmpalme } from "./variantesCajaEmpalme.ts";
 export { requiereProteccionGFCI } from "./proteccionGFCI.ts";
 export type { RequerimientoGFCI } from "./proteccionGFCI.ts";
 export { requiereProteccionAFCI } from "./proteccionAFCI.ts";

@@ -88,6 +88,15 @@ export interface MarcadorEquipoPlano {
   controlaMarcadorIds: string[];
   /** Solo tiene sentido para tipo "fuente_agua" — radio del Volumen 1 de ITC-BT-27 (huella de la bañera/ducha), en metros. null/undefined = usa RADIO_VOLUMEN1_DEFECTO_M (ver modules/plano/volumenesBano.ts). */
   radioVolumen1M?: number | string | null;
+  /**
+   * Solo tiene sentido para tipo "caja_empalme" — id de la variante
+   * real elegida (ver modules/plano/variantesCajaEmpalme.ts: dimensión
+   * + cantidad de entradas + Ø de tubo + fabricante). Puramente
+   * documental para el instalador — null/undefined = sin especificar.
+   * NO valida todavía contra cuántos conductores pasan de verdad por
+   * acá (ver BACKLOG.md item 6, Parte A).
+   */
+  modeloCajaEmpalme?: string | null;
 }
 
 export interface CalibracionDosPuntos {

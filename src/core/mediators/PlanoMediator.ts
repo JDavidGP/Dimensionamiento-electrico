@@ -71,6 +71,9 @@ import {
   clasificarDistanciaBano,
   fuenteAguaMasCercana,
   evaluarZonaBano,
+  OPCIONES_VARIANTE_CAJA_EMPALME,
+  obtenerVarianteCajaEmpalme,
+  etiquetaVarianteCajaEmpalme,
 } from "../../modules/plano/index.ts";
 import {
   distancia,
@@ -143,6 +146,9 @@ export const PlanoMediator = {
   clasificarDistanciaBano,
   fuenteAguaMasCercana,
   evaluarZonaBano,
+  OPCIONES_VARIANTE_CAJA_EMPALME,
+  obtenerVarianteCajaEmpalme,
+  etiquetaVarianteCajaEmpalme,
 
   /**
    * Circuitos/tableros candidatos para vincular a una ruta de

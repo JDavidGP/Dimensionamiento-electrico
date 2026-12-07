@@ -71,6 +71,7 @@ type PlanoInteligenteProps = Pick<
   | "advertenciasGFCI"
   | "advertenciasAFCI"
   | "advertenciasVolumenBano"
+  | "normativaActiva"
 >;
 
 // Plano inteligente — Fase 1 (2026-11-20): calibración de escala +
@@ -181,6 +182,7 @@ export default function PlanoInteligente({
   advertenciasGFCI = [],
   advertenciasAFCI = [],
   advertenciasVolumenBano = [],
+  normativaActiva,
 }: PlanoInteligenteProps) {
   const [modo, setModo] = useState("mover");
   const [cargando, setCargando] = useState(false);
@@ -2295,6 +2297,32 @@ export default function PlanoInteligente({
                           </div>
                         );
                       })()}
+                    {/* Modelo/tamaño real de caja de empalme (BACKLOG.md
+                        item 1, usuario 2026-12-07) — solo REBT: el
+                        catálogo de variantes (dimensión + entradas + Ø
+                        tubo + fabricante) solo está investigado/
+                        confirmado en mm, falta el equivalente en
+                        pulgadas para NEC/CIEN (ver modules/plano/
+                        variantesCajaEmpalme.ts) — no se inventa acá.
+                        Puramente documental: no valida contra cuántos
+                        conductores pasan de verdad (eso depende del
+                        item 6, Parte A). */}
+                    {m.tipo === "caja_empalme" && normativaActiva === "IEC_ES" && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
+                        <span style={{ fontSize: 10.5, color: colores.textDim }}>Modelo/tamaño:</span>
+                        <select
+                          value={m.modeloCajaEmpalme ?? ""}
+                          onChange={(e) => editarMarcadorEquipoPlano(m.id, { modeloCajaEmpalme: e.target.value || null })}
+                          style={{ ...inputStyle(), padding: "3px 6px", fontSize: 10.5 }}
+                        >
+                          {App.plano.OPCIONES_VARIANTE_CAJA_EMPALME.map((o) => (
+                            <option key={o.valor} value={o.valor}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     {(() => {
                       const a = advertenciasVolumenBano.find((x) => x.marcadorId === m.id);
                       return (

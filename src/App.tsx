@@ -684,6 +684,7 @@ export default function App() {
                           advertenciasGFCI={advertenciasGFCI}
                           advertenciasAFCI={advertenciasAFCI}
                           advertenciasVolumenBano={advertenciasVolumenBano}
+                          normativaActiva={normativaActiva}
                         />
                       ),
                     },

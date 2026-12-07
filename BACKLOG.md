@@ -108,14 +108,29 @@ futuras" para después de publicar, no se implementan en el camino.
 
 ## Pendientes activos (pedidos ya hechos, sin resolver)
 
-### 1. Variantes de "Caja de empalme" (2/3/5 entradas/bocas)
+### 1. Variantes de "Caja de empalme" (2/3/5 entradas/bocas) — RESUELTA
 - **De dónde salió:** feedback por lote del usuario, 2026-12-01/02.
-- **Qué falta:** hoy "Caja de empalme" es un solo símbolo genérico en
-  el Plano. Falta definir si la cantidad de entradas/bocas es un campo
-  nuevo del marcador existente, o si son símbolos/variantes separadas.
-- **Antes de programar:** candidato a una pregunta corta con
-  `AskUserQuestion` (2-3 opciones concretas) antes de tocar código,
-  siguiendo la regla de CLAUDE.md.
+- **Decisión (2026-12-07, `AskUserQuestion`):** un campo nuevo
+  "Modelo/tamaño" en el marcador YA existente (opción recomendada),
+  NO símbolos separados — mantiene la lista de símbolos del Plano
+  recortada (no abruma al instalador) y es fácil de ampliar después.
+- **Implementado:** `modules/plano/variantesCajaEmpalme.ts` (catálogo
+  de las 13 variantes confirmadas: dimensión + entradas + Ø tubo +
+  fabricante), nuevo campo opcional `MarcadorEquipoPlano.
+  modeloCajaEmpalme` (mismo patrón que `radioVolumen1M` de
+  "fuente_agua" — documental, no un segundo dato canónico), selector
+  en `PlanoInteligente.tsx` gateado a `normativaActiva === "IEC_ES"`
+  (el catálogo solo está confirmado en REBT/mm, NO se inventa un
+  equivalente en pulgadas para NEC/CIEN). **Puramente documental por
+  ahora** — todavía NO valida contra la cantidad real de conductores
+  que pasan por la caja (eso depende del item 6, Parte A, que vincula
+  varios circuitos a una misma ruta de ducto). Test
+  `tests/test_variante_caja_empalme_ui.mjs`.
+- **Pendiente suelto que queda abierto** (no bloquea lo anterior):
+  confirmar si la Seavi 450×215×65 es "enlazable" para ESA referencia
+  puntual (la serie sí lo es), y agregar las entradas de 16/20mm
+  (las más comunes en circuitos interiores chicos de vivienda) cuando
+  el usuario las confirme contra una fuente real.
 - **Investigación de catálogo real, verificada (2026-12-03)** — el
   usuario investigó tamaños/entradas reales de fabricantes y pidió
   verificación contra fuentes reales antes de usarlos (varias rondas
