@@ -46,6 +46,9 @@ export const CIRCUITO_VACIO: FormularioCircuito = {
   // Curva de disparo del breaker/PIA (IEC 60898) — usuario, 2026-12-06.
   // "" = sin elegir todavía, no se fuerza un valor.
   curvaDisparo: "",
+  // Capacidad de interrupción (Icu, kA) del breaker de este circuito —
+  // usuario, 2026-12-08. "" = sin cargar todavía, no se fuerza un valor.
+  capacidadInterrupcionKA: "",
   // A qué línea(s) del tablero está conectado ("L1"/"L2"/"L3", según
   // cuántas tenga disponibles su tablero) — para balance de fases.
   // [] = sin asignar todavía, el circuito NO participa en el balance

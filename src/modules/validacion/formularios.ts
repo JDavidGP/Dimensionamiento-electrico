@@ -26,6 +26,7 @@ export interface FormularioCircuito {
   diferencialId?: string | null;
   proteccionAFCI?: boolean;
   curvaDisparo?: string;
+  capacidadInterrupcionKA?: string;
   lineas?: unknown[];
 }
 
@@ -83,6 +84,7 @@ export function formularioACircuito(form: FormularioCircuito, idExistente: strin
     diferencialId: form.diferencialId ?? null,
     proteccionAFCI: !!form.proteccionAFCI,
     curvaDisparo: form.curvaDisparo === "B" || form.curvaDisparo === "C" || form.curvaDisparo === "D" ? form.curvaDisparo : "",
+    capacidadInterrupcionKA: form.capacidadInterrupcionKA === "" || form.capacidadInterrupcionKA == null ? "" : Number(form.capacidadInterrupcionKA) || "",
     // Pass-through, mismo criterio: todavía no hay UI para elegir línea
     // (balance de fases), no se debe perder al re-guardar.
     lineas: form.lineas ?? [],
@@ -108,6 +110,7 @@ export function circuitoAFormulario(circuito: Circuito): FormularioCircuito {
     diferencialId: circuito.diferencialId ?? null,
     proteccionAFCI: !!circuito.proteccionAFCI,
     curvaDisparo: circuito.curvaDisparo || "",
+    capacidadInterrupcionKA: circuito.capacidadInterrupcionKA != null && circuito.capacidadInterrupcionKA !== "" ? String(circuito.capacidadInterrupcionKA) : "",
     lineas: circuito.lineas ?? [],
   };
 }

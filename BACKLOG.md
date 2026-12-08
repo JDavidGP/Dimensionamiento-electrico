@@ -580,3 +580,52 @@ futuras" para después de publicar, no se implementan en el camino.
     si el neutro puede combinarse con la protección (conductor CPN,
     ITC-BT-24).
 
+### 13. Cortocircuito — Icu vs. Icc, RESUELTO; Icc mínima pospuesta
+- **De dónde salió:** "sigamos con cortocircuito" — auditoría dedicada
+  tras cerrar el item 12 (puesta a tierra).
+- **Resultado general:** la física del módulo (`modules/motor/
+  cortocircuito.ts`) está muy bien hecha — fórmulas verificadas contra
+  ejemplos numéricos reales, reparto R/X con tabla X/R citada,
+  `TableroMediator.cortocircuitoDesdeTablero` recorre toda la cadena
+  ascendente sumando la impedancia de cada alimentador (más completo
+  de lo que el comentario de cabecera del archivo sugería — quedó
+  desactualizado, no se corrigió en esta ronda por no afectar ningún
+  cálculo). Dos huecos reales encontrados, ambos del mismo tipo: se
+  calculaba el dato pero nunca se usaba para validar nada automático.
+- **Hallazgo 1 — Icu nunca se comparaba contra la Icc — RESUELTO.**
+  `verificarCapacidadInterrupcion(iccA, capacidadInterrupcionKA)`
+  existía, lista y correcta, pero NUNCA se llamaba desde la app real —
+  no había ningún campo para guardar la capacidad de interrupción
+  (Icu, kA) de ningún breaker, así que el aviso solo le decía al
+  instalador "verificá vos mismo". Decisión del usuario (confirmada
+  con `AskUserQuestion`): el dato vive en 2 lugares, porque son 2
+  dispositivos físicos distintos que ven la MISMA Icc del tablero —
+  - `Circuito.capacidadInterrupcionKA` (Icu del breaker de CADA
+    circuito — idea original del usuario: "representa el poder de
+    corte de los circuitos... vinculado con la sensibilidad del
+    interruptor"). Mismo patrón documental que `curvaDisparo`
+    (`modules/validacion/tipos.ts`, `formularios.ts`, `plantillas.ts`,
+    campo nuevo en `FormularioCircuito.tsx`).
+  - `Tablero.capacidadInterrupcionIGAKA` (Icu del IGA — el interruptor
+    general del tablero es OTRO dispositivo distinto, y el aviso ya
+    existente literalmente decía "verificar que el interruptor de
+    **este tablero**..."). Mismo patrón que `polosIGA`
+    (`modules/tablero/tipos.ts`/`index.ts`, campo nuevo en el
+    formulario "Editar tablero" de `PanelTableros.tsx`).
+  - `BloqueCortocircuito` (PanelTableros.tsx) ahora compara la Icc real
+    contra el Icu del IGA y el de CADA circuito del tablero, mostrando
+    ✓/✗ explícito, o un aviso neutro (no es un error) cuando falta el
+    dato en vez de inventar nada. Tests
+    `test_capacidad_interrupcion_puro.mjs` + `test_capacidad_interrupcion_ui.mjs`.
+- **Hallazgo 2 — Icc MÍNIMA, nunca calculada — POSPUESTO** (decisión
+  del usuario: dejarlo anotado, no atacarlo ahora). Las fórmulas tienen
+  un parámetro `factorC` (IEC 60909: c≈1.0 caso máximo para capacidad
+  de ruptura — lo único que hoy se usa en toda la app — vs. c≈0.95 caso
+  mínimo, para verificar que la protección SÍ dispara ante una falla en
+  el extremo MÁS LEJANO de un circuito largo/delgado). Nunca se llama
+  con otro valor que el default. Es un cálculo distinto al de arriba:
+  necesita la impedancia del PROPIO conductor del circuito (no solo la
+  cadena de tableros) hasta su punto más lejano, y una decisión de
+  alcance aparte (¿a nivel de qué circuitos aplica? ¿qué margen de
+  disparo se exige?) antes de programarlo.
+

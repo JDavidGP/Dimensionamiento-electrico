@@ -52,6 +52,7 @@ interface FormTablero {
   claseDPS: string;
   corrienteDescargaDPSKa: string;
   polosIGA: string;
+  capacidadInterrupcionIGAKA: string;
 }
 
 const FORM_VACIO: FormTablero = {
@@ -89,6 +90,7 @@ const FORM_VACIO: FormTablero = {
   claseDPS: "",
   corrienteDescargaDPSKa: "",
   polosIGA: "",
+  capacidadInterrupcionIGAKA: "",
 };
 
 // Mini-formulario inline para crear un Transformador — solo los campos
@@ -189,7 +191,27 @@ function BloqueAlimentador({ resultado }: { resultado: ReturnType<typeof App.tab
 // un transformador propio (el único origen con impedancia de fuente
 // conocida hoy) — para cualquier otro origen (acometida, batería,
 // generador) no se inventa un dato, el bloque simplemente no aparece.
-function BloqueCortocircuito({ resultado }: { resultado: ReturnType<typeof App.tablero.cortocircuitoDesdeTablero> | undefined }) {
+//
+// Verificación automática de Icu (usuario, 2026-12-08, hueco
+// encontrado en la auditoría de cortocircuito): antes la Icc se
+// calculaba pero nunca se comparaba contra nada real — el aviso solo
+// le pedía al instalador que lo verificara a mano. Ahora, si el IGA
+// y/o los circuitos de este tablero ya tienen su Icu cargado
+// (Tablero.capacidadInterrupcionIGAKA / Circuito.capacidadInterrupcionKA),
+// App.motor.verificarCapacidadInterrupcion hace la comparación real —
+// misma Icc de este tablero para el IGA y para CADA circuito que
+// cuelga de su barra (todos ven la misma falla). Sin el dato cargado,
+// no se inventa nada: se avisa (tono neutro, no es un error) que falta
+// para poder verificar.
+function BloqueCortocircuito({
+  resultado,
+  tablero,
+  circuitosDelTablero,
+}: {
+  resultado: ReturnType<typeof App.tablero.cortocircuitoDesdeTablero> | undefined;
+  tablero: Tablero;
+  circuitosDelTablero: Circuito[];
+}) {
   if (!resultado || !resultado.aplica) return null;
 
   if (!resultado.ok) {
@@ -200,14 +222,41 @@ function BloqueCortocircuito({ resultado }: { resultado: ReturnType<typeof App.t
     );
   }
 
+  const igaIcuKA = tablero.capacidadInterrupcionIGAKA;
+  const chequeoIGA = igaIcuKA !== "" && igaIcuKA != null ? App.motor.verificarCapacidadInterrupcion(resultado.iccA, Number(igaIcuKA)) : null;
+
+  const chequeosCircuitos = circuitosDelTablero
+    .map((c) => (c.capacidadInterrupcionKA !== "" && c.capacidadInterrupcionKA != null ? { nombre: c.nombre, ...App.motor.verificarCapacidadInterrupcion(resultado.iccA, Number(c.capacidadInterrupcionKA)) } : null))
+    .filter((x): x is { nombre: string; cumple: boolean; iccA: number; capacidadA: number; margen: number } => x !== null);
+  const circuitosEnRiesgo = chequeosCircuitos.filter((c) => !c.cumple);
+  const circuitosSinIcu = circuitosDelTablero.length - chequeosCircuitos.length;
+
   return (
     <div style={{ fontSize: 11.5, color: colores.textMain, lineHeight: 1.4 }}>
-      Icc en este tablero (vía transformador propio): <strong>{(resultado.iccA / 1000).toFixed(1)} kA</strong> — verificar que el
-      interruptor de este tablero tenga Icu ≥ ese valor.
+      Icc en este tablero (vía transformador propio): <strong>{(resultado.iccA / 1000).toFixed(1)} kA</strong>
       {resultado.xrDisponible === false && (
         <div style={{ color: colores.warn }}>
           ⚠ Sin X/R de placa del transformador (falta tipo de refrigeración y/o capacidad fuera de la tabla citada) — este valor usa un
           reparto R/X simplificado, menos preciso que con X/R real.
+        </div>
+      )}
+
+      {chequeoIGA ? (
+        <div style={{ color: chequeoIGA.cumple ? colores.textDim : colores.error, marginTop: 4 }}>
+          {chequeoIGA.cumple ? "✓" : "✗"} IGA (Icu {igaIcuKA} kA){chequeoIGA.cumple ? " cumple" : " NO alcanza la Icc de este tablero — subí de Icu o reducí la Icc aguas arriba"}.
+        </div>
+      ) : (
+        <div style={{ color: colores.textDim, marginTop: 4 }}>⚠ Falta la Icu del IGA para verificar automáticamente — cargala en "Capacidad de interrupción del IGA".</div>
+      )}
+
+      {circuitosEnRiesgo.length > 0 && (
+        <div style={{ color: colores.error, marginTop: 4 }}>
+          ✗ {circuitosEnRiesgo.length} circuito{circuitosEnRiesgo.length !== 1 ? "s" : ""} con Icu insuficiente para esta Icc: {circuitosEnRiesgo.map((c) => c.nombre).join(", ")}.
+        </div>
+      )}
+      {circuitosSinIcu > 0 && (
+        <div style={{ color: colores.textDim, marginTop: 4 }}>
+          {circuitosSinIcu} circuito{circuitosSinIcu !== 1 ? "s" : ""} de este tablero sin Icu cargado todavía — no se puede verificar automáticamente.
         </div>
       )}
     </div>
@@ -1247,6 +1296,7 @@ export default function PanelTableros({
       claseDPS: t.claseDPS || "",
       corrienteDescargaDPSKa: t.corrienteDescargaDPSKa != null && t.corrienteDescargaDPSKa !== "" ? String(t.corrienteDescargaDPSKa) : "",
       polosIGA: t.polosIGA != null && t.polosIGA !== "" ? String(t.polosIGA) : "",
+      capacidadInterrupcionIGAKA: t.capacidadInterrupcionIGAKA != null && t.capacidadInterrupcionIGAKA !== "" ? String(t.capacidadInterrupcionIGAKA) : "",
     });
     setEditandoId(t.id);
     setPadreForzado(null); // al editar, el padre sigue siendo elegible desde el dropdown
@@ -1472,6 +1522,25 @@ export default function PanelTableros({
               value={form.polosIGA}
               onChange={(e) => setForm({ ...form, polosIGA: e.target.value })}
               placeholder={form.fases === "tri" ? "Ej: 3 (o 4 si también corta el neutro)" : "Ej: 2"}
+            />
+          </Campo>
+
+          {/* Capacidad de interrupción (Icu) del IGA — usuario,
+              2026-12-08, hueco de cortocircuito: la Icc en este
+              tablero ya se calcula sola (ver BloqueCortocircuito más
+              abajo), pero antes no había forma de compararla contra
+              un dato real del breaker — solo un recordatorio de
+              texto. Documental (ficha técnica del IGA elegido), nunca
+              se infiere ni se fuerza. */}
+          <Campo label="Capacidad de interrupción del IGA — Icu (kA, opcional)">
+            <input
+              style={inputStyle()}
+              type="number"
+              step="0.1"
+              min="0"
+              value={form.capacidadInterrupcionIGAKA}
+              onChange={(e) => setForm({ ...form, capacidadInterrupcionIGAKA: e.target.value })}
+              placeholder="Ficha técnica del IGA — ej: 10"
             />
           </Campo>
 
@@ -1952,6 +2021,8 @@ export default function PanelTableros({
 
                     <BloqueCortocircuito
                       resultado={App.tablero.cortocircuitoDesdeTablero(t.id, { tableros, circuitos, resultados, normativaId: normativaActiva, fuentesEnergia, transformadores })}
+                      tablero={t}
+                      circuitosDelTablero={circuitosDelTablero}
                     />
 
                     {padre && padre.fases !== "mono" && (

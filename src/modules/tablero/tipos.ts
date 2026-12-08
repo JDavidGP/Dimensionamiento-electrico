@@ -54,6 +54,20 @@ export interface Tablero {
   // se infiere a la fuerza de `fases` porque el caso de 4 polos es una
   // decisión del instalador, no una regla mecánica.
   polosIGA: number | "";
+  /**
+   * Capacidad de interrupción (Icu, kA) del IGA de ESTE tablero —
+   * usuario, 2026-12-08, hueco encontrado en la auditoría de
+   * cortocircuito: la Icc ya se calculaba (TableroMediator.
+   * cortocircuitoDesdeTablero) pero nunca se comparaba contra un dato
+   * real del breaker — el aviso solo le pedía al instalador "verificar
+   * a mano". "" = no cargado todavía, no se fuerza un valor (ficha
+   * técnica del IGA elegido). Mismo criterio documental que
+   * corrienteDescargaDPSKa — distinto de `Circuito.capacidadInterrupcionKA`
+   * (el Icu de cada breaker de circuito es un dispositivo físico
+   * DISTINTO del IGA, aunque ambos se comparan contra la MISMA Icc de
+   * este tablero, ver BloqueCortocircuito en PanelTableros.tsx).
+   */
+  capacidadInterrupcionIGAKA: number | "";
 }
 
 export interface DatosTablero extends Partial<Omit<Tablero, "id">> {}

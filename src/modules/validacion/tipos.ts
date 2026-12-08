@@ -36,6 +36,8 @@ export interface Circuito extends CircuitoMotor {
   proteccionAFCI?: boolean;
   /** Curva de disparo del breaker/PIA (IEC 60898: B=resistivo/iluminación, C=caso general/motores chicos, D=motores grandes/transformadores/cargas muy inductivas) — usuario, 2026-12-06. "" = sin elegir, no se fuerza un valor. Documental: no cambia el amperaje ya calculado, solo advierte si no calza con el tipo de carga (ver validarCircuito). */
   curvaDisparo?: "B" | "C" | "D" | "";
+  /** Capacidad de interrupción (Icu, kA) del breaker de ESTE circuito — usuario, 2026-12-08, hueco de cortocircuito: la Icc del tablero ya se calculaba pero nunca se comparaba contra un dato real del breaker. "" = sin cargar, no se fuerza un valor (ficha técnica del breaker elegido). */
+  capacidadInterrupcionKA?: number | string | "";
   lineas?: unknown[];
   voltajeManual?: boolean;
   /** No se persiste en el modelo real (se calcula) — algunos llamadores igual lo pasan de largo como dato ya resuelto. */

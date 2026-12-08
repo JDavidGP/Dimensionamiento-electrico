@@ -213,6 +213,24 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         </select>
       </Campo>
 
+      {/* Capacidad de interrupción (Icu, kA) del breaker de ESTE
+          circuito — usuario, 2026-12-08, hueco de cortocircuito: la
+          Icc en el tablero de este circuito ya se calcula sola, pero
+          antes no había forma de compararla contra el breaker real
+          (solo un recordatorio de texto). Documental, ficha técnica
+          del breaker elegido — nunca se fuerza un valor. */}
+      <Campo label="Capacidad de interrupción del breaker — Icu (kA, opcional)">
+        <input
+          style={inputStyle()}
+          type="number"
+          step="0.1"
+          min="0"
+          value={form.capacidadInterrupcionKA ?? ""}
+          onChange={(e) => setForm({ ...form, capacidadInterrupcionKA: e.target.value })}
+          placeholder="Ficha técnica del breaker — ej: 6"
+        />
+      </Campo>
+
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
 
       <div style={{ display: "flex", gap: 8 }}>

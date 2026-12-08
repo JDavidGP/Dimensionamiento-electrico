@@ -76,6 +76,8 @@ function normalizar(datos: DatosTablero = {}): Omit<Tablero, "id"> {
     claseDPS: datos.claseDPS === "I" || datos.claseDPS === "II" || datos.claseDPS === "III" ? datos.claseDPS : "",
     corrienteDescargaDPSKa: datos.corrienteDescargaDPSKa === "" || datos.corrienteDescargaDPSKa == null ? "" : Number(datos.corrienteDescargaDPSKa) || "",
     polosIGA: datos.polosIGA === "" || datos.polosIGA == null ? "" : Number(datos.polosIGA) || "",
+    capacidadInterrupcionIGAKA:
+      datos.capacidadInterrupcionIGAKA === "" || datos.capacidadInterrupcionIGAKA == null ? "" : Number(datos.capacidadInterrupcionIGAKA) || "",
   };
 }
 
