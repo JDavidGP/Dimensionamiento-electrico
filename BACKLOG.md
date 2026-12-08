@@ -299,6 +299,37 @@ futuras" para después de publicar, no se implementan en el camino.
     configurable". El usuario lo imagina como un posible "tutorial de
     conexión" en una versión futura, no como edición de datos reales.
 
+  **Limitación conocida (2026-12-08): 2 tubos físicos distintos
+  trazados EXACTAMENTE superpuestos.** Caso real que planteó el
+  usuario: por una misma "ruta" del dibujo pueden ir 2 tubos físicos
+  separados (ej. uno con circuito mixto + dedicado de iluminación,
+  otro con un dedicado que por algún motivo no puede compartir tubo
+  con los anteriores), ambos llegando a la misma caja. La forma
+  correcta de trazarlos es como 2 rutas INDEPENDIENTES (cada una con
+  sus propios vínculos) — y lo ideal es dibujarlas con un pequeño
+  offset visual (igual que en la realidad, donde los tubos van
+  separados unos centímetros), no exactamente una encima de la otra.
+  Si el instalador SÍ las traza sobre los mismos nodos exactos, el
+  número "N×" que se dibuja sobre el ducto (`conteoVinculosPorSegmento`,
+  que suma por SEGMENTO geométrico) las mezcla en un solo número (ej.
+  "3×" en vez de "2×" y "1×" por separado) — pierde la distinción
+  visual de que son 2 tubos. El botón "Ver detalle por ducto" de la
+  caja NO tiene este problema (agrupa por ruta, no por segmento), así
+  que el dato real sigue siendo correcto, solo el número dibujado en
+  el Plano es el que puede confundir en ese caso puntual.
+  - **Qué falta:** nada urgente (no es un error de cálculo, es una
+    limitación de visualización en un caso de trazado específico) —
+    posible mejora futura: detectar cuando 2 rutas comparten
+    exactamente el mismo segmento y, en vez de sumarlas en un número,
+    mostrarlas apiladas/separadas en el dibujo (ej. "2× + 1×" o 2
+    líneas paralelas generadas automáticamente). El usuario señaló que
+    el programa en general tiene su curva de aprendizaje para el
+    instalador ("le va a costar un poco acostumbrarse a estas
+    mecánicas") — candidato, cuando se retome, a agregar una
+    explicación/tooltip corta en la UI sobre "tubos distintos = rutas
+    distintas, trazalas con un poco de separación" en vez de solo
+    confiar en que el instalador lo intuya.
+
   **Informe técnico:** mostrar los ductos con su cantidad de
   conductores (dentro o fuera del informe) depende de que la Parte A
   exista primero — no hay nada que listar sin el conteo real.
