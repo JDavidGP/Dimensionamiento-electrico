@@ -671,3 +671,28 @@ futuras" para después de publicar, no se implementan en el camino.
   propuesto, buscando si ya puede llegar al origen) agregada a
   `validarConexion`.
 
+### 15. Para la próxima sesión (2026-12-08, anotado al cerrar por hoy)
+- **Puesta a tierra, NEC/CIEN:** el usuario trae el material para
+  verificar la Tabla 250.122 (sección mínima del conductor de
+  protección según amperaje del breaker) y el equivalente CIEN — cierra
+  el item 12 (hoy solo IEC_ES quedó implementado, a propósito, por
+  falta de fuente verificada para NEC/CIEN).
+- **Icc mínima:** retomar el item 13 (coordinación de disparo en el
+  extremo de un circuito largo, factorC≈0.95 IEC 60909) — pospuesto hoy
+  por decisión del usuario, sigue pendiente de alcance (¿a nivel de qué
+  circuitos aplica? ¿qué margen de disparo se exige?).
+- **Selección explícita del tipo de protección POR CIRCUITO (idea
+  nueva del usuario, sin programar todavía):** al ingresar un circuito,
+  elegir qué protección usará — bajo NEC/CIEN, 3 opciones (GFCI, AFCI,
+  "dual protection" — breaker combinado GFCI+AFCI, existe como
+  producto real); bajo REBT, por curva de disparo (ya existe
+  `Circuito.curvaDisparo` B/C/D — a definir si esto es lo mismo o un
+  concepto nuevo). Objetivo del usuario: "hacer más precisa la
+  selección de protecciones para cada circuito, dependiendo del
+  requerimiento de esa instalación en particular". Falta definir en la
+  próxima sesión: cómo se relaciona esto con lo YA existente
+  (`Equipo.proteccionAFCI`/`proteccionGFCI` por EQUIPO — ver
+  conversación sobre el "conflicto" AFCI-por-circuito vs GFCI-por-equipo,
+  BACKLOG histórico — y `Circuito.curvaDisparo` para REBT), para no
+  duplicar un concepto que ya tiene dueño en otro nivel.
+
