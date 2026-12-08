@@ -65,5 +65,21 @@ const t2 = App.tablero.crear({ nombre: "Mono", tensionAlimentacion: "120", fases
 const balanceMono = App.tablero.balanceFasesDeTablero(t2.id, { tableros: [...tableros, t2], circuitos, resultados, normativaId: NORM });
 assert(balanceMono.aplica === false, "tablero mono -> aplica:false");
 
+// Bug real encontrado en auditoría (usuario, 2026-12-08, "sigamos con
+// tablero/subtablero/alimentadores"): un tablero TRI con TODOS sus
+// circuitos puestos solo en L1/L2 (nada en L3 — un error de instalador
+// bien real) debe mostrar L3 a 0A y disparar "excede", no quedar
+// invisible por no tener ningún aportante.
+const t3 = App.tablero.crear({ nombre: "SoloDosLineas", tensionAlimentacion: "120", fases: "tri", tableroPadreId: null, longitudAlimentador: "10", materialAlimentador: "cobre" });
+const d1 = circuito("Circuito L1", { voltaje: 120, fases: "mono", lineas: ["L1"], tableroId: t3.id, potenciaW: 1200 });
+const d2 = circuito("Circuito L2", { voltaje: 120, fases: "mono", lineas: ["L2"], tableroId: t3.id, potenciaW: 1200 });
+const circuitosT3 = [d1.circuito, d2.circuito];
+const equiposT3 = [d1.equipo, d2.equipo];
+const resultadosT3 = App.motor.calcularTodos(circuitosT3, equiposT3, NORM);
+const balanceT3 = App.tablero.balanceFasesDeTablero(t3.id, { tableros: [...tableros, t2, t3], circuitos: circuitosT3, resultados: resultadosT3, normativaId: NORM });
+assert(balanceT3.aplica === true && balanceT3.ok === true, "tablero tri con circuitos solo en L1/L2: balance SÍ aplica y calcula (no se descarta por 'falta L3')");
+assert(balanceT3.porLinea.L3 === 0, `L3 aparece a 0A (nadie asignado), en vez de faltar del todo (real: ${balanceT3.porLinea.L3})`);
+assert(balanceT3.excede === true, `Una fase entera sin carga es el desbalance MÁS severo posible — debe exceder el umbral (real: ${balanceT3.porcentajeDesbalance?.toFixed(2)}%)`);
+
 console.log(fallos === 0 ? "\nTODOS LOS CHECKS PASARON" : `\n${fallos} CHECK(S) FALLARON`);
 process.exit(fallos === 0 ? 0 : 1);

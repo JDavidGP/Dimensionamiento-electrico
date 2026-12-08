@@ -64,9 +64,11 @@ import type { Tablero, FuenteEnergia, Transformador } from "../services/DataProv
 import type { Circuito, Equipo } from "../../modules/validacion/tipos.ts";
 import type { ResultadoCircuito } from "../../modules/motor/tipos.ts";
 import type { DatosTablero } from "../../modules/tablero/tipos.ts";
+import type { Fases } from "../../modules/normativa/tipos.ts";
 import { NormativaMediator } from "./NormativaMediator.ts";
 import { OrigenMediator } from "./OrigenMediator.ts";
 import { Logger } from "../services/Logger.ts";
+import { lineasDisponiblesDeTablero } from "../../shared/utils/lineasFases.ts";
 import { Config } from "../services/Config.ts";
 
 /**
@@ -642,6 +644,30 @@ export const TableroMediator = {
       }
 
       const circuitosPropios = circuitosDeTablero(tId, listaCircuitos);
+      // Bug real encontrado en auditoría (usuario, 2026-12-08, "sigamos
+      // con tablero/subtablero/alimentadores"): antes, un circuito
+      // PROPIO (no un hijo) que todavía no calcula OK (sin equipos,
+      // distancia rota, ningún calibre cumple, etc.) simplemente se
+      // perdía acá — combinarResultadosCircuitos lo filtra por su
+      // cuenta más abajo, así que el alimentador se dimensionaba
+      // IGNORANDO esa carga en silencio, sin avisar que el total ya no
+      // representa a todos los circuitos asignados. Mismo criterio
+      // "nunca se suma 0 y se sigue como si no existiera" que ya se
+      // aplica para un hijo incompleto (ver hijoIncompleto arriba) —
+      // ahora también se aplica a los circuitos propios.
+      const circuitoPropioIncompleto = circuitosPropios.find((c) => !listaResultados.find((r) => r.id === c.id)?.ok);
+      if (circuitoPropioIncompleto) {
+        const rCircuito = listaResultados.find((r) => r.id === circuitoPropioIncompleto.id);
+        agregados[tId] = {
+          ok: false,
+          pendiente: true,
+          motivo: `Circuito "${circuitoPropioIncompleto.nombre}" ${rCircuito ? "no calcula OK" : "todavía no se calculó"}: ${
+            rCircuito && !rCircuito.ok ? rCircuito.error : "sin resultado todavía."
+          }`,
+        };
+        continue;
+      }
+
       const resultadosPropios = circuitosPropios
         .map((c) => listaResultados.find((r) => r.id === c.id))
         .filter(Boolean);
@@ -766,7 +792,17 @@ export const TableroMediator = {
       return { aplica: false }; // nada que balancear todavía
     }
 
-    const aportes: Record<string, number> = {};
+    // Bug real encontrado en auditoría (usuario, 2026-12-08, "sigamos
+    // con tablero/subtablero/alimentadores"): arrancar `aportes` vacío
+    // significa que una línea SIN ningún circuito/subtablero asignado
+    // todavía (ej. un tablero trifásico donde, por error, todo quedó
+    // en L1/L2 y nada en L3) ni siquiera aparece en la comparación —
+    // balanceFases() solo ve las líneas con al menos 1 aporte, así que
+    // el caso de desbalance MÁS SEVERO posible (una fase entera a 0A)
+    // quedaba invisible en vez de disparar la advertencia. Se arranca
+    // con TODAS las líneas que el tablero realmente tiene (según sus
+    // fases), en 0A, para que una línea sin carga SÍ entre al cálculo.
+    const aportes: Record<string, number> = Object.fromEntries(lineasDisponiblesDeTablero(tablero.fases as Fases).map((l) => [l, 0]));
     // Quién aporta cuánto a cada línea — mismos totales que `aportes`,
     // desglosados por origen. No alimenta el cálculo (eso es `aportes`
     // solo); existe para que la UI pueda sugerir qué mover sin tener

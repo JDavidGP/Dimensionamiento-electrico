@@ -60,37 +60,32 @@ await page.waitForTimeout(250);
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();
 await page.waitForTimeout(300);
 
+// Cada circuito se crea, se asigna al tablero Y recibe su equipo ANTES
+// de pasar al siguiente (en vez de crear los 3 primero y volver
+// después) — con los 3 formularios de "Agregar equipo" visibles a la
+// vez, un .first() siempre pegaría en el MISMO (el primero), dejando
+// a los otros 2 circuitos sin equipo real (ok:false, "sin equipos
+// asignados") sin que la prueba se diera cuenta.
 async function crearCircuitoConIcu(nombre, icuKA) {
   await page.getByPlaceholder("Ej: Iluminación cocina").fill(nombre);
   await page.getByRole("button", { name: "Tri", exact: true }).first().click();
   await page.locator("label", { hasText: "Distancia (m)" }).locator("xpath=following-sibling::input[1]").fill("15");
-  await page.locator("label", { hasText: "Capacidad de interrupción del breaker" }).locator("xpath=following-sibling::input[1]").fill(String(icuKA));
+  if (icuKA != null) {
+    await page.locator("label", { hasText: "Capacidad de interrupción del breaker" }).locator("xpath=following-sibling::input[1]").fill(String(icuKA));
+  }
   await page.getByRole("button", { name: "+ Crear circuito" }).click();
   await page.waitForTimeout(200);
   await page.getByLabel(`Tablero de ${nombre}`).selectOption({ label: "TD-ICU" });
   await page.waitForTimeout(150);
-}
-
-await crearCircuitoConIcu("Circuito Icu suficiente", 10);
-await crearCircuitoConIcu("Circuito Icu insuficiente", 0.5);
-
-// Un tercer circuito SIN Icu cargado, para confirmar el aviso de "falta el dato".
-await page.getByPlaceholder("Ej: Iluminación cocina").fill("Circuito sin Icu");
-await page.getByRole("button", { name: "Tri", exact: true }).first().click();
-await page.locator("label", { hasText: "Distancia (m)" }).locator("xpath=following-sibling::input[1]").fill("15");
-await page.getByRole("button", { name: "+ Crear circuito" }).click();
-await page.waitForTimeout(200);
-await page.getByLabel("Tablero de Circuito sin Icu").selectOption({ label: "TD-ICU" });
-await page.waitForTimeout(150);
-
-// Equipo real en cada circuito, para que el alimentador se complete y la Icc se calcule.
-const circuitos = ["Circuito Icu suficiente", "Circuito Icu insuficiente", "Circuito sin Icu"];
-for (const nombre of circuitos) {
   await page.getByPlaceholder("Ej: Refrigerador").first().fill(`Carga de ${nombre}`);
   await page.locator("label", { hasText: "P unitaria (W)" }).first().locator("xpath=following-sibling::input[1]").fill("3000");
   await page.getByRole("button", { name: "+ Agregar equipo" }).first().click();
   await page.waitForTimeout(200);
 }
+
+await crearCircuitoConIcu("Circuito Icu suficiente", 10);
+await crearCircuitoConIcu("Circuito Icu insuficiente", 0.5);
+await crearCircuitoConIcu("Circuito sin Icu", null);
 
 // --- 4. Ir a Tableros y confirmar el chequeo automático completo ---
 await page.getByRole("button", { name: "Tableros", exact: true }).click();
