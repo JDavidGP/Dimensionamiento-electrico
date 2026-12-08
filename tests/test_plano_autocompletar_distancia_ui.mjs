@@ -95,13 +95,13 @@ assert(!/cruce/.test(textoRutaAntes), "Sin cruces de pared en esta ruta (recta, 
 await panelPlano.locator("select").filter({ hasText: "Vincular a" }).selectOption({ label: "Circuito plano" });
 await page.waitForTimeout(150);
 
-assert(await panelPlano.getByText(/Distancia actual: 1\.00 m/).isVisible(), "Muestra la distancia ACTUAL del circuito (1m, la que pusimos al crearlo) antes de aplicar nada");
+assert(await panelPlano.getByText(/Circuito: Circuito plano — distancia actual: 1\.00 m/).isVisible(), "Muestra la distancia ACTUAL del circuito (1m, la que pusimos al crearlo) antes de aplicar nada");
 
 // --- 4. Usar esta longitud ---
 await panelPlano.getByRole("button", { name: /Usar esta longitud/ }).click();
 await page.waitForTimeout(200);
 
-assert(await panelPlano.getByText(/Distancia actual: 4\.9\d m/).isVisible(), "Tras 'Usar esta longitud', la distancia actual ya refleja los ~5m de la ruta trazada");
+assert(await panelPlano.getByText(/Circuito: Circuito plano — distancia actual: 4\.9\d m/).isVisible(), "Tras 'Usar esta longitud', la distancia actual ya refleja los ~5m de la ruta trazada");
 
 // --- 5. Confirmar en la pestaña de Circuitos que el campo realmente cambió ---
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();

@@ -27,7 +27,7 @@
 
 import { generarId } from "../../shared/utils/id.ts";
 import { distancia, areaPoligono, perimetroPoligono, longitudPolilinea, puntosRectangulo, puntoDentroDePoligono } from "../geometria/index.ts";
-import type { Punto, NodoPlano, SegmentoPlano, TipoSegmento, HabitacionPlano, RutaConductorPlano, MarcadorEquipoPlano, EntidadVinculadaRuta } from "./tipos.ts";
+import type { Punto, NodoPlano, SegmentoPlano, TipoSegmento, HabitacionPlano, RutaConductorPlano, VinculoRutaConductor, MarcadorEquipoPlano, EntidadVinculadaRuta } from "./tipos.ts";
 
 export { calcularEscala, calcularEscalaPorPerimetro, imagenAModelo, modeloAImagen } from "./calibracion.ts";
 // transformVistaInicial/aPantalla/aModelo/aplicarZoom/aplicarPan/
@@ -273,8 +273,7 @@ export function crearRutaConductor(nodoIds: string[], nodos: NodoPlano[] = [], n
     nodoIds,
     nombre: nombre?.trim() || "Ruta sin nombre",
     longitudM: longitudPolilinea(puntos),
-    entidadId: null,
-    entidadTipo: null,
+    vinculos: [],
   };
 }
 
@@ -284,26 +283,84 @@ export function eliminarRutaConductor(rutaId: string, rutas: RutaConductorPlano[
 
 /**
  * Rutas que apuntaban a una entidad eliminada (circuito/tablero) quedan
- * desvinculadas (entidadId/entidadTipo -> null), nunca apuntando a un id
- * muerto — mismo criterio que liberarMarcadoresDeEntidad. Bug real
- * encontrado en auditoría (usuario, 2026-11-26, "verificá que no hay
- * datos huérfanos"): eliminarCircuito/eliminarTablero ya liberaban
- * marcadores del plano, pero nunca las rutas de conductor vinculadas.
+ * desvinculadas (se les quita SOLO ese vínculo de la lista, el resto
+ * queda intacto), nunca apuntando a un id muerto — mismo criterio que
+ * liberarMarcadoresDeEntidad. Bug real encontrado en auditoría (usuario,
+ * 2026-11-26, "verificá que no hay datos huérfanos"):
+ * eliminarCircuito/eliminarTablero ya liberaban marcadores del plano,
+ * pero nunca las rutas de conductor vinculadas.
  */
 export function liberarRutasDeEntidad(entidadId: string, rutas: RutaConductorPlano[] = []): RutaConductorPlano[] {
-  return rutas.map((r) => (r.entidadId === entidadId ? { ...r, entidadId: null, entidadTipo: null } : r));
+  return rutas.map((r) => (r.vinculos.some((v) => v.entidadId === entidadId) ? { ...r, vinculos: r.vinculos.filter((v) => v.entidadId !== entidadId) } : r));
 }
 
 /**
- * Vincula (o desvincula, con `entidadId: null`) una ruta a un circuito
- * o tablero cuya distancia/alimentador se puede autocompletar desde
- * ella — usuario, 2026-11-22, "autocompletar la distancia del
- * circuito/alimentador desde la longitud ya trazada en el plano".
- * Mismo criterio de vínculo que MarcadorEquipoPlano.entidadId: la ruta
- * es una VISTA que apunta a la entidad real, nunca duplica su dato.
+ * Agrega un vínculo (circuito o tablero cuya distancia/alimentador se
+ * puede autocompletar desde esta ruta) — usuario, 2026-11-22,
+ * "autocompletar la distancia del circuito/alimentador desde la
+ * longitud ya trazada en el plano". Generalizado a VARIOS vínculos por
+ * ruta (usuario, 2026-12-08, BACKLOG.md item 6 Parte A: varios
+ * circuitos/tableros que comparten físicamente el mismo tramo de
+ * ducto) — no duplica si ya estaba vinculado. Mismo criterio que
+ * MarcadorEquipoPlano.entidadId: la ruta es una VISTA que apunta a la
+ * entidad real, nunca duplica su dato.
  */
-export function vincularRutaConductor(ruta: RutaConductorPlano, entidadId: string | null, entidadTipo: EntidadVinculadaRuta | null = null): RutaConductorPlano {
-  return { ...ruta, entidadId: entidadId || null, entidadTipo: entidadId ? entidadTipo : null };
+export function vincularRutaConductor(ruta: RutaConductorPlano, entidadId: string, entidadTipo: EntidadVinculadaRuta): RutaConductorPlano {
+  if (ruta.vinculos.some((v) => v.entidadId === entidadId)) return ruta;
+  return { ...ruta, vinculos: [...ruta.vinculos, { entidadId, entidadTipo }] };
+}
+
+/** Quita UN vínculo puntual de la ruta (el resto de sus vínculos queda intacto) — contraparte de vincularRutaConductor. */
+export function desvincularRutaConductor(ruta: RutaConductorPlano, entidadId: string): RutaConductorPlano {
+  return { ...ruta, vinculos: ruta.vinculos.filter((v) => v.entidadId !== entidadId) };
+}
+
+/**
+ * Compatibilidad hacia atrás (2026-12-08): proyectos guardados ANTES de
+ * generalizar el vínculo ruta→entidad a una LISTA tenían `entidadId`/
+ * `entidadTipo` (un solo par) en vez de `vinculos` — ver la nota larga
+ * en tipos.ts. Se corre UNA vez al cargar el proyecto (ver
+ * aplicarProyectoCargado en hooks/useCircuitos.ts), mismo patrón que
+ * migrarMarcadorEquipo. `any` es a propósito acá: el dato legacy en
+ * disco no tiene el shape actual del tipo, por eso esto existe.
+ */
+export function migrarRutaConductor(r: any): RutaConductorPlano {
+  if (Array.isArray(r?.vinculos)) return r as RutaConductorPlano;
+  const legacyEntidadId = r?.entidadId;
+  const legacyEntidadTipo = r?.entidadTipo;
+  const { entidadId: _legacyId, entidadTipo: _legacyTipo, ...resto } = r ?? {};
+  const vinculos: VinculoRutaConductor[] = legacyEntidadId && legacyEntidadTipo ? [{ entidadId: legacyEntidadId, entidadTipo: legacyEntidadTipo }] : [];
+  return { ...resto, vinculos } as RutaConductorPlano;
+}
+
+function claveSegmentoPorNodos(nodoAId: string, nodoBId: string): string {
+  return [nodoAId, nodoBId].sort().join("|");
+}
+
+/**
+ * Cuántos circuitos/tableros vinculados pasan por cada segmento
+ * "conductor" ya trazado — usuario, 2026-12-08, BACKLOG.md item 6
+ * Parte A ("el plano muestra... la cantidad que va bajando tramo a
+ * tramo"). Suma los vínculos de TODA ruta cuyo camino incluya ese
+ * segmento (claves por par de nodos, sin importar el orden) — en el
+ * uso normal, un segmento solo pertenece a UNA ruta a la vez (el
+ * instalador traza tramos separados antes/después de cada caja de
+ * derivación), pero si 2 rutas distintas igual cubren el mismo
+ * segmento (overlap heredado de antes de este cambio), se suman sus
+ * vínculos en vez de perder esa información. Solo incluye segmentos
+ * con al menos 1 vínculo — "0" no se expone, no se dibuja nada ahí.
+ */
+export function conteoVinculosPorSegmento(rutas: RutaConductorPlano[] = []): Record<string, number> {
+  const conteo: Record<string, number> = {};
+  for (const ruta of rutas) {
+    const cantidad = ruta.vinculos?.length ?? 0;
+    if (cantidad === 0) continue;
+    for (let i = 0; i < ruta.nodoIds.length - 1; i++) {
+      const clave = claveSegmentoPorNodos(ruta.nodoIds[i], ruta.nodoIds[i + 1]);
+      conteo[clave] = (conteo[clave] ?? 0) + cantidad;
+    }
+  }
+  return conteo;
 }
 
 // --- Equipos ubicados en el plano — Fase 2, 3ra ronda (2026-11-20) ---

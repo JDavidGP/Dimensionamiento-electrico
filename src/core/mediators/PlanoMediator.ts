@@ -30,7 +30,10 @@ import {
   crearRutaConductor,
   eliminarRutaConductor,
   vincularRutaConductor,
+  desvincularRutaConductor,
   liberarRutasDeEntidad,
+  migrarRutaConductor,
+  conteoVinculosPorSegmento,
   crearMarcadorEquipo,
   editarMarcadorEquipo,
   eliminarMarcadorEquipo,
@@ -124,7 +127,10 @@ export const PlanoMediator = {
   crearRutaConductor,
   eliminarRutaConductor,
   vincularRutaConductor,
+  desvincularRutaConductor,
   liberarRutasDeEntidad,
+  migrarRutaConductor,
+  conteoVinculosPorSegmento,
   calcularCrucesPared,
   ANGULO_MINIMO_CRUCE_GRADOS,
   cajaDeHabitacion,
@@ -153,24 +159,31 @@ export const PlanoMediator = {
   /**
    * Circuitos/tableros candidatos para vincular a una ruta de
    * conductor (autocompletar distancia/alimentador) — usuario,
-   * 2026-11-22. Mismo criterio de exclusión que candidatosEntidadEquipo:
-   * una vez vinculado a UNA ruta, ese circuito/tablero no aparece como
-   * candidato en las demás (una distancia, un dueño).
+   * 2026-11-22. Generalizado a varios vínculos por ruta (usuario,
+   * 2026-12-08, BACKLOG.md item 6 Parte A): el criterio de exclusión ya
+   * no es global (antes: "vinculado a UNA ruta ya no aparece en
+   * ninguna otra") — ahora es el mismo que controlaMarcadorIds
+   * (interruptor→luminaria): solo se excluye lo que YA está vinculado
+   * a ESTA MISMA ruta, para no listarlo 2 veces. El mismo circuito
+   * puede estar vinculado a varias rutas distintas a la vez (tramos
+   * consecutivos de su propio recorrido: un tramo compartido con otros
+   * circuitos + su propio tramo final en solitario).
    */
   candidatosEntidadRuta({ circuitos = [], tableros = [], rutas = [], rutaId = null }: { circuitos?: Circuito[]; tableros?: Tablero[]; rutas?: RutaConductorPlano[]; rutaId?: string | null } = {}) {
-    const vinculados = new Set(rutas.filter((r) => r.id !== rutaId && r.entidadId).map((r) => r.entidadId));
+    const rutaActual = rutas.find((r) => r.id === rutaId);
+    const vinculados = new Set((rutaActual?.vinculos ?? []).map((v) => v.entidadId));
     return {
       circuitos: circuitos.filter((c) => !vinculados.has(c.id)),
       tableros: tableros.filter((t) => !vinculados.has(t.id)),
     };
   },
 
-  /** La entidad real (circuito o tablero) vinculada a esta ruta, o null si no tiene vínculo o ya no existe. */
-  resolverEntidadRuta(ruta: RutaConductorPlano | null | undefined, { circuitos = [], tableros = [] }: { circuitos?: Circuito[]; tableros?: Tablero[] } = {}) {
-    if (!ruta?.entidadId) return null;
-    if (ruta.entidadTipo === "circuito") return circuitos.find((c) => c.id === ruta.entidadId) ?? null;
-    if (ruta.entidadTipo === "tablero") return tableros.find((t) => t.id === ruta.entidadId) ?? null;
-    return null;
+  /** Las entidades reales (circuitos/tableros) vinculadas a esta ruta — [] si no tiene vínculos; un vínculo a una entidad ya eliminada se omite en silencio (no revienta, no la "resucita"). */
+  resolverEntidadesRuta(ruta: RutaConductorPlano | null | undefined, { circuitos = [], tableros = [] }: { circuitos?: Circuito[]; tableros?: Tablero[] } = {}) {
+    if (!ruta?.vinculos?.length) return [];
+    return ruta.vinculos
+      .map((v) => (v.entidadTipo === "circuito" ? circuitos.find((c) => c.id === v.entidadId) : tableros.find((t) => t.id === v.entidadId)))
+      .filter((e): e is Circuito | Tablero => Boolean(e));
   },
 
   /**
@@ -198,12 +211,14 @@ export const PlanoMediator = {
       const vistas = new Set<string>();
       const entidades: { tipo: EntidadVinculadaRuta | null; id: string; nombre?: string }[] = [];
       for (const ruta of rutas) {
-        if (!ruta.entidadId || !ruta.nodoIds.includes(nodo.id)) continue;
-        const clave = `${ruta.entidadTipo}:${ruta.entidadId}`;
-        if (vistas.has(clave)) continue;
-        vistas.add(clave);
-        const entidad = ruta.entidadTipo === "circuito" ? circuitos.find((c) => c.id === ruta.entidadId) : tableros.find((t) => t.id === ruta.entidadId);
-        if (entidad) entidades.push({ tipo: ruta.entidadTipo, id: entidad.id, nombre: entidad.nombre });
+        if (!ruta.nodoIds.includes(nodo.id)) continue;
+        for (const vinculo of ruta.vinculos) {
+          const clave = `${vinculo.entidadTipo}:${vinculo.entidadId}`;
+          if (vistas.has(clave)) continue;
+          vistas.add(clave);
+          const entidad = vinculo.entidadTipo === "circuito" ? circuitos.find((c) => c.id === vinculo.entidadId) : tableros.find((t) => t.id === vinculo.entidadId);
+          if (entidad) entidades.push({ tipo: vinculo.entidadTipo, id: entidad.id, nombre: entidad.nombre });
+        }
       }
       resultado[marcador.id] = entidades;
     }

@@ -195,6 +195,7 @@ export default function App() {
     eliminarRutaConductorPlano,
     renombrarRutaConductorPlano,
     vincularRutaConductorPlano,
+    desvincularRutaConductorPlano,
     generarRutasAutomaticasCircuito,
     aplicarLongitudRutaPlano,
     marcadoresEquipoPlano,
@@ -662,6 +663,7 @@ export default function App() {
                           eliminarRutaConductorPlano={eliminarRutaConductorPlano}
                           renombrarRutaConductorPlano={renombrarRutaConductorPlano}
                           vincularRutaConductorPlano={vincularRutaConductorPlano}
+                          desvincularRutaConductorPlano={desvincularRutaConductorPlano}
                           generarRutasAutomaticasCircuito={generarRutasAutomaticasCircuito}
                           entidadesPorCajaEmpalme={entidadesPorCajaEmpalme}
                           aplicarLongitudRutaPlano={aplicarLongitudRutaPlano}

@@ -2,11 +2,11 @@
 // auditoría 2026-11-26, "verificá que no hay datos huérfanos". Bug real:
 // eliminarCircuito/eliminarTablero (useCircuitos.js) ya liberaban
 // marcadores del plano vinculados, pero nunca las rutas de conductor
-// (RutaConductorPlano.entidadId) — el <select> "Vincular a" de la ruta
-// quedaba apuntando a un id que ya no existe, sin ninguna opción visible
-// que coincidiera con su propio value. Verifica en vivo que, tras el
-// fix, eliminar el circuito deja esa ruta "— Vincular a (opcional) —"
-// de nuevo, igual que un marcador de equipo queda "Sin vincular".
+// (RutaConductorPlano.vinculos) — el chip "Circuito: ..." de la ruta
+// quedaba apuntando a un id que ya no existe. Verifica en vivo que, tras
+// el fix, eliminar el circuito quita ese chip y la ruta vuelve a
+// "— Vincular a (opcional) —", igual que un marcador de equipo queda
+// "Sin vincular".
 import { chromium } from "playwright";
 import { fileURLToPath } from "url";
 const DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -74,11 +74,17 @@ await page.waitForTimeout(250);
 assert((await panelPlano.getByText("Rutas de conductor (1)").count()) === 1, "La ruta se trazó");
 
 // --- 2. Vincularla al circuito ---
-const selectVincular = panelPlano.locator("select").filter({ has: page.locator('option:has-text("Vincular a (opcional)")') });
+// Acotado al bloque de ESTA ruta (su propio <input> de nombre) en vez
+// de filtrar el <select> por el texto de su placeholder — ese texto
+// cambia de "— Vincular a (opcional) —" a "+ Vincular otro
+// circuito/tablero" apenas hay 1 vínculo (usuario, 2026-12-08, varios
+// vínculos por ruta), así que un locator atado a ese texto se
+// desactualizaría entre el antes/después de vincular.
+const bloqueRuta = panelPlano.locator('input[value="Ruta a vincular"]').locator("xpath=../..");
+const selectVincular = bloqueRuta.locator("select");
 await selectVincular.selectOption({ label: "Circuito huérfano test" });
 await page.waitForTimeout(200);
-assert((await selectVincular.inputValue()).includes("circuito:"), "La ruta quedó vinculada al circuito (value del select = 'circuito:<id>')");
-assert((await panelPlano.getByText(/Distancia actual:/).count()) === 1, "Aparece 'Distancia actual' — el vínculo resolvió a una entidad real");
+assert((await bloqueRuta.getByText(/Circuito: Circuito huérfano test — distancia actual:/).count()) === 1, "La ruta quedó vinculada al circuito (aparece como chip con su distancia actual)");
 
 // --- 3. Eliminar el circuito desde "Circuitos y resultados" ---
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();
@@ -92,8 +98,12 @@ await page.waitForTimeout(150);
 await page.getByRole("button", { name: "Plano", exact: true }).click();
 await page.waitForTimeout(300);
 assert((await panelPlano.getByText("Rutas de conductor (1)").count()) === 1, "La ruta en sí NO se borró (solo se desvincula, mismo criterio que los marcadores)");
-assert((await selectVincular.inputValue()) === "", "Tras eliminar el circuito, el select vuelve a '— Vincular a (opcional) —' (antes del fix quedaba con un value sin ninguna opción visible coincidente)");
-assert((await panelPlano.getByText(/Distancia actual:/).count()) === 0, "Ya no muestra 'Distancia actual' — no hay entidad real que resolver");
+assert((await bloqueRuta.getByText(/Circuito: Circuito huérfano test/).count()) === 0, "Tras eliminar el circuito, el chip del vínculo desaparece (antes del fix quedaba apuntando a un id muerto)");
+// Sin ningún otro circuito/tablero en el proyecto, ya no hay candidatos
+// -> el <select> "Vincular a" directamente no se dibuja (en vez de
+// quedar con un value sin ninguna opción visible coincidente, el bug
+// original). Ausencia del select = la misma garantía, verificada distinto.
+assert((await selectVincular.count()) === 0, "Sin otros candidatos, el select 'Vincular a' no se dibuja (nada a lo que apuntar, ni vivo ni muerto)");
 
 console.log("\nErrores de página:", errores);
 assert(errores.length === 0, "Sin errores de página en todo el flujo");

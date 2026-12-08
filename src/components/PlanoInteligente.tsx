@@ -49,6 +49,7 @@ type PlanoInteligenteProps = Pick<
   | "eliminarRutaConductorPlano"
   | "renombrarRutaConductorPlano"
   | "vincularRutaConductorPlano"
+  | "desvincularRutaConductorPlano"
   | "generarRutasAutomaticasCircuito"
   | "entidadesPorCajaEmpalme"
   | "aplicarLongitudRutaPlano"
@@ -160,6 +161,7 @@ export default function PlanoInteligente({
   eliminarRutaConductorPlano,
   renombrarRutaConductorPlano,
   vincularRutaConductorPlano,
+  desvincularRutaConductorPlano,
   generarRutasAutomaticasCircuito,
   entidadesPorCajaEmpalme = {},
   aplicarLongitudRutaPlano,
@@ -395,6 +397,12 @@ export default function PlanoInteligente({
     }
     return resultado;
   }, [marcadoresEquipoPlano, equipos, circuitos]);
+
+  // Conteo de circuitos/tableros vinculados por segmento "conductor"
+  // (BACKLOG.md item 6 Parte A, usuario 2026-12-08) — puramente
+  // derivado de las rutas ya vinculadas, se lo pasa a PlanoCanvas solo
+  // para dibujarlo, nunca un dato propio del segmento.
+  const conteoVinculosPorSegmento = useMemo(() => App.plano.conteoVinculosPorSegmento(rutasConductorPlano), [rutasConductorPlano]);
 
   // Modo "equipo" — tipo/nombre/entidad elegidos ANTES de hacer click
   // en el plano (el click solo define la UBICACIÓN); mismo catálogo
@@ -1673,6 +1681,7 @@ export default function PlanoInteligente({
           habitaciones={habitacionesPlano}
           habitacionResaltadaId={habitacionResaltadaId}
           etiquetaCircuitoPorMarcadorId={etiquetaCircuitoPorMarcadorId}
+          conteoVinculosPorSegmento={conteoVinculosPorSegmento}
           escalaMetrosPorPixel={planoCalibracion?.escalaMetrosPorPixel ?? null}
           puntosGuiaPendientes={
             modo === "perspectiva"
@@ -2110,54 +2119,76 @@ export default function PlanoInteligente({
 
                     {/* Autocompletar distancia (usuario, 2026-11-22: "autocompletar la
                         distancia del circuito/alimentador desde la longitud ya trazada en
-                        el plano") — vínculo opcional a un circuito o tablero YA existente;
-                        "Usar esta longitud" copia el valor UNA vez al campo real (no un
+                        el plano") — vínculo opcional a uno o varios circuitos/tableros YA
+                        existentes (usuario, 2026-12-08, BACKLOG.md item 6 Parte A: varios
+                        circuitos que comparten físicamente el mismo tramo de ducto, mismo
+                        patrón de chips que interruptor→luminaria más abajo); "Usar esta
+                        longitud" copia el valor UNA vez a TODOS los vinculados (no un
                         sincronizado permanente, ver nota de vincularRutaConductorPlano). */}
                     {(() => {
                       const candidatos = App.plano.candidatosEntidadRuta({ circuitos, tableros, rutas: rutasConductorPlano, rutaId: r.id });
-                      const entidad = App.plano.resolverEntidadRuta(r, { circuitos, tableros });
+                      const entidades = App.plano.resolverEntidadesRuta(r, { circuitos, tableros });
+                      const hayCandidatos = candidatos.circuitos.length > 0 || candidatos.tableros.length > 0;
                       return (
                         <div style={{ marginTop: 6, paddingTop: 6, borderTop: `1px dashed ${colores.border}` }}>
-                          <select
-                            style={{ ...inputStyle(), padding: "4px 6px", fontSize: 11, width: "100%" }}
-                            value={r.entidadId ? `${r.entidadTipo}:${r.entidadId}` : ""}
-                            onChange={(e) => {
-                              if (!e.target.value) return vincularRutaConductorPlano(r.id, null, null);
-                              const [tipo, id] = e.target.value.split(":");
-                              vincularRutaConductorPlano(r.id, id, tipo as EntidadVinculadaRuta);
-                            }}
-                          >
-                            <option value="">— Vincular a (opcional) —</option>
-                            {candidatos.circuitos.length > 0 && (
-                              <optgroup label="Circuitos (distancia)">
-                                {candidatos.circuitos.map((c) => (
-                                  <option key={c.id} value={`circuito:${c.id}`}>
-                                    {c.nombre || "(sin nombre)"}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                            {candidatos.tableros.length > 0 && (
-                              <optgroup label="Tableros (alimentador)">
-                                {candidatos.tableros.map((t) => (
-                                  <option key={t.id} value={`tablero:${t.id}`}>
-                                    {t.nombre}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                          </select>
-                          {entidad && (
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginTop: 4, fontSize: 11, color: colores.textDim }}>
-                              <span>
-                                Distancia actual: {Number(("distancia" in entidad ? entidad.distancia : entidad.longitudAlimentador) || 0).toFixed(2)} m
-                              </span>
+                          {entidades.map((entidad) => {
+                            const esCircuito = "distancia" in entidad;
+                            return (
+                              <div key={entidad.id} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: colores.textMain, marginBottom: 2 }}>
+                                <span style={{ flex: 1 }}>
+                                  {esCircuito ? "Circuito" : "Tablero"}: {entidad.nombre || "(sin nombre)"} — distancia actual: {Number((esCircuito ? entidad.distancia : entidad.longitudAlimentador) || 0).toFixed(2)} m
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => desvincularRutaConductorPlano(r.id, entidad.id)}
+                                  title="Quitar vínculo"
+                                  aria-label={`Quitar vínculo con ${entidad.nombre || (esCircuito ? "circuito" : "tablero")}`}
+                                  style={{ border: "none", background: "none", color: colores.textDim, cursor: "pointer", fontSize: 12, padding: 0 }}
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            );
+                          })}
+                          {hayCandidatos && (
+                            <select
+                              style={{ ...inputStyle(), padding: "4px 6px", fontSize: 11, width: "100%" }}
+                              value=""
+                              onChange={(e) => {
+                                if (!e.target.value) return;
+                                const [tipo, id] = e.target.value.split(":");
+                                vincularRutaConductorPlano(r.id, id, tipo as EntidadVinculadaRuta);
+                              }}
+                            >
+                              <option value="">{entidades.length > 0 ? "+ Vincular otro circuito/tablero" : "— Vincular a (opcional) —"}</option>
+                              {candidatos.circuitos.length > 0 && (
+                                <optgroup label="Circuitos (distancia)">
+                                  {candidatos.circuitos.map((c) => (
+                                    <option key={c.id} value={`circuito:${c.id}`}>
+                                      {c.nombre || "(sin nombre)"}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )}
+                              {candidatos.tableros.length > 0 && (
+                                <optgroup label="Tableros (alimentador)">
+                                  {candidatos.tableros.map((t) => (
+                                    <option key={t.id} value={`tablero:${t.id}`}>
+                                      {t.nombre}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )}
+                            </select>
+                          )}
+                          {entidades.length > 0 && (
+                            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
                               <button
                                 type="button"
                                 onClick={() => aplicarLongitudRutaPlano(r.id)}
                                 style={{ background: "none", border: "none", color: colores.copper, fontWeight: 700, cursor: "pointer", padding: 0, fontSize: 11 }}
                               >
-                                Usar esta longitud ({cruces.longitudTotalConAlturaM.toFixed(2)} m)
+                                Usar esta longitud ({cruces.longitudTotalConAlturaM.toFixed(2)} m){entidades.length > 1 ? ` en los ${entidades.length} vínculos` : ""}
                               </button>
                             </div>
                           )}

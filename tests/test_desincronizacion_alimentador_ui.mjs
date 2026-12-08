@@ -98,11 +98,11 @@ await page.waitForTimeout(200);
 // --- 3. Vincular la ruta al TABLERO recién creado, y sincronizar una vez ---
 await panelPlano.locator("select").filter({ hasText: "Vincular a" }).selectOption({ label: "Tablero plano" });
 await page.waitForTimeout(150);
-assert(await panelPlano.getByText(/Distancia actual: 1\.00 m/).isVisible(), "Antes de aplicar nada, muestra la longitud ACTUAL del tablero (1m, la que pusimos al crearlo)");
+assert(await panelPlano.getByText(/Tablero: Tablero plano — distancia actual: 1\.00 m/).isVisible(), "Antes de aplicar nada, muestra la longitud ACTUAL del tablero (1m, la que pusimos al crearlo)");
 
 await panelPlano.getByRole("button", { name: /Usar esta longitud/ }).click();
 await page.waitForTimeout(200);
-assert(await panelPlano.getByText(/Distancia actual: 4\.9\d m/).isVisible(), "Tras 'Usar esta longitud', ya refleja los ~5m de la ruta trazada");
+assert(await panelPlano.getByText(/Tablero: Tablero plano — distancia actual: 4\.9\d m/).isVisible(), "Tras 'Usar esta longitud', ya refleja los ~5m de la ruta trazada");
 
 // --- 4. Ir a Tableros: recién sincronizado, SIN advertencia ---
 // (el acordeón del tablero ya quedó expandido solo al crearlo — ver

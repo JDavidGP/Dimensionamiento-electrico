@@ -232,26 +232,46 @@ futuras" para después de publicar, no se implementan en el camino.
   en una instalación real), pero surgió esta idea alternativa en su
   lugar, que son en realidad 2 partes distintas:
 
-  **Parte A — conteo de conductores por ducto (alcance acordado,
-  simplificado):** el Plano muestra solo el ducto/tubería por donde
-  transitan los conductores, con la CANTIDAD que pasa por ahí (un
-  número, no un color por conductor) — cantidad que va bajando tramo a
-  tramo a medida que los conductores se derivan hacia sus consumidores
-  en cada caja (comportamiento real correcto: menos conductores cuanto
-  más lejos del tablero). El usuario descartó explícitamente mostrar
-  colores por fase/neutro/tierra/retorno o un detalle por doble click
-  en esta primera versión — "por el momento está bien que el plano
-  solo muestre la cantidad".
-  - **Qué falta (el cambio de datos real detrás del conteo):** hoy
-    `RutaConductorPlano.entidadId` vincula una ruta a **un solo**
-    circuito o tablero (ver `modules/plano/tipos.ts`). Si 3 circuitos
-    comparten físicamente un ducto, hoy se trazan como 3 rutas
-    superpuestas, cada una con su propio vínculo — el número no
-    sumaría correctamente sin antes permitir vincular **varios**
-    circuitos a la MISMA ruta trazada (cambiar `entidadId: string |
-    null` a una lista). Ese cambio de vínculo múltiple es el trabajo
-    real, no el conteo en sí (una vez hecho, sumar conductores por
-    circuito vinculado — fases/tiene tierra — es directo).
+  **Parte A — conteo de conductores por ducto — RESUELTA (2026-12-08).**
+  El Plano muestra solo el ducto/tubería por donde transitan los
+  conductores, con la CANTIDAD que pasa por ahí (un número, no un
+  color por conductor) — cantidad que va bajando tramo a tramo a
+  medida que los conductores se derivan hacia sus consumidores en
+  cada caja. Decidido con el usuario vía `AskUserQuestion` (2
+  preguntas, ambas con la opción recomendada): (1) "cantidad" =
+  cantidad de CIRCUITOS/TABLEROS vinculados a esa ruta (mismo criterio
+  simplificado que ya usa el bloque de diámetro de tubo REBT —
+  NO fases+neutro+tierra reales por circuito, eso sería mucho más
+  trabajo y no es lo que ya existe en el resto de la app); (2) se
+  dibuja SOBRE el ducto en el Plano mismo (no solo en la lista
+  lateral).
+  - **Cambio de datos implementado:** `RutaConductorPlano.entidadId`
+    (uno solo) → `RutaConductorPlano.vinculos: {entidadId,
+    entidadTipo}[]` (varios) — ver `modules/plano/tipos.ts`. Si varios
+    circuitos comparten físicamente un ducto, ya NO hace falta trazar
+    rutas superpuestas: se traza UNA sola ruta para el tramo
+    compartido y se vincula a todos los circuitos que pasan por ahí
+    (chips, mismo patrón que interruptor→luminaria), más una ruta
+    propia por cada tramo donde se separan.
+  - **Dónde vive:** `modules/plano/index.ts` (vincularRutaConductor
+    ahora agrega en vez de reemplazar, nuevo desvincularRutaConductor,
+    migrarRutaConductor para proyectos guardados con el formato
+    viejo, conteoVinculosPorSegmento calcula el conteo por tramo),
+    `core/mediators/PlanoMediator.ts` (candidatosEntidadRuta ya NO
+    excluye globalmente — un circuito puede estar en varias rutas
+    seguidas, mismo criterio que controlaMarcadorIds;
+    resolverEntidadesRuta devuelve una lista; entidadesPorCajaEmpalme
+    sigue funcionando igual, ahora recorriendo varios vínculos por
+    ruta), `PlanoInteligente.tsx` (UI de chips + "Usar esta longitud"
+    aplica a TODOS los vínculos a la vez), `PlanoCanvas.tsx` (dibuja
+    "N×" sobre el segmento, mismo lado que el espesor de pared — libre
+    ahí porque espesor es solo para "pared"), `modules/validacion/
+    referencial.ts` (la detección de rutas huérfanas ahora reporta
+    cada vínculo roto por separado, sin afectar los vínculos sanos de
+    la misma ruta). Test `tests/test_conteo_ducto_ui.mjs` + los ya
+    existentes de vínculo/huérfanos reescritos para la nueva forma.
+  - **Pendiente real (no es parte de esto):** el Informe técnico
+    todavía no lista los ductos con su conteo (ver más abajo).
 
   **Parte B — conexión interactiva en caja de empalme (idea aparte,
   sin acotar todavía):** doble click en una caja de empalme para

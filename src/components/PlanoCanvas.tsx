@@ -115,6 +115,8 @@ interface PlanoCanvasProps {
   puertasCandidatas?: LineaCandidata[];
   candidatosTriangulacion?: Punto[];
   conexionesDiagrama?: ConexionDiagramaEnPlano[];
+  /** Cantidad de circuitos/tableros vinculados que pasan por cada segmento "conductor" (clave: App.plano.conteoVinculosPorSegmento) — BACKLOG.md item 6 Parte A, usuario 2026-12-08. Solo trae claves con count > 0; un segmento ausente no dibuja nada. */
+  conteoVinculosPorSegmento?: Record<string, number>;
   onClickImagen?: (puntoImagen: Punto) => void;
   onContextMenuImagen?: (puntoImagen: Punto) => void;
   onClickMarcador?: (marcador: MarcadorEquipoPlano) => void;
@@ -172,6 +174,7 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
     puertasCandidatas = [],
     candidatosTriangulacion = [],
     conexionesDiagrama = [],
+    conteoVinculosPorSegmento = {},
     onClickImagen,
     onContextMenuImagen,
     onClickMarcador,
@@ -827,6 +830,27 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
                         transform={`rotate(${etiquetaEspesor.angulo} ${etiquetaEspesor.x} ${etiquetaEspesor.y})`}
                       >
                         {(seg.espesorM * 100).toFixed(1)}cm
+                      </text>
+                    )}
+                    {/* Conteo de circuitos/tableros vinculados que comparten
+                        este tramo de ducto (usuario, 2026-12-08, BACKLOG.md
+                        item 6 Parte A: "el plano muestra... la cantidad que
+                        va bajando tramo a tramo"). Mismo lado que el espesor
+                        (offset +1, libre acá porque espesor es solo para
+                        "pared") — nunca se dibuja un "0", esa clave
+                        simplemente no viene en el mapa. */}
+                    {esConductor && conteoVinculosPorSegmento[claveSegmento] > 0 && (
+                      <text
+                        x={etiquetaEspesor.x}
+                        y={etiquetaEspesor.y}
+                        textAnchor="middle"
+                        fontSize={11 / transformVista.zoom}
+                        fontWeight={700}
+                        fill={colores.copper}
+                        pointerEvents="none"
+                        transform={`rotate(${etiquetaEspesor.angulo} ${etiquetaEspesor.x} ${etiquetaEspesor.y})`}
+                      >
+                        {conteoVinculosPorSegmento[claveSegmento]}×
                       </text>
                     )}
                   </Fragment>

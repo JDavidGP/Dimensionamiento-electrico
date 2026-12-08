@@ -536,33 +536,36 @@ export function validarIntegridadReferencial(
     }
   });
 
-  // Rutas de conductor del plano con entidadId apuntando a un circuito o
-  // tablero que YA NO EXISTE — red de seguridad por si un proyecto
+  // Rutas de conductor del plano con un vínculo apuntando a un circuito
+  // o tablero que YA NO EXISTE — red de seguridad por si un proyecto
   // guardado antes de que eliminarCircuito/eliminarTablero liberaran
   // esta referencia (bug real, auditoría 2026-11-26) quedó con el dato
   // huérfano; de acá en adelante no debería volver a pasar, pero esto
   // lo detecta y avisa si ya pasó. Mismo criterio que "Referencia a
   // tablero inexistente" en validarCircuito: ERROR, no advertencia —
-  // es un dato roto, no solo incompleto.
+  // es un dato roto, no solo incompleto. Generalizado a varios vínculos
+  // por ruta (usuario, 2026-12-08, BACKLOG.md item 6 Parte A): cada
+  // vínculo huérfano se reporta por separado, el resto de los vínculos
+  // sanos de esa misma ruta no se ven afectados.
   const idsCircuitosRuta = new Set(circuitos.map((c) => c.id));
   const idsTablerosRuta = new Set(listaTableros.map((t) => t.id));
   rutasConductorPlano.forEach((ruta) => {
-    if (!ruta.entidadId) return;
-    const existe =
-      ruta.entidadTipo === "tablero" ? idsTablerosRuta.has(ruta.entidadId) : idsCircuitosRuta.has(ruta.entidadId);
-    if (!existe) {
-      entradas.push(
-        crearEntrada({
-          id: ruta.id || ruta.entidadId,
-          tipo: "rutaConductor",
-          nombre: ruta.nombre || "Ruta de conductor",
-          parentId: proj.id,
-          estado: ESTADOS.ERROR,
-          resumen: "Ruta del plano huérfana",
-          problemas: [`Vinculada a ${ruta.entidadTipo || "entidad"} inexistente (${ruta.entidadId})`],
-        })
-      );
-    }
+    (ruta.vinculos ?? []).forEach((vinculo) => {
+      const existe = vinculo.entidadTipo === "tablero" ? idsTablerosRuta.has(vinculo.entidadId) : idsCircuitosRuta.has(vinculo.entidadId);
+      if (!existe) {
+        entradas.push(
+          crearEntrada({
+            id: `${ruta.id || "ruta"}:${vinculo.entidadId}`,
+            tipo: "rutaConductor",
+            nombre: ruta.nombre || "Ruta de conductor",
+            parentId: proj.id,
+            estado: ESTADOS.ERROR,
+            resumen: "Ruta del plano huérfana",
+            problemas: [`Vinculada a ${vinculo.entidadTipo || "entidad"} inexistente (${vinculo.entidadId})`],
+          })
+        );
+      }
+    });
   });
 
   return entradas;

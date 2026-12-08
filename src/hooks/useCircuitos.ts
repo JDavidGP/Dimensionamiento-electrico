@@ -318,43 +318,51 @@ export function useCircuitos() {
     const segmentosPared = segmentosPlano.filter((s) => s.tipo === "pared");
     const resultado: { entidadId: string; entidadTipo: EntidadVinculadaRuta; rutaNombre: string; valorActual: number; valorEsperado: number }[] = [];
     for (const ruta of rutasConductorPlano) {
-      if (!ruta.entidadId || !ruta.entidadTipo) continue;
-      // Union Circuito|Tablero sin discriminante compartido — se
-      // resuelve el valor acá mismo, por rama, en vez de guardar un
-      // `entidad` combinado que TS no puede volver a angostar con un
-      // segundo ternario sobre la misma condición.
-      let valorActual: number | undefined;
-      if (ruta.entidadTipo === "circuito") {
-        const circuito = circuitos.find((c) => c.id === ruta.entidadId);
-        if (!circuito) continue;
-        valorActual = circuito.distancia;
-      } else {
-        const tablero = tableros.find((t) => t.id === ruta.entidadId);
-        if (!tablero) continue;
-        valorActual = tablero.longitudAlimentador;
-      }
-      if (valorActual == null) continue;
-      const { longitudTotalConAlturaM } = App.plano.calcularLongitudEsperadaRuta(
-        ruta,
-        nodosPlano,
-        segmentosPared,
-        marcadoresEquipoPlano,
-        equipos,
-        habitacionesPlano,
-        alturaTechoPlanoM
-      );
-      const diferenciaM = Math.abs(Number(valorActual) - longitudTotalConAlturaM);
-      // 2cm de tolerancia — ruido de redondeo (el campo real queda
-      // redondeado a cm, ver aplicarLongitudRutaPlano), no una
-      // diferencia real que valga la pena avisar.
-      if (diferenciaM > 0.02) {
-        resultado.push({
-          entidadId: ruta.entidadId,
-          entidadTipo: ruta.entidadTipo,
-          rutaNombre: ruta.nombre,
-          valorActual: Number(valorActual),
-          valorEsperado: longitudTotalConAlturaM,
-        });
+      if (!ruta.vinculos?.length) continue;
+      let longitudTotalConAlturaM: number | null = null;
+      for (const vinculo of ruta.vinculos) {
+        // Union Circuito|Tablero sin discriminante compartido — se
+        // resuelve el valor acá mismo, por rama, en vez de guardar un
+        // `entidad` combinado que TS no puede volver a angostar con un
+        // segundo ternario sobre la misma condición.
+        let valorActual: number | undefined;
+        if (vinculo.entidadTipo === "circuito") {
+          const circuito = circuitos.find((c) => c.id === vinculo.entidadId);
+          if (!circuito) continue;
+          valorActual = circuito.distancia;
+        } else {
+          const tablero = tableros.find((t) => t.id === vinculo.entidadId);
+          if (!tablero) continue;
+          valorActual = tablero.longitudAlimentador;
+        }
+        if (valorActual == null) continue;
+        // La misma ruta puede tener varios vínculos — la longitud
+        // esperada es la MISMA para todos (es una sola geometría
+        // trazada), se calcula una sola vez y se reusa.
+        if (longitudTotalConAlturaM == null) {
+          longitudTotalConAlturaM = App.plano.calcularLongitudEsperadaRuta(
+            ruta,
+            nodosPlano,
+            segmentosPared,
+            marcadoresEquipoPlano,
+            equipos,
+            habitacionesPlano,
+            alturaTechoPlanoM
+          ).longitudTotalConAlturaM;
+        }
+        const diferenciaM = Math.abs(Number(valorActual) - longitudTotalConAlturaM);
+        // 2cm de tolerancia — ruido de redondeo (el campo real queda
+        // redondeado a cm, ver aplicarLongitudRutaPlano), no una
+        // diferencia real que valga la pena avisar.
+        if (diferenciaM > 0.02) {
+          resultado.push({
+            entidadId: vinculo.entidadId,
+            entidadTipo: vinculo.entidadTipo,
+            rutaNombre: ruta.nombre,
+            valorActual: Number(valorActual),
+            valorEsperado: longitudTotalConAlturaM,
+          });
+        }
       }
     }
     return resultado;
@@ -1730,10 +1738,18 @@ export function useCircuitos() {
   // longitud al campo real — UNA sola vez por click, no un sincronizado
   // permanente (el campo sigue siendo la fuente editable de siempre,
   // igual que antes de vincular nada).
-  function vincularRutaConductorPlano(rutaId: string, entidadId: string | null, entidadTipo: EntidadVinculadaRuta | null): void {
+  function vincularRutaConductorPlano(rutaId: string, entidadId: string, entidadTipo: EntidadVinculadaRuta): void {
     guardarPuntoDeshacerPlano();
     setRutasConductorPlano(
       rutasConductorPlano.map((r) => (r.id === rutaId ? App.plano.vincularRutaConductor(r, entidadId, entidadTipo) : r))
+    );
+  }
+
+  /** Quita UN vínculo puntual de la ruta (sus demás vínculos, si tiene más, quedan intactos) — contraparte de vincularRutaConductorPlano. */
+  function desvincularRutaConductorPlano(rutaId: string, entidadId: string): void {
+    guardarPuntoDeshacerPlano();
+    setRutasConductorPlano(
+      rutasConductorPlano.map((r) => (r.id === rutaId ? App.plano.desvincularRutaConductor(r, entidadId) : r))
     );
   }
 
@@ -1818,13 +1834,16 @@ export function useCircuitos() {
   /**
    * Copia la longitud YA calculada (trazado + cruces de pared +, si
    * corresponde, la bajada/subida real hasta el equipo del extremo —
-   * ver modules/plano/alturaInstalacion.ts) de una ruta vinculada al
-   * campo real del circuito/tablero que señala. No hace nada si la
-   * ruta no está vinculada.
+   * ver modules/plano/alturaInstalacion.ts) de una ruta a TODOS los
+   * circuitos/tableros vinculados a ella (usuario, 2026-12-08: una
+   * misma ruta puede tener varios vínculos cuando comparten el mismo
+   * tramo físico — la longitud trazada es una sola geometría, se
+   * aplica igual a cada uno). No hace nada si la ruta no está
+   * vinculada a nada.
    */
   function aplicarLongitudRutaPlano(rutaId: string): void {
     const ruta = rutasConductorPlano.find((r) => r.id === rutaId);
-    if (!ruta?.entidadId) return;
+    if (!ruta?.vinculos?.length) return;
     const segmentosPared = segmentosPlano.filter((s) => s.tipo === "pared");
     const { longitudTotalConAlturaM } = App.plano.calcularLongitudEsperadaRuta(
       ruta,
@@ -1840,10 +1859,12 @@ export function useCircuitos() {
     // a mano ni la medida de espesor tienen esa exactitud) y ensucia
     // el campo si el instalador lo ve/edita después.
     const distanciaRedondeada = Math.round(longitudTotalConAlturaM * 100) / 100;
-    if (ruta.entidadTipo === "circuito") {
-      actualizarDistanciaCircuito(ruta.entidadId, distanciaRedondeada);
-    } else if (ruta.entidadTipo === "tablero") {
-      editarTablero(ruta.entidadId, { longitudAlimentador: distanciaRedondeada });
+    for (const vinculo of ruta.vinculos) {
+      if (vinculo.entidadTipo === "circuito") {
+        actualizarDistanciaCircuito(vinculo.entidadId, distanciaRedondeada);
+      } else if (vinculo.entidadTipo === "tablero") {
+        editarTablero(vinculo.entidadId, { longitudAlimentador: distanciaRedondeada });
+      }
     }
   }
 
@@ -2172,7 +2193,7 @@ export function useCircuitos() {
     setNodosPlano((cargado.plano?.nodos ?? []) as NodoPlano[]);
     setSegmentosPlano((cargado.plano?.segmentos ?? []) as SegmentoPlano[]);
     setHabitacionesPlano((cargado.plano?.habitaciones ?? []) as HabitacionPlano[]);
-    setRutasConductorPlano((cargado.plano?.rutasConductor ?? []) as RutaConductorPlano[]);
+    setRutasConductorPlano(((cargado.plano?.rutasConductor ?? []) as unknown[]).map(App.plano.migrarRutaConductor));
     setMarcadoresEquipoPlano(((cargado.plano?.marcadoresEquipo ?? []) as unknown[]).map(App.plano.migrarMarcadorEquipo));
     setCircuitoActivoId(cargado.circuitos[0]?.id ?? null);
     setAvisoArchivo(`Proyecto "${cargado.proyecto.nombre}" cargado.`);
@@ -2333,6 +2354,7 @@ export function useCircuitos() {
     eliminarRutaConductorPlano,
     renombrarRutaConductorPlano,
     vincularRutaConductorPlano,
+    desvincularRutaConductorPlano,
     generarRutasAutomaticasCircuito,
     aplicarLongitudRutaPlano,
     marcadoresEquipoPlano,

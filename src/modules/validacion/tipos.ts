@@ -87,8 +87,8 @@ export interface MarcadorEquipoPlano {
 export interface RutaConductorPlano {
   id?: string;
   nombre?: string;
-  entidadId?: string | null;
-  entidadTipo?: "circuito" | "tablero" | null;
+  /** Uno por circuito/tablero vinculado — más de uno cuando comparten físicamente el mismo tramo de ducto (ver modules/plano/tipos.ts). */
+  vinculos?: { entidadId: string; entidadTipo: "circuito" | "tablero" }[];
 }
 
 export interface Proyecto {

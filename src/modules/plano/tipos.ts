@@ -48,15 +48,28 @@ export interface HabitacionPlano {
 
 export type EntidadVinculadaRuta = "circuito" | "tablero";
 
+export interface VinculoRutaConductor {
+  entidadId: string;
+  /** "circuito" (distancia del circuito) o "tablero" (longitudAlimentador) — qué campo autocompletar. */
+  entidadTipo: EntidadVinculadaRuta;
+}
+
 export interface RutaConductorPlano {
   id: string;
   nodoIds: string[];
   nombre: string;
   longitudM: number;
-  /** Circuito o tablero cuya distancia/alimentador se puede autocompletar desde esta ruta (ver vincularRutaConductor, PlanoMediator.candidatosEntidadRuta). null = sin vincular. */
-  entidadId: string | null;
-  /** "circuito" (distancia del circuito) o "tablero" (longitudAlimentador) — qué campo autocompletar. null si entidadId es null. */
-  entidadTipo: EntidadVinculadaRuta | null;
+  /**
+   * Circuitos y/o tableros cuya distancia/alimentador se puede
+   * autocompletar desde esta ruta (ver vincularRutaConductor,
+   * PlanoMediator.candidatosEntidadRuta). Más de uno cuando varios
+   * comparten FÍSICAMENTE el mismo tramo de ducto (usuario, 2026-12-08,
+   * BACKLOG.md item 6, Parte A) — antes de esto, ese caso se trazaba
+   * como N rutas superpuestas, cada una con su propio vínculo único,
+   * lo que impedía sumar correctamente cuántos conductores pasan por
+   * ahí. [] = sin vincular.
+   */
+  vinculos: VinculoRutaConductor[];
 }
 
 export interface MarcadorEquipoPlano {

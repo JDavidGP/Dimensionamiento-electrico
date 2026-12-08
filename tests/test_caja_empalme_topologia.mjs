@@ -17,7 +17,7 @@ function marcadorCaja(id, x, y, nombre = "") {
   return { id, punto: { x, y }, tipo: "caja_empalme", entidadId: null, nombre, controlaMarcadorIds: [] };
 }
 function ruta(id, nodoIds, entidadId = null, entidadTipo = null) {
-  return { id, nodoIds, nombre: "Ruta sin nombre", longitudM: 0, entidadId, entidadTipo };
+  return { id, nodoIds, nombre: "Ruta sin nombre", longitudM: 0, vinculos: entidadId ? [{ entidadId, entidadTipo }] : [] };
 }
 
 const nodos = [nodo("A", 0, 0), nodo("B", 3, 0), nodo("C", 6, 0)];
@@ -74,6 +74,16 @@ const r5 = App.plano.entidadesPorCajaEmpalme({
   tableros,
 });
 assert(r5["caja1"].length === 1, `El mismo circuito con 2 rutas que tocan la caja no se duplica (real: ${r5["caja1"].length})`);
+
+// --- 6b. UNA SOLA ruta con VARIOS vínculos (tramo compartido, usuario 2026-12-08) -> todos aparecen ---
+const r6b = App.plano.entidadesPorCajaEmpalme({
+  marcadores: [marcadorCaja("caja1", 3, 0)],
+  nodos,
+  rutas: [{ id: "r1", nodoIds: ["A", "B", "C"], nombre: "Compartida", longitudM: 0, vinculos: [{ entidadId: "circ1", entidadTipo: "circuito" }, { entidadId: "tab1", entidadTipo: "tablero" }] }],
+  circuitos,
+  tableros,
+});
+assert(r6b["caja1"].length === 2, `UNA ruta con 2 vínculos (circuito + tablero) reporta AMBOS (real: ${r6b["caja1"].length})`);
 
 // --- 6. Ruta vinculada a un id de entidad que ya NO existe -> no revienta, no la cuenta ---
 const r6 = App.plano.entidadesPorCajaEmpalme({
