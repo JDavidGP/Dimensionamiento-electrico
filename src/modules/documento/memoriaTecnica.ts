@@ -52,6 +52,7 @@ function filaCircuito(circuito: Circuito, equipos: Equipo[], resultados: Resulta
     unidadSeccion: r?.ok ? r.unidadSeccion : null,
     breaker: r?.ok ? r.breaker : null,
     caidaPct: r?.ok ? r.caidaPct : null,
+    seccionProteccion: r?.ok ? r.seccionProteccion : null,
     distanciaM: numeroOnull(circuito.distancia),
     advertencias: r?.ok ? r.advertencias ?? [] : [],
     error: r && !r.ok ? r.error : r ? null : "Sin calcular todavía.",

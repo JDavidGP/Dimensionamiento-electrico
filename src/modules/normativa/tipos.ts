@@ -106,6 +106,21 @@ export interface Normativa {
    * esto es opt-OUT por normativa, no un cambio global.
    */
   fasesDisponibles?: Fases[];
+  /**
+   * Sección mínima del conductor de protección (tierra) dada la sección
+   * de fase ya elegida — usuario, 2026-12-08, hueco encontrado en la
+   * auditoría de "puesta a tierra": el Circuito nunca calculaba ni
+   * mostraba este dato. Campo OPCIONAL del contrato a propósito (mismo
+   * criterio que `canalizaciones`): solo IEC_ES lo tiene implementado
+   * por ahora (ITC-BT-19 §2.3, Tabla 2 — verificada contra el texto
+   * oficial del BOE). NEC/CIEN necesitan su propia tabla (NEC Tabla
+   * 250.122, por amperaje del breaker, no por sección de fase) — no se
+   * inventan esos valores sin verificarlos primero contra el texto
+   * real (ver BACKLOG.md). Si la normativa no define esta función, el
+   * llamador simplemente no muestra el dato (no se fuerza ni se oculta
+   * el hueco con un valor adivinado).
+   */
+  seccionConductorProteccion?: (datos: { seccionFaseMm2: number }) => { seccion: string; areaMm2: number } | null;
   validado: boolean;
   notaValidacion: string;
 }

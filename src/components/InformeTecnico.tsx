@@ -262,7 +262,7 @@ export default function InformeTecnico({
                     {celda(c.cantidadEquipos)}
                     {celda(c.ok ? `${formatoNumero(c.potenciaW, 0)} W` : "—", { textAlign: "right" })}
                     {celda(c.ok ? `${formatoNumero(c.corrienteA)} A` : "—", { textAlign: "right" })}
-                    {celda(c.ok ? `${c.seccion} ${c.unidadSeccion}` : "—")}
+                    {celda(c.ok ? `${c.seccion} ${c.unidadSeccion}${c.seccionProteccion != null ? ` (PE ${c.seccionProteccion} ${c.unidadSeccion})` : ""}` : "—")}
                     {celda(c.ok ? `${c.breaker}A` : "—", { textAlign: "right" })}
                     {celda(c.ok ? `${formatoNumero(c.caidaPct)}%` : "—", { textAlign: "right" })}
                   </tr>

@@ -142,6 +142,8 @@ export function calcularCircuito(circuito: Circuito, equipos: Equipo[], normativ
     );
     if (advertencia) advertencias.push(advertencia);
 
+    const proteccion = normativa.seccionConductorProteccion?.({ seccionFaseMm2: areaMm2 }) ?? null;
+
     return {
       ok: true,
       id: circuito.id,
@@ -168,6 +170,8 @@ export function calcularCircuito(circuito: Circuito, equipos: Equipo[], normativ
       breaker,
       claseCircuitoREBT: claseCircuito,
       cargaNoLinealMayoritaria,
+      seccionProteccion: proteccion?.seccion ?? null,
+      areaMm2Proteccion: proteccion?.areaMm2 ?? null,
       advertencias,
       notaDimensionamiento: `Conductor y breaker calculados sobre carga de demanda ${normativa.id}, no sobre estimada de uso.`,
     };

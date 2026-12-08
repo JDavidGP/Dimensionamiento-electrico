@@ -528,3 +528,55 @@ futuras" para después de publicar, no se implementan en el camino.
   reglamento consolidado del BOE); solo se corrigió de qué norma vienen.
   `npx tsc --noEmit` limpio tras el cambio.
 
+### 12. Puesta a tierra — hueco grande encontrado (2026-12-08), PARCIALMENTE resuelto
+- **De dónde salió:** "sigamos revisando el núcleo, busquemos más
+  huecos" — auditoría dedicada a puesta a tierra, a pedido del usuario
+  tras cerrar el item 6 (caja de empalme).
+- **Hallazgo:** "Puesta a tierra" era puramente un símbolo decorativo
+  (`puesta_tierra` en `bibliotecaComponentes.ts`, `entidadVinculada:
+  null`) — CERO dato real en todo el programa. Ni el `Circuito` tenía
+  campo de conductor de protección (si lleva uno, ni su sección), ni
+  existía la tabla REBT de sección mínima (ITC-BT-19 §2.3, Tabla 2) ni
+  el equivalente NEC (Tabla 250.122), ni cálculo de electrodo/
+  resistencia de tierra, ni se registraba el esquema de red (TN-S/
+  TN-C/TT/IT) en ningún lado — a pesar de que GFCI/diferencial dependen
+  conceptualmente de que exista una puesta a tierra funcional.
+- **Decisión del usuario (`AskUserQuestion`):** para esta versión de
+  entrega, resolver solo la opción recomendada — **conductor de
+  protección por circuito**. El electrodo/resistencia de tierra y el
+  esquema de red (TN/TT/IT) quedan para la PRÓXIMA versión, como
+  solución más estructural — "me gusta mucho más que sea seguro este
+  programa".
+- **Implementado — conductor de protección por circuito:**
+  `Normativa.seccionConductorProteccion` (campo opcional del contrato,
+  `modules/normativa/tipos.ts`), implementado SOLO para IEC_ES
+  (`modules/normativa/iec/es.ts`) con la Tabla 2 de ITC-BT-19 §2.3,
+  texto oficial leído directo del BOE (edición consolidada, última
+  modificación 3-sep-2025): S≤16→S, 16<S≤35→16, S>35→S/2 (rama no
+  alcanzable todavía con el catálogo actual, que no pasa de 35mm², pero
+  implementada correcta igual). `ResultadoCircuitoOk.seccionProteccion`
+  /`.areaMm2Proteccion` (null si la normativa no lo define todavía).
+  Visible en "Circuitos y resultados" (`PE=X mm²` junto a la sección) y
+  en el Informe técnico (`(PE X mm²)` en la columna Calibre). Tests
+  `test_conductor_proteccion_puro.mjs` + `test_conductor_proteccion_ui.mjs`.
+- **NEC/CIEN — explícitamente SIN implementar, no se inventa:** la
+  Tabla 250.122 (sección mínima del conductor de protección según el
+  amperaje del breaker, NO según la sección de fase — estructura
+  distinta a REBT) no está verificada contra el texto oficial en esta
+  sesión — `seccionConductorProteccion` queda `undefined` para NEC/CIEN
+  a propósito, el campo del resultado queda en `null`, nunca se
+  inventa un valor. Pendiente: conseguir el texto real de NEC 250.122
+  (y el de CIEN si aplica) antes de implementarlo.
+- **Qué falta (explícitamente pospuesto a la próxima versión):**
+  - Lo mismo para alimentadores/tableros (`calcularAlimentador.ts` no
+    pasa por este cálculo todavía — hoy es solo por circuito).
+  - Electrodo/resistencia de tierra a nivel de proyecto completo (tipo
+    de electrodo, resistividad del terreno, fórmulas R=0,8ρ/P / ρ/L /
+    2ρ/L, límites 24V/50V — todo esto SÍ está en el texto oficial del
+    BOE que ya leímos, §9-12 de la parte general del reglamento, pero
+    no implementado).
+  - Esquema de red (TN-S/TN-C/TT/IT) — no se registra en ningún lado;
+    de esto depende tanto la sensibilidad exigida al diferencial como
+    si el neutro puede combinarse con la protección (conductor CPN,
+    ITC-BT-24).
+

@@ -84,6 +84,15 @@ export interface ResultadoCircuitoOk {
   claseCircuitoREBT: ClaseCircuitoREBT;
   /** NEC 310.15(E)(1)(3): en un trifásico de 4 hilos, ¿la mayor parte de la carga (por potencia real, no por presencia) es no lineal? Si es true, el neutro cuenta como conductor portador de corriente — ver conductoresPortadoresCorriente en ajusteAgrupamientoNEC.ts. Siempre false para mono/bi (ese caso ya cuenta el neutro de por sí). */
   cargaNoLinealMayoritaria: boolean;
+  /**
+   * Sección mínima del conductor de protección (tierra) — null cuando
+   * la normativa activa todavía no define `seccionConductorProteccion`
+   * (ver modules/normativa/tipos.ts). Solo IEC_ES la calcula por ahora
+   * (ITC-BT-19 §2.3, Tabla 2); NEC/CIEN necesitan su propia tabla
+   * (250.122, por amperaje de breaker) todavía sin verificar.
+   */
+  seccionProteccion: string | null;
+  areaMm2Proteccion: number | null;
   advertencias: string[];
   notaDimensionamiento: string;
 }

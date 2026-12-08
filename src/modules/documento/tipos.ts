@@ -81,6 +81,8 @@ export interface FilaCircuito {
   unidadSeccion: string | null;
   breaker: number | null;
   caidaPct: number | null;
+  /** Sección del conductor de protección (tierra) — null cuando la normativa activa todavía no la calcula (ver Normativa.seccionConductorProteccion). */
+  seccionProteccion: string | null;
   /** Distancia (m) del circuito — el mismo campo que "Usar esta longitud" del Plano sincroniza (ya incluye el extra de cruce de pared, si se sincronizó). null = no cargada. Ver resumenMaterialesPorCalibre. */
   distanciaM: number | null;
   advertencias: string[];

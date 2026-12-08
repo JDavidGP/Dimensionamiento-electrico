@@ -214,7 +214,8 @@ export default function TablaResultados({
                 </div>
                 {r?.ok && (
                   <div style={{ fontFamily: fuentes.mono, fontSize: 12, color: colores.textDim, marginTop: 2 }}>
-                    {redondearMostrar(r.potenciaTotal)}W · I={r.corriente.toFixed(2)}A · {r.seccion} {r.unidadSeccion} · ΔV={r.caidaPct.toFixed(2)}% ·{" "}
+                    {redondearMostrar(r.potenciaTotal)}W · I={r.corriente.toFixed(2)}A · {r.seccion} {r.unidadSeccion}
+                    {r.seccionProteccion != null && <> · PE={r.seccionProteccion} {r.unidadSeccion}</>} · ΔV={r.caidaPct.toFixed(2)}% ·{" "}
                     <span style={{ color: r.breaker ? colores.copper : colores.error, fontWeight: 700 }}>{r.breaker ? `${r.breaker}A` : "sin breaker seguro"}</span>
                   </div>
                 )}

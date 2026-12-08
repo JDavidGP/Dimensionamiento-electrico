@@ -68,6 +68,32 @@ const demanda100: ReglaDemanda = (potenciasW) => {
 // verificación extra conservadora (cada segmento individual tampoco
 // puede exceder el total permitido), mientras el chequeo acumulado
 // sigue siendo el que de verdad hace valer el límite real de la norma.
+// Conductor de protección (tierra) — ITC-BT-19 §2.3 (RD 842/2002),
+// Tabla 2, texto oficial leído directo del BOE (edición consolidada,
+// última modificación 3-sep-2025) — usuario, 2026-12-08, auditoría de
+// "puesta a tierra": el Circuito nunca calculaba este dato. Cita
+// literal: "para los conductores de protección que estén constituidos
+// por el mismo metal que los conductores de fase o polares, tendrán
+// una sección mínima igual a la fijada en la tabla 2, en función de la
+// sección de los conductores de fase o polares de la instalación".
+//   S ≤ 16          → S (misma sección que la fase)
+//   16 < S ≤ 35     → 16 mm²
+//   S > 35          → S/2
+// NOTA DE ALCANCE: el (*) de la tabla real exige un mínimo de 2,5mm²
+// (con protección mecánica) o 4mm² (sin ella) SOLO cuando el conductor
+// de protección NO forma parte de la misma canalización que los
+// conductores de fase — caso que esta app no modela (siempre asume
+// que corre junto con la fase, en el mismo cable/tubo, el caso típico
+// residencial/comercial) — no se inventa esa distinción sin que el
+// usuario confirme que aplica. El catálogo IEC_ES hoy no pasa de
+// 35mm² (ver ORDEN_MM2_IEC en _base.ts), así que la rama ">35" queda
+// documentada para cuando el catálogo crezca, pero no es alcanzable
+// todavía con los calibres reales disponibles.
+function seccionConductorProteccionREBT({ seccionFaseMm2 }: { seccionFaseMm2: number }): { seccion: string; areaMm2: number } {
+  const resultadoMm2 = seccionFaseMm2 <= 16 ? seccionFaseMm2 : seccionFaseMm2 <= 35 ? 16 : seccionFaseMm2 / 2;
+  return { seccion: String(resultadoMm2), areaMm2: resultadoMm2 };
+}
+
 function limiteCaidaTensionREBT({ tipoInstalacion, claseCircuito, tieneTransformadorPropio }: ContextoCaidaTensionREBT): number {
   if (tipoInstalacion !== TIPOS_INSTALACION.COMERCIAL_INDUSTRIAL) {
     return 3.0; // viviendas (residencial básico/avanzado): 3% para cualquier circuito, sin distinción
@@ -101,6 +127,7 @@ export const IEC_ES: Normativa = {
   demandaPorDefecto: demanda100,
   limiteCaidaTensionTramoPct: limiteCaidaTensionREBT,
   limiteCaidaTensionAcumuladaPct: limiteCaidaTensionREBT,
+  seccionConductorProteccion: seccionConductorProteccionREBT,
   validado: true, // la ampacidad heredada de IEC_BASE ya está validada
   // notaValidacion desactualizada hasta 2026-11-24: decía "pendiente de
   // implementar" sobre la simultaneidad REBT (ITC-BT-10), pero eso se
