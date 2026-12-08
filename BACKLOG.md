@@ -273,14 +273,31 @@ futuras" para después de publicar, no se implementan en el camino.
   - **Pendiente real (no es parte de esto):** el Informe técnico
     todavía no lista los ductos con su conteo (ver más abajo).
 
-  **Parte B — conexión interactiva en caja de empalme (idea aparte,
-  sin acotar todavía):** doble click en una caja de empalme para
-  conectar/asignar conductores según la instalación — "un detalle
-  bastante interactivo". A diferencia de la Parte A (solo
-  visualización), esto es una UI de edición nueva — la caja de
-  empalme hoy es un punto de topología de ruteo, sin ningún concepto
-  de "conexión interna configurable". Sin diseño todavía; se retoma
-  junto con la Parte A o por separado, a definir.
+  **Parte B — detalle por ducto en la caja de empalme — RESUELTA
+  (versión simplificada, 2026-12-08).** El pedido original ("doble
+  click para conectar/asignar conductores según la instalación") se
+  acotó, en conversación con el usuario, a 2 niveles posibles: (1) un
+  resumen de SOLO LECTURA (qué trae cada ducto, agrupado por ruta) vs.
+  (2) un editor real de conexión interna (qué conductor de cada ducto
+  entrante continúa hacia cuál saliente). El usuario eligió
+  explícitamente el (1) ahora — "procedamos con el primero, lo segundo
+  puede funcionar en una versión más adelante como tutorial de
+  conexión". Implementado: botón "Ver detalle por ducto (N)" en el
+  marcador de la caja (panel lateral, no doble-click sobre el SVG —
+  más táctil-friendly, consistente con el resto de la app) que expande
+  una lista agrupada POR RUTA: cada ducto que converge en esa caja
+  aparece como su propio bloque, con los circuitos/tableros que trae
+  (o "todavía sin ningún circuito/tablero vinculado" si el ducto ya
+  está trazado pero nadie lo vinculó) — a diferencia de "Pasan por
+  acá" (lista plana y deduplicada, ya existente), esto SÍ distingue
+  qué trae cada ducto por separado. Nueva función pura
+  `PlanoMediator.detallePorCajaEmpalme`. Test
+  `tests/test_detalle_caja_empalme_ui.mjs`.
+  - **Editor de conexión interna (nivel 2, explícitamente pospuesto):**
+    sigue sin diseño — la caja de empalme sigue siendo un punto de
+    topología de ruteo, sin ningún concepto de "conexión interna
+    configurable". El usuario lo imagina como un posible "tutorial de
+    conexión" en una versión futura, no como edición de datos reales.
 
   **Informe técnico:** mostrar los ductos con su cantidad de
   conductores (dentro o fuera del informe) depende de que la Parte A

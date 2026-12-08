@@ -189,6 +189,11 @@ export default function PlanoInteligente({
   const [modo, setModo] = useState("mover");
   const [cargando, setCargando] = useState(false);
   const [aviso, setAviso] = useState("");
+  // Detalle por ducto de UNA caja de empalme a la vez (BACKLOG.md item
+  // 6, Parte B simplificada — "lo primero", solo lectura) — usuario,
+  // 2026-12-08: mismo patrón de un solo acordeón abierto que
+  // bucketAbierto en InformeTecnico.tsx, nunca varios a la vez.
+  const [detalleCajaAbiertaId, setDetalleCajaAbiertaId] = useState<string | null>(null);
 
   // "Plano sin imagen" (usuario, 2026-11-24) — el marco inicial del
   // rompecabezas: ancho×alto reales de la casa, sin foto de fondo.
@@ -403,6 +408,16 @@ export default function PlanoInteligente({
   // derivado de las rutas ya vinculadas, se lo pasa a PlanoCanvas solo
   // para dibujarlo, nunca un dato propio del segmento.
   const conteoVinculosPorSegmento = useMemo(() => App.plano.conteoVinculosPorSegmento(rutasConductorPlano), [rutasConductorPlano]);
+
+  // Detalle por ducto de cada caja de empalme (BACKLOG.md item 6,
+  // Parte B simplificada) — a diferencia de entidadesPorCajaEmpalme
+  // (lista plana, ya viene como prop), esto agrupa por CADA ruta que
+  // converge ahí, incluyendo una ruta ya trazada pero todavía sin
+  // ningún vínculo.
+  const detallePorCajaEmpalme = useMemo(
+    () => App.plano.detallePorCajaEmpalme({ marcadores: marcadoresEquipoPlano, nodos: nodosPlano, rutas: rutasConductorPlano, circuitos, tableros }),
+    [marcadoresEquipoPlano, nodosPlano, rutasConductorPlano, circuitos, tableros]
+  );
 
   // Modo "equipo" — tipo/nombre/entidad elegidos ANTES de hacer click
   // en el plano (el click solo define la UBICACIÓN); mismo catálogo
@@ -2325,6 +2340,50 @@ export default function PlanoInteligente({
                             {entidades.length > 0
                               ? `Pasan por acá: ${entidades.map((e) => e.nombre || "(sin nombre)").join(", ")}`
                               : "Todavía ningún circuito/tablero vinculado pasa por acá (ver \"Rutas de conductor\" → Vincular a)."}
+                          </div>
+                        );
+                      })()}
+                    {/* Detalle por ducto (BACKLOG.md item 6, Parte B
+                        simplificada — usuario, 2026-12-08: "lo
+                        primero", un resumen de SOLO LECTURA; la
+                        conexión interna editable queda para una
+                        versión futura, como tutorial de conexión). A
+                        diferencia de "Pasan por acá" (lista plana,
+                        arriba), esto agrupa CADA ducto que converge acá
+                        por separado — incluye uno ya trazado pero
+                        todavía sin ningún vínculo, para que el
+                        instalador vea que ahí pasa un tubo físico
+                        aunque no haya confirmado qué lleva. */}
+                    {m.tipo === "caja_empalme" &&
+                      (() => {
+                        const detalle = detallePorCajaEmpalme[m.id] ?? [];
+                        if (detalle.length === 0) return null;
+                        const abierto = detalleCajaAbiertaId === m.id;
+                        return (
+                          <div style={{ marginTop: 4 }}>
+                            <button
+                              type="button"
+                              onClick={() => setDetalleCajaAbiertaId(abierto ? null : m.id)}
+                              style={{ background: "none", border: "none", color: colores.copper, cursor: "pointer", padding: 0, fontSize: 10.5, fontWeight: 700 }}
+                            >
+                              {abierto ? "▾" : "▸"} Ver detalle por ducto ({detalle.length})
+                            </button>
+                            {abierto && (
+                              <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 4 }}>
+                                {detalle.map((d) => (
+                                  <div key={d.rutaId} style={{ fontSize: 10.5, color: colores.textMain, border: `1px solid ${colores.border}`, borderRadius: 3, padding: 6 }}>
+                                    <div style={{ fontWeight: 700 }}>{d.rutaNombre}</div>
+                                    {d.vinculos.length > 0 ? (
+                                      <div style={{ color: colores.textDim }}>
+                                        {d.vinculos.map((v) => (v.tipo === "circuito" ? "Circuito" : "Tablero") + ": " + (v.nombre || "(sin nombre)")).join(" · ")}
+                                      </div>
+                                    ) : (
+                                      <div style={{ color: colores.textDim }}>Ducto trazado, todavía sin ningún circuito/tablero vinculado.</div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         );
                       })()}

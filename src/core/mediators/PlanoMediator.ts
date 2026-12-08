@@ -225,6 +225,42 @@ export const PlanoMediator = {
     return resultado;
   },
 
+  /**
+   * Detalle de una caja de empalme agrupado POR DUCTO (ruta) — a
+   * diferencia de entidadesPorCajaEmpalme (lista plana y deduplicada,
+   * sin importar por cuál ducto llega cada entidad), esto expone qué
+   * trae CADA ducto por separado, incluyendo un ducto ya trazado pero
+   * TODAVÍA sin ningún vínculo (el instalador ve que ahí converge un
+   * tubo físico, aunque no haya confirmado qué circuito lleva) — Parte
+   * B simplificada de BACKLOG.md item 6 (usuario, 2026-12-08: "lo
+   * primero" — un resumen de solo lectura al abrir el detalle de la
+   * caja, en vez de un editor de conexión interna). Puramente
+   * derivado, mismo criterio de solo-lectura que entidadesPorCajaEmpalme.
+   */
+  detallePorCajaEmpalme({ marcadores = [], nodos = [], rutas = [], circuitos = [], tableros = [] }: { marcadores?: MarcadorEquipoPlano[]; nodos?: NodoPlano[]; rutas?: RutaConductorPlano[]; circuitos?: Circuito[]; tableros?: Tablero[] } = {}) {
+    const resultado: Record<string, { rutaId: string; rutaNombre: string; vinculos: { tipo: EntidadVinculadaRuta; id: string; nombre?: string }[] }[]> = {};
+    for (const marcador of marcadores) {
+      if (marcador.tipo !== "caja_empalme") continue;
+      const nodo = nodoCercano(marcador.punto, nodos);
+      if (!nodo) {
+        resultado[marcador.id] = [];
+        continue;
+      }
+      const detalle: { rutaId: string; rutaNombre: string; vinculos: { tipo: EntidadVinculadaRuta; id: string; nombre?: string }[] }[] = [];
+      for (const ruta of rutas) {
+        if (!ruta.nodoIds.includes(nodo.id)) continue;
+        const vinculosResueltos: { tipo: EntidadVinculadaRuta; id: string; nombre?: string }[] = [];
+        for (const v of ruta.vinculos) {
+          const entidad = v.entidadTipo === "circuito" ? circuitos.find((c) => c.id === v.entidadId) : tableros.find((t) => t.id === v.entidadId);
+          if (entidad) vinculosResueltos.push({ tipo: v.entidadTipo, id: entidad.id, nombre: entidad.nombre });
+        }
+        detalle.push({ rutaId: ruta.id, rutaNombre: ruta.nombre, vinculos: vinculosResueltos });
+      }
+      resultado[marcador.id] = detalle;
+    }
+    return resultado;
+  },
+
   calcularEscala,
   calcularEscalaPorPerimetro,
   imagenAModelo,
