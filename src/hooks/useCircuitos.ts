@@ -941,16 +941,26 @@ export function useCircuitos() {
   // (IGA) → barra_distribucion → spd (DPS, solo si tablero.llevaDPS,
   // sin salida — un DPS va en PARALELO, no en serie, de ahí que su tipo
   // en el catálogo tenga 0 salidas) + un nodo "diferencial" por cada
-  // Diferencial real que agrupe circuitos de este tablero. Los equipos
-  // de circuitos SIN diferencial asignado cuelgan directo de la barra
-  // (sin ID) — misma señal visual que ya da requiereDiferencialREBT.
+  // Diferencial real que agrupe circuitos de este tablero → un nodo
+  // "circuito" (PIA/Breaker) por cada Circuito real, SIEMPRE (tenga o
+  // no diferencial asignado — usuario, 2026-12-08, cerrando un hueco
+  // que el catálogo ya señalaba: el tipo "circuito" se mudó del Plano
+  // acá en 2026-12-03 pero nunca se integró a esta sincronización) →
+  // el/los equipo(s) de ESE circuito. Varios equipos del mismo circuito
+  // comparten el mismo nodo "circuito" (un solo breaker).
   //
   // Idempotente: correrlo de nuevo no duplica nada — reusa el IGA/
-  // barra/DPS/diferencial ya conectados (buscándolos por lo que YA
-  // cuelga de cada nodo, nunca por nombre) y solo reconecta los equipos
-  // que TODAVÍA cuelguen directo del tablero; un equipo ya migrado en
-  // una corrida anterior no vuelve a tocarse. Por eso también sirve para
-  // equipos agregados DESPUÉS de la primera corrida.
+  // barra/DPS/diferencial/circuito ya conectados (buscándolos por lo
+  // que YA cuelga de cada nodo, nunca por nombre) y solo reconecta los
+  // equipos que TODAVÍA cuelguen directo del tablero; un equipo ya
+  // migrado en una corrida anterior no vuelve a tocarse. Por eso
+  // también sirve para equipos agregados DESPUÉS de la primera corrida.
+  // LIMITACIÓN COMPARTIDA (diferencial y circuito por igual, ya
+  // documentada en BACKLOG.md): si el instalador colocó a mano un nodo
+  // "circuito"/"diferencial" vinculado a la entidad real pero SIN
+  // conectarlo todavía a nada, esta función no lo encuentra (busca por
+  // conexión existente, no por entidadId suelto) y crea uno nuevo en
+  // vez de reusar el huérfano — queda un nodo duplicado sin cablear.
   //
   // Solo REBT (IEC_ES) — usuario, 2026-11-28: "en américa también se
   // utiliza dispositivos como los Mainbreaker [pero] aplicalo solo en
@@ -1029,7 +1039,7 @@ export function useCircuitos() {
       const circuito = equipo ? circuitos.find((c) => c.id === equipo.circuitoId) : null;
       const diferencialId = circuito?.diferencialId ?? null;
 
-      let origenNuevo: NodoDiagrama = nodoBarra!;
+      let origenDiferencialOBarra: NodoDiagrama = nodoBarra!;
       if (diferencialId) {
         let nodoDif = salidaExistente(nodoBarra!.id!, "diferencial", diferencialId);
         if (!nodoDif) {
@@ -1037,7 +1047,30 @@ export function useCircuitos() {
           nodoDif = agregarNodo({ tipo: "diferencial", nombre: diferencial?.nombre || "Diferencial (ID)", entidadId: diferencialId });
           conectar(nodoBarra!.id!, nodoDif.id!);
         }
-        origenNuevo = nodoDif;
+        origenDiferencialOBarra = nodoDif;
+      }
+
+      // Nodo "Circuito (PIA)" — hueco real encontrado en auditoría
+      // (usuario, 2026-12-08, "diagrama unifilar automático"): el tipo
+      // "circuito" se mudó del Plano al Diagrama (2026-12-03) para
+      // representar el breaker de CADA circuito, pero nunca se integró
+      // a esta sincronización — los equipos quedaban conectados directo
+      // a la Barra/Diferencial, saltándose ese nodo por completo. Mismo
+      // patrón de reuso que el Diferencial de arriba (uno por
+      // `circuito.id`, nunca uno por equipo — varios equipos del MISMO
+      // circuito comparten el mismo breaker).
+      let origenNuevo = origenDiferencialOBarra;
+      if (circuito) {
+        let nodoCircuito = salidaExistente(origenDiferencialOBarra.id!, "circuito", circuito.id);
+        if (!nodoCircuito) {
+          // Etiqueta corta primero (ej. "C1"), igual criterio que el
+          // resto de la app para este tipo (ver etiquetaEntidad en
+          // DiagramaUnifilar.tsx: "identifica mejor que el nombre
+          // largo" en un diagrama compacto).
+          nodoCircuito = agregarNodo({ tipo: "circuito", nombre: circuito.etiqueta || circuito.nombre || "Circuito", entidadId: circuito.id });
+          conectar(origenDiferencialOBarra.id!, nodoCircuito.id!);
+        }
+        origenNuevo = nodoCircuito;
       }
 
       const i = conexionesAcumuladas.indexOf(conexionVieja);

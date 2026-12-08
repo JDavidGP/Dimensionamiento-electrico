@@ -629,3 +629,45 @@ futuras" para después de publicar, no se implementan en el camino.
   alcance aparte (¿a nivel de qué circuitos aplica? ¿qué margen de
   disparo se exige?) antes de programarlo.
 
+### 14. Diagrama unifilar automático — nodo "Circuito (PIA)" integrado; ciclos indirectos pospuesto
+- **De dónde salió:** "sigamos con el diagrama unifilar automático" —
+  auditoría dedicada tras cerrar el item 13 (cortocircuito).
+- **Hallazgo 1 — referencia rota, YA RESUELTO.** El catálogo
+  (`bibliotecaComponentes.ts`) tenía un comentario que decía "Integrarlo
+  a la sincronización automática es trabajo aparte (ver BACKLOG.md)"
+  desde que el tipo "circuito" se mudó del Plano al Diagrama
+  (2026-12-03) — pero esa entrada NUNCA existió acá, quedó como una
+  referencia rota. El hueco real: `sincronizarCadenaProteccionREBT`
+  (botón "↻ Cadena de protección REBT") conectaba los equipos directo
+  IGA→Barra→(Diferencial)→Equipo, saltándose por completo el nodo
+  "Circuito (PIA)" que representa el breaker de cada circuito — el
+  instalador tenía que colocarlo y cablearlo a mano, y un equipo nuevo
+  agregado después se auto-conectaba otra vez salteándoselo. **Resuelto
+  (2026-12-08):** la sincronización ahora inserta un nodo "circuito"
+  (reusado por `circuito.id`, uno por circuito — no uno por equipo)
+  entre el Diferencial/Barra y cada equipo, mismo patrón idempotente
+  que ya usaba Diferencial. Test ampliado en
+  `test_cadena_proteccion_rebt_ui.mjs` (C1 con diferencial, C2 sin
+  diferencial, ambos verificados + idempotencia).
+  - **Limitación compartida que SIGUE (diferencial y circuito por
+    igual, no se tocó):** si el instalador coloca a mano un nodo
+    "circuito"/"diferencial" vinculado a la entidad real pero SIN
+    conectarlo a nada todavía, la sincronización no lo encuentra
+    (busca por conexión existente, no por entidadId suelto) y crea uno
+    nuevo — queda un nodo duplicado sin cablear. Preexistente (no lo
+    introdujo este cambio), de alcance aparte si se quiere resolver.
+- **Hallazgo 2 — ciclos indirectos en el grafo del diagrama, POSPUESTO
+  por decisión del usuario.** `validarConexion` (modules/diagrama/
+  index.ts) solo bloquea la auto-conexión directa (A→A) y respeta
+  cardinalidad/reglas de categoría — pero nunca verifica alcanzabilidad
+  transitiva, así que en teoría se podría cerrar un ciclo indirecto
+  (A→B→C→A) sin ningún aviso, si la cardinalidad y las categorías lo
+  permiten en cada paso. Como el Diagrama es puramente documental (no
+  alimenta ningún cálculo — ARCHITECTURE.md §9), esto no corrompe
+  ningún resultado, solo permitiría dibujar una topología sin sentido
+  eléctrico. El usuario decidió no atacarlo ahora (prioridad baja, dado
+  que no afecta seguridad ni cálculos) — si se retoma, la solución es
+  una verificación de alcanzabilidad (DFS/BFS desde el destino
+  propuesto, buscando si ya puede llegar al origen) agregada a
+  `validarConexion`.
+

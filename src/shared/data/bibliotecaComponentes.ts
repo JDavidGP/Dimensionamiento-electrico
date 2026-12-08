@@ -121,15 +121,11 @@ export const CATALOGO_COMPONENTES: Componente[] = [
   // tiene más provecho esos símbolos") — sacado de IDS_PLANO_EQUIPO más
   // abajo, ya no se ofrece para colocar en Plano; a cambio, ya NO lleva
   // `soloPlano`, así que ahora se puede colocar a mano desde el editor
-  // del Diagrama. Ojo, pendiente real: a diferencia de "diferencial"
-  // (que `sincronizarCadenaProteccionREBT` en useCircuitos.ts YA crea y
-  // conecta solo), este tipo todavía NO está integrado a esa
-  // sincronización automática — hoy los equipos se conectan directo a
-  // la Barra/Diferencial, sin pasar por un nodo "circuito" intermedio.
-  // Colocado a mano, el símbolo existe y se vincula bien a la entidad,
-  // pero queda desconectado hasta que el usuario lo cablee él mismo.
-  // Integrarlo a la sincronización automática es trabajo aparte (ver
-  // BACKLOG.md), no incluido en este cambio.
+  // del Diagrama. Integrado a la sincronización automática (usuario,
+  // 2026-12-08, auditoría "diagrama unifilar automático") —
+  // `sincronizarCadenaProteccionREBT` en useCircuitos.ts ya crea y
+  // conecta un nodo "circuito" por cada Circuito real (uno por
+  // circuito, no por equipo), igual que ya hacía con "diferencial".
   { id: "circuito", nombre: "Circuito (PIA)", categoria: "distribucion", puntosConexion: { entradas: 1, salidas: Infinity }, entidadVinculada: "circuito" },
 
   // --- Carga ---

@@ -114,6 +114,14 @@ assert((await svg.getByText(/^Barra$/).count()) === 1, "Aparece la barra de dist
 assert((await svg.getByText(/^DPS$/).count()) === 1, "Aparece el DPS (el tablero lo tiene marcado)");
 assert((await svg.getByText("ID-1", { exact: true }).count()) === 1, "Aparece el nodo del diferencial ID-1, vinculado a la entidad real");
 
+// --- 6b. Nodo "Circuito (PIA)" integrado a la sincronización (usuario,
+//     2026-12-08, auditoría "diagrama unifilar automático") — uno por
+//     cada Circuito real (etiqueta corta C1/C2), tanto para el que SÍ
+//     tiene diferencial asignado (C1→ID-1) como el que no (C2→Barra
+//     directo), nunca saltándose ese nodo. ---
+assert((await svg.getByText("C1", { exact: true }).count()) === 1, "Aparece el nodo 'Circuito (PIA)' de C1 (con diferencial asignado)");
+assert((await svg.getByText("C2", { exact: true }).count()) === 1, "Aparece el nodo 'Circuito (PIA)' de C2 (sin diferencial, cuelga directo de la Barra)");
+
 // --- 7. Correrlo de nuevo es idempotente: ni duplica nodos ni los re-crea ---
 await page.getByRole("button", { name: "Tableros", exact: true }).click();
 await page.waitForTimeout(200);
@@ -136,6 +144,8 @@ assert((await svg.getByText(/^IGA$/).count()) === 1, "Sigue habiendo UN SOLO IGA
 assert((await svg.getByText(/^Barra$/).count()) === 1, "Sigue habiendo UNA SOLA barra tras correrlo de nuevo");
 assert((await svg.getByText(/^DPS$/).count()) === 1, "Sigue habiendo UN SOLO DPS tras correrlo de nuevo");
 assert((await svg.getByText("ID-1", { exact: true }).count()) === 1, "Sigue habiendo UN SOLO nodo de ID-1 tras correrlo de nuevo");
+assert((await svg.getByText("C1", { exact: true }).count()) === 1, "Sigue habiendo UN SOLO nodo de C1 tras correrlo de nuevo");
+assert((await svg.getByText("C2", { exact: true }).count()) === 1, "Sigue habiendo UN SOLO nodo de C2 tras correrlo de nuevo");
 
 console.log("\nErrores de página:", errores);
 assert(errores.length === 0, "Sin errores de página en todo el flujo");

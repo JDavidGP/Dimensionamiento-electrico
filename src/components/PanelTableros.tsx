@@ -2042,7 +2042,7 @@ export default function PanelTableros({
                             const nodosNuevos = sincronizarCadenaProteccionREBT(t.id);
                             setAvisoCadenaProteccion(
                               nodosNuevos > 0
-                                ? `Diagrama unifilar actualizado: se agregó/completó la cadena IGA${t.llevaDPS ? " → DPS" : ""} → diferencial(es) de "${t.nombre}" (${nodosNuevos} nodo(s) nuevo(s)).`
+                                ? `Diagrama unifilar actualizado: se agregó/completó la cadena IGA${t.llevaDPS ? " → DPS" : ""} → diferencial(es)/circuito(s) de "${t.nombre}" (${nodosNuevos} nodo(s) nuevo(s)).`
                                 : `"${t.nombre}" ya tenía su cadena de protección REBT al día en el Diagrama unifilar, o todavía no tiene un nodo propio ahí (agregalo primero desde "Esquemas → Diagrama unifilar").`
                             );
                           }}
