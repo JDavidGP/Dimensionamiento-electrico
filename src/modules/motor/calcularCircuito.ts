@@ -142,7 +142,7 @@ export function calcularCircuito(circuito: Circuito, equipos: Equipo[], normativ
     );
     if (advertencia) advertencias.push(advertencia);
 
-    const proteccion = normativa.seccionConductorProteccion?.({ seccionFaseMm2: areaMm2 }) ?? null;
+    const proteccion = normativa.seccionConductorProteccion?.({ seccionFaseMm2: areaMm2, breakerA: breaker ?? undefined, material }) ?? null;
 
     return {
       ok: true,

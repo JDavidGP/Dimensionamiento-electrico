@@ -1,9 +1,10 @@
 // Conductor de protección (tierra) por circuito, visible en la UI real
 // — hueco encontrado en la auditoría de "puesta a tierra" (usuario,
 // 2026-12-08). Bajo REBT (IEC_ES), "Circuitos y resultados" y el
-// Informe técnico deben mostrar la sección del conductor de protección
-// (ITC-BT-19 §2.3, Tabla 2) junto a la sección de fase; bajo NEC no
-// debe mostrarse nada (la Tabla 250.122 todavía no está verificada).
+// Informe técnico muestran la sección del conductor de protección en
+// mm² (ITC-BT-19 §2.3, Tabla 2) junto a la sección de fase; bajo NEC
+// (2026-12-09, Tabla 250.122 ya verificada) muestran lo mismo pero en
+// AWG, por amperaje del breaker en vez de por sección de fase.
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined, args: ["--no-sandbox"] });
@@ -16,7 +17,7 @@ function assert(cond, msg) {
   if (!cond) { console.error("FALLO:", msg); process.exitCode = 1; } else { console.log("OK:", msg); }
 }
 
-// --- 1. Bajo NEC (normativa por defecto): un circuito con equipo, SIN "PE=" en ningún lado ---
+// --- 1. Bajo NEC (normativa por defecto): un circuito con equipo, con "PE=14 AWG" (Tabla 250.122, breaker 15A) ---
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();
 await page.waitForTimeout(300);
 await page.getByPlaceholder("Ej: Iluminación cocina").fill("Circuito PE");
@@ -28,7 +29,13 @@ await page.locator("label", { hasText: "P unitaria (W)" }).locator("xpath=follow
 await page.getByRole("button", { name: "+ Agregar equipo" }).click();
 await page.waitForTimeout(300);
 
-assert((await page.getByText(/PE=/).count()) === 0, "Bajo NEC, 'Circuitos y resultados' NO muestra PE= (Tabla 250.122 sin verificar)");
+assert((await page.getByText(/PE=14 AWG/).count()) === 1, "Bajo NEC, 'Circuitos y resultados' muestra 'PE=14 AWG' (breaker 15A, Tabla 250.122)");
+
+// --- 1b. Informe técnico bajo NEC: "(PE 14 AWG)" junto al calibre ---
+await page.getByRole("button", { name: "Informe técnico", exact: true }).click();
+await page.waitForTimeout(300);
+const filaInformeNEC = page.locator("#tabla-informe-circuitos tr", { hasText: "Circuito PE" });
+assert((await filaInformeNEC.getByText(/\(PE 14 AWG\)/).count()) === 1, "El Informe técnico (NEC) muestra '(PE 14 AWG)' en la columna Calibre");
 
 // --- 2. Cambiar a REBT (IEC) ---
 await page.getByRole("button", { name: "Normativa", exact: true }).click();

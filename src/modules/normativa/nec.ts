@@ -18,12 +18,70 @@ import {
 
 const TABLA_220_55_COL_A: Record<number, number> = TABLA_220_55_COL_A_CRUDA;
 import { CANALIZACION_NEC } from "./canalizacionNEC.ts";
-import type { Normativa, ReglaDemanda } from "./tipos.ts";
+import type { Normativa, ReglaDemanda, Material } from "./tipos.ts";
 
 // Breakers estándar NEC 240.6(A) — CONFIRMADO: el propio texto del CIEN
 // (Artículo 240-6) lista exactamente estos mismos valores hasta 200A,
 // palabra por palabra. No es una referencia prestada, es el texto oficial.
 const BREAKERS_NEC = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200];
+
+// Conductor de puesta a tierra de equipos (EGC) — NEC Tabla 250.122, por
+// amperaje del dispositivo de sobrecorriente (breaker), NO por sección de
+// fase (a diferencia de la Tabla 2 de REBT en iec/es.ts) — usuario,
+// 2026-12-09, continuación de la auditoría de "puesta a tierra" iniciada
+// el 2026-12-08.
+//
+// Verificación: el usuario subió un documento de investigación propio
+// (Puesta_a_tierra_según_el_NEC.docx) que el propio texto admite no haber
+// verificado contra el NFPA 70 ("verificaré los detalles contra las
+// ediciones vigentes del NEC antes de profundizar"). Se contrastó cada
+// fila contra 2 rondas independientes de búsqueda web (10+ fuentes
+// secundarias coincidentes entre sí — eepower.com, electricalflux.com,
+// sparkshift.app, mikeholt.com, voltagelab.com, etc. — mismo criterio ya
+// usado para la ampacidad NEC en seccionesConductor.ts, sin acceso directo
+// al texto NFPA 70 que es de pago). El docx del usuario tenía errores
+// reales en varias filas al compararlo (ej. 400A cobre decía "3/0 AWG"; el
+// valor verificado y usado abajo es "3 AWG") — por eso NO se usaron los
+// valores del docx, se usaron los de las fuentes cruzadas independientes.
+//
+// Solo se cubren las filas 15-200A: es el techo real de BREAKERS_NEC (ver
+// arriba) — DEC nunca selecciona un breaker NEC/CIEN mayor a 200A hoy, así
+// que las filas 300-6000A de la tabla oficial no son alcanzables todavía
+// con el catálogo actual (mismo criterio que la rama ">35mm²" no
+// alcanzable de REBT, documentada en iec/es.ts).
+//
+// La tabla real es "no exceda" (not exceeding): un breaker que no cae
+// justo en una fila (ej. 25A) usa la fila siguiente hacia arriba (30A),
+// igual criterio de redondeo que factorAgrupacionTubosREBT.
+const TABLA_250_122_NEC: Array<{ maxA: number; cobre: string; aluminio: string }> = [
+  { maxA: 15, cobre: "14", aluminio: "12" },
+  { maxA: 20, cobre: "12", aluminio: "10" },
+  { maxA: 30, cobre: "10", aluminio: "8" },
+  { maxA: 40, cobre: "10", aluminio: "8" },
+  { maxA: 60, cobre: "10", aluminio: "8" },
+  { maxA: 100, cobre: "8", aluminio: "6" },
+  { maxA: 200, cobre: "6", aluminio: "4" },
+];
+
+// CIEN (ver cien.ts) hereda esta función automáticamente por el spread
+// `{...NEC}` — la nota de validación de CIEN confirma que adopta "la
+// misma estructura y numeración de artículos que el NEC (Arts. 100-250)",
+// lo que incluye el Art. 250/Tabla 250.122 usado acá.
+function seccionConductorProteccionNEC({
+  breakerA,
+  material,
+}: {
+  seccionFaseMm2: number;
+  breakerA?: number;
+  material?: Material | string;
+}): { seccion: string; areaMm2: number } | null {
+  if (breakerA == null) return null;
+  const fila = TABLA_250_122_NEC.find((f) => breakerA <= f.maxA);
+  if (!fila) return null; // breaker fuera del rango verificado (>200A, no alcanzable hoy)
+  const seccion = (material as Material) === "aluminio" ? fila.aluminio : fila.cobre;
+  const areaMm2 = AREA_MM2_POR_AWG[seccion];
+  return { seccion, areaMm2 };
+}
 
 // --- Factor de corrección por temperatura ambiente (referencia 30°C) ---
 function factorTemperatura(tempC: number): number {
@@ -144,6 +202,7 @@ export const NEC: Normativa = {
   // Tabla 220.12, "Dwelling Unit": 33 VA/m² (3 VA/pie², mismo valor
   // publicado en la tabla). CIEN lo hereda automático por el spread.
   cargaIluminacionGeneralVaPorM2: 33,
+  seccionConductorProteccion: seccionConductorProteccionNEC,
   validado: true,
   notaValidacion: "Ampacidad verificada contra NEC 310.16 (columna 60°C) — coincide exactamente.",
 };

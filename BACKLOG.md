@@ -528,7 +528,7 @@ futuras" para después de publicar, no se implementan en el camino.
   reglamento consolidado del BOE); solo se corrigió de qué norma vienen.
   `npx tsc --noEmit` limpio tras el cambio.
 
-### 12. Puesta a tierra — hueco grande encontrado (2026-12-08), PARCIALMENTE resuelto
+### 12. Puesta a tierra — hueco grande encontrado (2026-12-08), conductor de protección RESUELTO (NEC/CIEN incluido)
 - **De dónde salió:** "sigamos revisando el núcleo, busquemos más
   huecos" — auditoría dedicada a puesta a tierra, a pedido del usuario
   tras cerrar el item 6 (caja de empalme).
@@ -559,14 +559,32 @@ futuras" para después de publicar, no se implementan en el camino.
   Visible en "Circuitos y resultados" (`PE=X mm²` junto a la sección) y
   en el Informe técnico (`(PE X mm²)` en la columna Calibre). Tests
   `test_conductor_proteccion_puro.mjs` + `test_conductor_proteccion_ui.mjs`.
-- **NEC/CIEN — explícitamente SIN implementar, no se inventa:** la
-  Tabla 250.122 (sección mínima del conductor de protección según el
-  amperaje del breaker, NO según la sección de fase — estructura
-  distinta a REBT) no está verificada contra el texto oficial en esta
-  sesión — `seccionConductorProteccion` queda `undefined` para NEC/CIEN
-  a propósito, el campo del resultado queda en `null`, nunca se
-  inventa un valor. Pendiente: conseguir el texto real de NEC 250.122
-  (y el de CIEN si aplica) antes de implementarlo.
+- **NEC/CIEN — RESUELTO (2026-12-09):** `seccionConductorProteccionNEC`
+  (`modules/normativa/nec.ts`) implementa la Tabla 250.122 por amperaje
+  del breaker (no por sección de fase — estructura distinta a REBT),
+  cubriendo las filas 15-200A alcanzables con `BREAKERS_NEC` (las filas
+  300-6000A de la tabla oficial no son alcanzables hoy, igual criterio
+  que la rama ">35mm²" de REBT). El contrato
+  `seccionConductorProteccion` se extendió con dos parámetros opcionales
+  (`breakerA`, `material`) que REBT ignora. CIEN la hereda
+  automáticamente por el spread `{...NEC}` — su propia nota de
+  validación ya confirmaba que adopta "la misma estructura y
+  numeración de artículos que el NEC (Arts. 100-250)", lo que cubre el
+  Art. 250 usado acá.
+  - **Fuente y verificación:** el usuario subió un documento de
+    investigación propio (`Puesta_a_tierra_según_el_NEC.docx`) que el
+    propio texto admitía no haber verificado contra el NEC vigente. Se
+    contrastó cada fila contra 2 rondas de búsqueda web independiente
+    (10+ fuentes secundarias coincidentes entre sí) — mismo criterio ya
+    usado para la ampacidad NEC (sin acceso directo al texto NFPA 70,
+    que es de pago). El docx tenía errores reales en varias filas (ej.
+    400A cobre decía "3/0 AWG"; el valor verificado y usado es "3
+    AWG") — NO se usó el docx, se usaron los valores de las fuentes
+    cruzadas. Valores finales (15-200A): 15A→Cu14/Al12,
+    20A→Cu12/Al10, 30-60A→Cu10/Al8, 100A→Cu8/Al6, 200A→Cu6/Al4.
+  - Tests extendidos: `test_conductor_proteccion_puro.mjs` (tabla +
+    integración NEC/CIEN) y `test_conductor_proteccion_ui.mjs` (NEC
+    ahora muestra `PE=14 AWG` / `(PE 14 AWG)`, antes no mostraba nada).
 - **Qué falta (explícitamente pospuesto a la próxima versión):**
   - Lo mismo para alimentadores/tableros (`calcularAlimentador.ts` no
     pasa por este cálculo todavía — hoy es solo por circuito).

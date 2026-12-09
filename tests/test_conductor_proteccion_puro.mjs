@@ -2,10 +2,13 @@
 // la auditoría de "puesta a tierra" (usuario, 2026-12-08): el Circuito
 // nunca calculaba ni mostraba este dato. ITC-BT-19 §2.3, Tabla 2 (texto
 // oficial leído directo del BOE, edición consolidada actualizada a
-// 3-sep-2025): S≤16→S, 16<S≤35→16, S>35→S/2. Solo IEC_ES lo implementa
-// por ahora — NEC/CIEN necesitan su propia tabla (250.122, por amperaje
-// de breaker) todavía sin verificar contra el texto real, así que para
-// esas normativas el campo debe quedar en null (no se inventa un valor).
+// 3-sep-2025): S≤16→S, 16<S≤35→16, S>35→S/2.
+//
+// NEC/CIEN (2026-12-09): Tabla 250.122, por amperaje del breaker (no por
+// sección de fase) — verificada contra 2 rondas independientes de
+// búsqueda web cruzada (el docx que el usuario subió como referencia
+// tenía errores reales en varias filas, ver comentario en nec.ts). CIEN
+// la hereda automáticamente por el spread `{...NEC}` (cien.ts).
 import { ApplicationMediator as App } from "../src/core/ApplicationMediator.ts";
 
 function assert(cond, msg) {
@@ -24,9 +27,23 @@ assert(IEC_ES.seccionConductorProteccion({ seccionFaseMm2: 35 }).areaMm2 === 16,
 assert(IEC_ES.seccionConductorProteccion({ seccionFaseMm2: 50 }).areaMm2 === 25, "S=50mm² (>35): protección = S/2 = 25 (banda no alcanzable con el catálogo actual, pero la fórmula es correcta)");
 assert(IEC_ES.seccionConductorProteccion({ seccionFaseMm2: 70 }).areaMm2 === 35, "S=70mm² (>35): protección = S/2 = 35");
 
-// NEC/CIEN: el campo no existe todavía (nunca se inventa el valor).
-assert(App.normativa.obtener("NEC").seccionConductorProteccion === undefined, "NEC: seccionConductorProteccion todavía NO está definido (Tabla 250.122 sin verificar)");
-assert(App.normativa.obtener("CIEN").seccionConductorProteccion === undefined, "CIEN: tampoco está definido, mismo motivo");
+// --- NEC/CIEN: Tabla 250.122, por amperaje del breaker (no por sección) ---
+const NEC = App.normativa.obtener("NEC");
+const CIEN = App.normativa.obtener("CIEN");
+assert(typeof NEC.seccionConductorProteccion === "function", "NEC define seccionConductorProteccion (Tabla 250.122)");
+assert(typeof CIEN.seccionConductorProteccion === "function", "CIEN la hereda automáticamente (spread de NEC)");
+
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 15, material: "cobre" }).seccion === "14", "Breaker 15A, cobre: EGC = 14 AWG");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 15, material: "aluminio" }).seccion === "12", "Breaker 15A, aluminio: EGC = 12 AWG");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 20, material: "cobre" }).seccion === "12", "Breaker 20A, cobre: EGC = 12 AWG");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 25, material: "cobre" }).seccion === "10", "Breaker 25A (entre filas): usa la fila 30A hacia arriba → EGC = 10 AWG");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 60, material: "cobre" }).seccion === "10", "Breaker 60A, cobre: EGC = 10 AWG (fila 60 = misma que 30/40)");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 100, material: "cobre" }).seccion === "8", "Breaker 100A, cobre: EGC = 8 AWG");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 100, material: "aluminio" }).seccion === "6", "Breaker 100A, aluminio: EGC = 6 AWG");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 200, material: "cobre" }).seccion === "6", "Breaker 200A, cobre: EGC = 6 AWG");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 200, material: "aluminio" }).seccion === "4", "Breaker 200A, aluminio: EGC = 4 AWG");
+assert(NEC.seccionConductorProteccion({ seccionFaseMm2: 0 }) === null, "Sin breakerA: no se inventa un valor, queda en null");
+assert(CIEN.seccionConductorProteccion({ seccionFaseMm2: 0, breakerA: 100, material: "cobre" }).seccion === "8", "CIEN reproduce el mismo resultado que NEC para el mismo breaker (heredado)");
 
 // --- 2. Integración real: calcularCircuito/calcularTodos lo expone en el resultado ---
 const circuitoChico = { id: "c1", nombre: "Tomas cocina", tipo: "mixto", fases: "mono", material: "cobre", voltaje: 230, distancia: 10, temp: 30 };
@@ -39,7 +56,8 @@ assert(resultadoIEC.areaMm2Proteccion === resultadoIEC.areaMm2, `Circuito chico 
 
 const resultadoNEC = App.motor.calcularCircuito({ ...circuitoChico, voltaje: 120, material: "cobre" }, equiposChico, "NEC");
 assert(resultadoNEC.ok, "El mismo circuito dimensiona bajo NEC también");
-assert(resultadoNEC.seccionProteccion === null && resultadoNEC.areaMm2Proteccion === null, "Bajo NEC, seccionProteccion queda en null (no se inventa un valor sin verificar la Tabla 250.122)");
+assert(resultadoNEC.seccionProteccion === "14", `Circuito chico bajo NEC (12.5A de diseño → breaker 15A): protección = 14 AWG (real: ${resultadoNEC.seccionProteccion})`);
+assert(resultadoNEC.areaMm2Proteccion === 2.08, `areaMm2Proteccion coherente con 14 AWG (real: ${resultadoNEC.areaMm2Proteccion})`);
 
 const todosIEC = App.motor.calcularTodos([circuitoChico], equiposChico, "IEC_ES");
 assert(todosIEC[0]?.seccionProteccion === resultadoIEC.seccionProteccion, "calcularTodos también expone seccionProteccion, igual que calcularCircuito individual");
