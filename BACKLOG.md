@@ -598,7 +598,7 @@ futuras" para después de publicar, no se implementan en el camino.
     si el neutro puede combinarse con la protección (conductor CPN,
     ITC-BT-24).
 
-### 13. Cortocircuito — Icu vs. Icc, RESUELTO; Icc mínima pospuesta
+### 13. Cortocircuito — Icu vs. Icc e Icc mínima, AMBOS RESUELTOS
 - **De dónde salió:** "sigamos con cortocircuito" — auditoría dedicada
   tras cerrar el item 12 (puesta a tierra).
 - **Resultado general:** la física del módulo (`modules/motor/
@@ -635,17 +635,41 @@ futuras" para después de publicar, no se implementan en el camino.
     ✓/✗ explícito, o un aviso neutro (no es un error) cuando falta el
     dato en vez de inventar nada. Tests
     `test_capacidad_interrupcion_puro.mjs` + `test_capacidad_interrupcion_ui.mjs`.
-- **Hallazgo 2 — Icc MÍNIMA, nunca calculada — POSPUESTO** (decisión
-  del usuario: dejarlo anotado, no atacarlo ahora). Las fórmulas tienen
-  un parámetro `factorC` (IEC 60909: c≈1.0 caso máximo para capacidad
-  de ruptura — lo único que hoy se usa en toda la app — vs. c≈0.95 caso
-  mínimo, para verificar que la protección SÍ dispara ante una falla en
-  el extremo MÁS LEJANO de un circuito largo/delgado). Nunca se llama
-  con otro valor que el default. Es un cálculo distinto al de arriba:
-  necesita la impedancia del PROPIO conductor del circuito (no solo la
-  cadena de tableros) hasta su punto más lejano, y una decisión de
-  alcance aparte (¿a nivel de qué circuitos aplica? ¿qué margen de
-  disparo se exige?) antes de programarlo.
+- **Hallazgo 2 — Icc MÍNIMA, nunca calculada — RESUELTO (2026-12-09).**
+  Las fórmulas tenían un parámetro `factorC` (IEC 60909: c≈1.0 caso
+  máximo para capacidad de ruptura — lo único que se usaba — vs. c≈0.95
+  caso mínimo, para verificar que la protección SÍ dispara ante una
+  falla en el extremo MÁS LEJANO de un circuito) que nunca se llamaba
+  con otro valor que el default.
+  - **Decisión de alcance (`AskUserQuestion`):** comparar la Icc mínima
+    contra el disparo magnético GARANTIZADO de la curva declarada por
+    circuito (`Circuito.curvaDisparo`, B/C/D) — ✓/✗ automático, mismo
+    patrón que el Icu/Icc del hallazgo 1. Si el circuito no declaró
+    curva, se expone igual el dato (útil de por sí) pero sin comparar
+    nada (no se inventa una curva).
+  - **Multiplicadores verificados (IEC 60898-1):** B=5×In, C=10×In,
+    D=20×In — el límite SUPERIOR de cada rango (3-5/5-10/10-20×In), no
+    el inferior: es el único valor que garantiza que CUALQUIER unidad
+    conforme a la norma (dentro de tolerancia de fabricación) dispare
+    instantáneo. Verificado cruzando 2 fuentes independientes Y
+    retro-calculado contra una tabla real de Zs máxima (Eaton, BS EN
+    60898, 230V/0,4s/32A): 1,44Ω (B) y 0,72Ω (C) — exactamente
+    230V/(5×32A) y 230V/(10×32A), confirmando el límite superior.
+  - **Implementado:** `TableroMediator.cortocircuitoDesdeTablero` ahora
+    acepta `factorC` (default 1.0, sin romper a los llamadores
+    existentes del hallazgo 1) y expone `rTotalOhm`/`xTotalOhm`
+    (impedancia acumulada hasta la barra). Nueva
+    `TableroMediator.iccMinimaCircuito(circuitoId, ...)`: reusa eso con
+    `factorC:0.95`, encadena la impedancia PROPIA del circuito hasta su
+    extremo (su propia distancia/material/sección ya dimensionada,
+    mismo patrón que cada alimentador de la cadena) usando las
+    fases/tensión del CIRCUITO (no del transformador — un mono colgado
+    de un origen trifásico falla línea-neutro en SU propio extremo), y
+    compara contra `verificarDisparoMinimo` (nuevo, `cortocircuito.ts`).
+    `BloqueCortocircuito` (PanelTableros.tsx) muestra el aviso real
+    (✗ circuitos con curva insuficiente / aviso neutro para los sin
+    curva declarada). Tests `test_icc_minima_puro.mjs` +
+    `test_icc_minima_ui.mjs`.
 
 ### 14. Diagrama unifilar automático — nodo "Circuito (PIA)" integrado; ciclos indirectos pospuesto
 - **De dónde salió:** "sigamos con el diagrama unifilar automático" —

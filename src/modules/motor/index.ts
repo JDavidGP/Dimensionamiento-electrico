@@ -23,6 +23,8 @@ export {
   verificarCapacidadInterrupcion,
   calcularImpedanciaTransformadorOhm,
   obtenerXRTransformador,
+  verificarDisparoMinimo,
+  MULTIPLICADOR_DISPARO_MAGNETICO,
 } from "./cortocircuito.ts";
 export { seleccionarSeccion } from "./seleccionSeccion.ts";
 export { combinarResultadosCircuitos } from "./combinarResultadosCircuitos.ts";
@@ -82,4 +84,5 @@ export type {
   ResultadoImpedanciaTransformador,
   TipoRefrigeracionTransformador,
   ResultadoXRTransformador,
+  ResultadoDisparoMinimo,
 } from "./cortocircuito.ts";

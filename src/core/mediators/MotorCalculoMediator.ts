@@ -29,6 +29,7 @@ import {
   calcularCortocircuitoTrifasico,
   calcularCortocircuitoMonofasico,
   verificarCapacidadInterrupcion,
+  verificarDisparoMinimo,
   balanceFases,
   normalizarTransformador,
   calcularCorrientesNominales,
@@ -122,6 +123,7 @@ export const MotorCalculoMediator = {
   cortocircuitoTrifasico: calcularCortocircuitoTrifasico,
   cortocircuitoMonofasico: calcularCortocircuitoMonofasico,
   verificarCapacidadInterrupcion,
+  verificarDisparoMinimo,
   balanceFases,
   // Transformador: expuesto en el mismo nivel que llenadoConducto y
   // cortocircuito (creado, no conectado — ningún hook ni componente

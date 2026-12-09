@@ -53,6 +53,7 @@ import {
   obtenerXRTransformador,
   calcularCortocircuitoTrifasico,
   calcularCortocircuitoMonofasico,
+  verificarDisparoMinimo,
   limiteCaidaTensionDI_REBT,
 } from "../../modules/motor/index.ts";
 import type { ResultadoAlimentador } from "../../modules/motor/calcularAlimentador.ts";
@@ -143,7 +144,21 @@ type ResultadoCaidaAcumuladaDesdeCircuito =
 type ResultadoCortocircuitoTablero =
   | { aplica: false }
   | { aplica: true; ok: false; pendiente?: true; motivo: string }
-  | { aplica: true; ok: true; iccA: number; xrDisponible: boolean; xrInterpolado: boolean | null; cantidadTramos: number };
+  | { aplica: true; ok: true; iccA: number; rTotalOhm: number; xTotalOhm: number; xrDisponible: boolean; xrInterpolado: boolean | null; cantidadTramos: number };
+
+type ResultadoIccMinimaCircuito =
+  | { aplica: false }
+  | { aplica: true; ok: false; pendiente?: true; motivo: string }
+  | {
+      aplica: true;
+      ok: true;
+      iccMinA: number;
+      breakerA: number | null;
+      curvaDisparo: "B" | "C" | "D" | "";
+      corrienteDisparoRequeridaA: number | null;
+      cumple: boolean | null;
+      cantidadTramos: number;
+    };
 
 interface ContribuyenteLinea {
   tipo: "circuito" | "subtablero";
@@ -460,13 +475,25 @@ export const TableroMediator = {
    *   { aplica: true, ok: false, motivo }                  — falta dato de placa del
    *                                                           transformador (capacidad,
    *                                                           %Z, tensión)
-   *   { aplica: true, ok: true, iccA, xrDisponible,
-   *     xrInterpolado, cantidadTramos }
+   *   { aplica: true, ok: true, iccA, rTotalOhm, xTotalOhm,
+   *     xrDisponible, xrInterpolado, cantidadTramos }
+   *
+   * `factorC` (IEC 60909, default 1.0 = caso MÁXIMO, el que siempre usó
+   * esta función) — usuario, 2026-12-09, continuación de la auditoría
+   * de cortocircuito (hallazgo 2, Icc MÍNIMA, item 13 de BACKLOG.md):
+   * `iccMinimaCircuito` de más abajo pasa 0.95 para obtener la Icc en
+   * los bornes en el caso MÍNIMO, y encadena la impedancia propia de UN
+   * circuito en particular hasta su extremo más lejano — por eso acá
+   * también se exponen `rTotalOhm`/`xTotalOhm` (antes solo internos):
+   * son la impedancia acumulada hasta la barra de este tablero, lista
+   * para que el llamador la trate como "fuente" de un tramo más abajo,
+   * mismo patrón que ya usa esta función para encadenar varios tableros
+   * entre sí.
    */
   cortocircuitoDesdeTablero(
     tableroId: string,
-    { tableros, circuitos, resultados, normativaId, fuentesEnergia, transformadores }: {
-      tableros?: Tablero[]; circuitos?: Circuito[]; resultados?: ResultadoCircuito[]; normativaId?: string | null; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[];
+    { tableros, circuitos, resultados, normativaId, fuentesEnergia, transformadores, factorC = 1.0 }: {
+      tableros?: Tablero[]; circuitos?: Circuito[]; resultados?: ResultadoCircuito[]; normativaId?: string | null; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[]; factorC?: number;
     } = {}
   ): ResultadoCortocircuitoTablero {
     const listaTableros = tableros ?? DataProvider.getTableros();
@@ -520,16 +547,122 @@ export const TableroMediator = {
     const vSecundaria = Number(transformador.tensionSecundariaV);
     const resultado =
       transformador.fases === "tri"
-        ? calcularCortocircuitoTrifasico(vSecundaria, impedanciaTrafo.impedancia, rConductor, xConductor)
-        : calcularCortocircuitoMonofasico(vSecundaria, impedanciaTrafo.impedancia, rConductor, xConductor);
+        ? calcularCortocircuitoTrifasico(vSecundaria, impedanciaTrafo.impedancia, rConductor, xConductor, factorC)
+        : calcularCortocircuitoMonofasico(vSecundaria, impedanciaTrafo.impedancia, rConductor, xConductor, factorC);
+    const rTotalOhm = "rTotalOhm" in resultado ? resultado.rTotalOhm : resultado.rLazoOhm;
+    const xTotalOhm = "xTotalOhm" in resultado ? resultado.xTotalOhm : resultado.xLazoOhm;
 
     return {
       aplica: true,
       ok: true,
       iccA: resultado.iccA,
+      rTotalOhm,
+      xTotalOhm,
       xrDisponible: xrResultado.disponible,
       xrInterpolado: xrResultado.disponible ? xrResultado.interpolado : null,
       cantidadTramos: cadena.length,
+    };
+  },
+
+  /**
+   * Icc MÍNIMA en el extremo MÁS LEJANO de UN circuito en particular
+   * (factor c≈0,95, IEC 60909) — BACKLOG item 13, hallazgo 2 (antes
+   * pospuesto por decisión del usuario, resuelto 2026-12-09). A
+   * diferencia de `cortocircuitoDesdeTablero` (Icc en la BARRA del
+   * tablero, caso MÁXIMO c=1.0, para verificar la Icu del breaker), acá
+   * se encadena ADEMÁS la impedancia propia de `circuitoId` (su propia
+   * distancia/material/sección ya dimensionada) hasta su punto más
+   * lejano — es la Icc que de verdad "ve" una falla al final de ESE
+   * circuito, no en la barra.
+   *
+   * Reusa `cortocircuitoDesdeTablero(..., {factorC:0.95})` para la
+   * impedancia aguas arriba hasta la barra (mismo "aplica" — solo
+   * cuando la cadena termina en un transformador propio) y trata su
+   * `rTotalOhm`/`xTotalOhm` como la "fuente" de un tramo más, igual
+   * patrón que esa función ya usa para encadenar varios tableros entre
+   * sí (ver su comentario). Usa las FASES/TENSIÓN del CIRCUITO, no las
+   * del transformador — un circuito mono colgado de un origen trifásico
+   * falla línea-neutro en SU propio extremo, no línea-línea.
+   *
+   * Decisión del usuario (`AskUserQuestion`, 2026-12-09): el ✓/✗ compara
+   * contra el disparo magnético garantizado de la curva declarada
+   * (`Circuito.curvaDisparo`, B/C/D — IEC 60898-1, ver
+   * verificarDisparoMinimo en cortocircuito.ts) × el breaker ya
+   * calculado de ese circuito. Si el circuito no declaró curva, se
+   * expone igual la Icc mínima (dato nuevo, útil de por sí) pero
+   * `cumple`/`corrienteDisparoRequeridaA` quedan en null — no se inventa
+   * una curva que el usuario no eligió.
+   *
+   * Contrato de retorno:
+   *   { aplica: false }                                   — circuito/tablero no existe,
+   *                                                           o la cadena NO termina en
+   *                                                           un transformador propio
+   *   { aplica: true, ok: false, pendiente: true, motivo } — falta un tramo de la cadena
+   *   { aplica: true, ok: false, motivo }                  — el circuito en sí no
+   *                                                           dimensiona (sin equipos,
+   *                                                           etc.) o falta dato de
+   *                                                           placa del transformador
+   *   { aplica: true, ok: true, iccMinA, breakerA,
+   *     curvaDisparo, corrienteDisparoRequeridaA, cumple,
+   *     cantidadTramos }
+   */
+  iccMinimaCircuito(
+    circuitoId: string,
+    { tableros, circuitos, resultados, normativaId, fuentesEnergia, transformadores }: {
+      tableros?: Tablero[]; circuitos?: Circuito[]; resultados?: ResultadoCircuito[]; normativaId?: string | null; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[];
+    } = {}
+  ): ResultadoIccMinimaCircuito {
+    const listaCircuitos = circuitos ?? DataProvider.getCircuitos();
+    const listaResultados = resultados ?? DataProvider.getResultados();
+
+    const circuito = listaCircuitos.find((c) => c.id === circuitoId);
+    if (!circuito || !circuito.tableroId) {
+      return { aplica: false };
+    }
+
+    const busbar = this.cortocircuitoDesdeTablero(circuito.tableroId, { tableros, circuitos: listaCircuitos, resultados: listaResultados, normativaId, fuentesEnergia, transformadores, factorC: 0.95 });
+    if (!busbar.aplica) {
+      return { aplica: false };
+    }
+    if (!busbar.ok) {
+      return busbar.pendiente ? { aplica: true, ok: false, pendiente: true, motivo: busbar.motivo } : { aplica: true, ok: false, motivo: busbar.motivo };
+    }
+
+    const resultadoPropio = listaResultados.find((r) => r.id === circuitoId);
+    if (!resultadoPropio || !resultadoPropio.ok) {
+      return { aplica: true, ok: false, motivo: `Circuito "${circuito.nombre}" todavía no dimensiona correctamente — no se puede calcular su Icc mínima.` };
+    }
+
+    const normativa = NormativaMediator.obtener(normativaId ?? DataProvider.getNormativaActivaId());
+    if (!normativa) {
+      return { aplica: true, ok: false, motivo: "Normativa activa no resuelta." };
+    }
+
+    const distanciaM = Number(circuito.distancia);
+    const material = (circuito.material || "cobre").toLowerCase();
+    const rCircuitoPropio = resistenciaOhmKm(material, resultadoPropio.areaMm2) * (distanciaM / 1000);
+    const xCircuitoPropio = (normativa.reactanciaOhmKm[resultadoPropio.seccion] ?? 0) * (distanciaM / 1000);
+
+    const fases = circuito.fases.toLowerCase();
+    const tensionV = Number(circuito.voltaje);
+    const resultadoFinal =
+      fases === "tri"
+        ? calcularCortocircuitoTrifasico(tensionV, { r: busbar.rTotalOhm, x: busbar.xTotalOhm }, rCircuitoPropio, xCircuitoPropio, 0.95)
+        : calcularCortocircuitoMonofasico(tensionV, { r: busbar.rTotalOhm, x: busbar.xTotalOhm }, rCircuitoPropio, xCircuitoPropio, 0.95);
+
+    const breakerA = resultadoPropio.breaker;
+    const curvaDisparo = circuito.curvaDisparo || "";
+    const chequeo = curvaDisparo && breakerA != null ? verificarDisparoMinimo(resultadoFinal.iccA, curvaDisparo, breakerA) : null;
+
+    return {
+      aplica: true,
+      ok: true,
+      iccMinA: resultadoFinal.iccA,
+      breakerA,
+      curvaDisparo,
+      corrienteDisparoRequeridaA: chequeo?.corrienteDisparoRequeridaA ?? null,
+      cumple: chequeo?.cumple ?? null,
+      cantidadTramos: busbar.cantidadTramos,
     };
   },
 

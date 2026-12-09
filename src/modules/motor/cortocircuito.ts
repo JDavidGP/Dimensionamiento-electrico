@@ -129,6 +129,44 @@ export function verificarCapacidadInterrupcion(iccA: number, capacidadInterrupci
   };
 }
 
+// Disparo magnético (instantáneo, <0,1s) de un breaker — IEC 60898-1:
+// Tipo B dispara entre 3-5×In, C entre 5-10×In, D entre 10-20×In — usuario,
+// 2026-12-09, Icc MÍNIMA (BACKLOG item 13, hallazgo 2, antes pospuesto por
+// decisión del usuario). Se usa el límite SUPERIOR de cada rango (no el
+// inferior): dentro de la tolerancia de fabricación, un breaker de un tipo
+// dado puede necesitar llegar hasta el extremo superior de su rango para
+// disparar instantáneo — el inferior NO garantiza que CUALQUIER unidad
+// conforme a la norma dispare. Verificado cruzando 2 fuentes independientes
+// (ABB "What you need to know about MCB trip curves"; un foro técnico que
+// cita el texto de IEC 60898-1 "arriba de 3In hasta 5In inclusive" para B,
+// análoga para C/D) Y retro-calculado contra una tabla real de Zs máxima
+// (Eaton, BS EN 60898, 230V/0,4s/32A): Zs_max Tipo B=1,44Ω, Tipo C=0,72Ω —
+// exactamente 230V/(5×32A) y 230V/(10×32A), confirmando que la norma usa
+// 5×In para B y 10×In para C (el límite superior), no el inferior.
+export const MULTIPLICADOR_DISPARO_MAGNETICO: Record<"B" | "C" | "D", number> = { B: 5, C: 10, D: 20 };
+
+export interface ResultadoDisparoMinimo {
+  cumple: boolean;
+  iccMinA: number;
+  corrienteDisparoRequeridaA: number;
+}
+
+/**
+ * ¿La Icc MÍNIMA calculada en el extremo del circuito alcanza la
+ * corriente de disparo magnético garantizado de su breaker, según la
+ * curva declarada (B/C/D)? Si no alcanza, el breaker podría no disparar
+ * instantáneo ante una falla franca en el punto más lejano del circuito
+ * (solo el térmico, mucho más lento) — riesgo real, no cosmético.
+ */
+export function verificarDisparoMinimo(iccMinA: number, curvaDisparo: "B" | "C" | "D", breakerA: number): ResultadoDisparoMinimo {
+  const corrienteDisparoRequeridaA = MULTIPLICADOR_DISPARO_MAGNETICO[curvaDisparo] * breakerA;
+  return {
+    cumple: iccMinA >= corrienteDisparoRequeridaA,
+    iccMinA,
+    corrienteDisparoRequeridaA,
+  };
+}
+
 export type ResultadoImpedanciaTransformador = { disponible: false; motivo: string } | { disponible: true; impedancia: ImpedanciaFuente };
 
 /**

@@ -207,10 +207,22 @@ function BloqueCortocircuito({
   resultado,
   tablero,
   circuitosDelTablero,
+  tableros,
+  circuitos,
+  resultados,
+  normativaId,
+  fuentesEnergia,
+  transformadores,
 }: {
   resultado: ReturnType<typeof App.tablero.cortocircuitoDesdeTablero> | undefined;
   tablero: Tablero;
   circuitosDelTablero: Circuito[];
+  tableros: Tablero[];
+  circuitos: Circuito[];
+  resultados: ResultadoCircuito[];
+  normativaId: string;
+  fuentesEnergia: FuenteEnergia[];
+  transformadores: Transformador[];
 }) {
   if (!resultado || !resultado.aplica) return null;
 
@@ -230,6 +242,20 @@ function BloqueCortocircuito({
     .filter((x): x is { nombre: string; cumple: boolean; iccA: number; capacidadA: number; margen: number } => x !== null);
   const circuitosEnRiesgo = chequeosCircuitos.filter((c) => !c.cumple);
   const circuitosSinIcu = circuitosDelTablero.length - chequeosCircuitos.length;
+
+  // Icc MÍNIMA (BACKLOG item 13, hallazgo 2 — resuelto 2026-12-09): a
+  // diferencia de arriba (Icc en la BARRA, caso máximo, vs. Icu del
+  // breaker), esto encadena la impedancia PROPIA de cada circuito hasta
+  // su extremo más lejano (caso mínimo, c≈0.95) y compara contra el
+  // disparo magnético garantizado de su curva declarada (B/C/D).
+  const chequeosDisparoMinimo = circuitosDelTablero
+    .map((c) => {
+      const r = App.tablero.iccMinimaCircuito(c.id, { tableros, circuitos, resultados, normativaId, fuentesEnergia, transformadores });
+      return r.aplica && r.ok ? { nombre: c.nombre, ...r } : null;
+    })
+    .filter((x): x is { nombre: string | undefined; aplica: true; ok: true; iccMinA: number; breakerA: number | null; curvaDisparo: "B" | "C" | "D" | ""; corrienteDisparoRequeridaA: number | null; cumple: boolean | null; cantidadTramos: number } => x !== null);
+  const circuitosConCurvaInsuficiente = chequeosDisparoMinimo.filter((c) => c.cumple === false);
+  const circuitosSinCurvaDisparo = chequeosDisparoMinimo.filter((c) => c.cumple === null).length;
 
   return (
     <div style={{ fontSize: 11.5, color: colores.textMain, lineHeight: 1.4 }}>
@@ -257,6 +283,17 @@ function BloqueCortocircuito({
       {circuitosSinIcu > 0 && (
         <div style={{ color: colores.textDim, marginTop: 4 }}>
           {circuitosSinIcu} circuito{circuitosSinIcu !== 1 ? "s" : ""} de este tablero sin Icu cargado todavía — no se puede verificar automáticamente.
+        </div>
+      )}
+
+      {circuitosConCurvaInsuficiente.length > 0 && (
+        <div style={{ color: colores.error, marginTop: 4 }}>
+          ✗ {circuitosConCurvaInsuficiente.length} circuito{circuitosConCurvaInsuficiente.length !== 1 ? "s" : ""} con Icc mínima insuficiente para el disparo magnético garantizado de su curva (al final del circuito, una falla franca podría NO disparar instantáneo — solo el térmico, mucho más lento): {circuitosConCurvaInsuficiente.map((c) => c.nombre).join(", ")}.
+        </div>
+      )}
+      {circuitosSinCurvaDisparo > 0 && (
+        <div style={{ color: colores.textDim, marginTop: 4 }}>
+          {circuitosSinCurvaDisparo} circuito{circuitosSinCurvaDisparo !== 1 ? "s" : ""} de este tablero sin curva de disparo (B/C/D) declarada — no se puede verificar su Icc mínima automáticamente.
         </div>
       )}
     </div>
@@ -2023,6 +2060,12 @@ export default function PanelTableros({
                       resultado={App.tablero.cortocircuitoDesdeTablero(t.id, { tableros, circuitos, resultados, normativaId: normativaActiva, fuentesEnergia, transformadores })}
                       tablero={t}
                       circuitosDelTablero={circuitosDelTablero}
+                      tableros={tableros}
+                      circuitos={circuitos}
+                      resultados={resultados}
+                      normativaId={normativaActiva}
+                      fuentesEnergia={fuentesEnergia}
+                      transformadores={transformadores}
                     />
 
                     {padre && padre.fases !== "mono" && (
