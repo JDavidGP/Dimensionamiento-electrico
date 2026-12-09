@@ -53,6 +53,10 @@ import type { Punto } from "../modules/geometria/index.ts";
 interface DiagramaUnifilarProps {
   nodosDiagrama: NodoDiagrama[];
   crearNodoDiagrama: (datos: Parameters<typeof App.diagrama.crearNodo>[0]) => NodoDiagrama;
+  crearNodoDiagramaConPadre: (
+    datos: Parameters<typeof App.diagrama.crearNodo>[0],
+    padreId: string
+  ) => { nodo: NodoDiagrama; conexion: { ok: boolean; motivo?: string } };
   editarNodoDiagrama: (id: string, cambios: Parameters<typeof App.diagrama.editarNodo>[1]) => void;
   eliminarNodoDiagrama: (id: string) => void;
   autoorganizarDiagrama?: (orientacion?: "vertical" | "horizontal") => NodoDiagrama[];
@@ -77,6 +81,7 @@ interface Arrastre {
 export default function DiagramaUnifilar({
   nodosDiagrama,
   crearNodoDiagrama,
+  crearNodoDiagramaConPadre,
   editarNodoDiagrama,
   eliminarNodoDiagrama,
   autoorganizarDiagrama,
@@ -98,8 +103,18 @@ export default function DiagramaUnifilar({
   const [tipoSeleccionado, setTipoSeleccionado] = useState(categorias[primeraCategoria]?.[0]?.id ?? "");
   const [nombreNuevoNodo, setNombreNuevoNodo] = useState("");
   const [entidadNuevoNodo, setEntidadNuevoNodo] = useState(""); // id de tablero/equipo/fuenteEnergia a vincular, o "" = sin vincular
-  const [modo, setModo] = useState<"mover" | "conectar" | "eliminar" | "vincular">("mover");
+  const [modo, setModo] = useState<"mover" | "conectar" | "eliminar" | "vincular" | "hijo">("mover");
   const [origenPendiente, setOrigenPendiente] = useState<string | null>(null);
+  // Modo "+ Hijo" — usuario, 2026-12-06 (BACKLOG item 7, Parte B):
+  // "reducir cuántos modos/clics hacen falta para armar tablero→
+  // circuito→protección→equipo". Antes eran 2 acciones separadas
+  // ("Agregar" un nodo suelto + modo "Conectar" origen→destino); clic
+  // en un nodo YA existente en este modo fija ese nodo como PADRE del
+  // próximo nodo a crear — el formulario de abajo (mismo tipo+nombre
+  // que "Agregar" de la barra) crea el nodo Y la conexión al padre en
+  // un solo paso, y encadena directo al paso de "Vincular" si el tipo
+  // elegido lo admite (ver crearHijo más abajo).
+  const [nodoPadreHijo, setNodoPadreHijo] = useState<string | null>(null);
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
   const [posicionesArrastre, setPosicionesArrastre] = useState<Record<string, Punto>>({}); // nodoId -> {x,y} mientras se arrastra
   const [aviso, setAviso] = useState("");
@@ -155,6 +170,44 @@ export default function DiagramaUnifilar({
     });
     setNombreNuevoNodo("");
     setEntidadNuevoNodo("");
+  }
+
+  /**
+   * "+ Agregar hijo aquí" (BACKLOG item 7, Parte B) — crea un nodo del
+   * tipo/nombre elegidos Y la conexión `padre` → nodo nuevo en un solo
+   * paso (antes: crear el nodo suelto + entrar a modo "Conectar" como
+   * 2 acciones separadas). Usa `crearNodoDiagramaConPadre` (no
+   * `crearNodoDiagrama` + `crearConexionDiagrama` por separado): la
+   * conexión necesita validarse contra un array que YA incluya el nodo
+   * recién creado, y el `nodosDiagrama` de este componente (prop, de
+   * un render que todavía no vio el nodo nuevo) no alcanza — ver el
+   * comentario largo en useCircuitos.ts. Si la conexión no es válida
+   * (cardinalidad/categoría, ver validarConexion), el nodo queda creado
+   * igual — mismo riesgo que ya existía con el flujo de 2 pasos, no es
+   * una regresión — y se avisa el motivo. Si el tipo elegido admite
+   * vincularse a una entidad real, encadena directo al paso de
+   * "Vincular" para ese nodo nuevo, sin salir del flujo.
+   */
+  function crearHijo(padreId: string): void {
+    const comp = App.diagrama.obtenerComponente(tipoSeleccionado);
+    const padre = nodosDiagrama.find((n) => n.id === padreId);
+    if (!comp || !padre) return;
+    const { nodo: nuevoNodo, conexion: resultado } = crearNodoDiagramaConPadre(
+      {
+        tipo: tipoSeleccionado,
+        nombre: nombreNuevoNodo.trim() || comp.nombre,
+        posicion: { x: padre.posicion.x, y: padre.posicion.y + 110 },
+        entidadId: null,
+      },
+      padreId
+    );
+    if (!resultado.ok) mostrarAviso(resultado.motivo ?? "El nodo se creó, pero no se pudo conectar automáticamente al padre.");
+    if (comp.entidadVinculada) {
+      setNodoVinculando(nuevoNodo.id ?? null);
+      setEntidadEdicion("");
+    }
+    setNodoPadreHijo(null);
+    setNombreNuevoNodo("");
   }
 
   function puntoPantalla(e: { clientX: number; clientY: number }): Punto {
@@ -248,6 +301,10 @@ export default function DiagramaUnifilar({
       }
       return;
     }
+    if (modo === "hijo") {
+      setNodoPadreHijo((actual) => (actual === nodo.id ? null : nodo.id ?? null));
+      return;
+    }
     const pos = coordenadasSvg(e);
     setArrastre({ nodoId: nodo.id!, offsetX: pos.x - nodo.posicion.x, offsetY: pos.y - nodo.posicion.y });
   }
@@ -277,13 +334,14 @@ export default function DiagramaUnifilar({
     }
   }
 
-  const botonModo = (valor: "mover" | "conectar" | "eliminar" | "vincular", label: string) => (
+  const botonModo = (valor: "mover" | "conectar" | "eliminar" | "vincular" | "hijo", label: string) => (
     <button
       type="button"
       onClick={() => {
         setModo(valor);
         setOrigenPendiente(null);
         setNodoVinculando(null);
+        setNodoPadreHijo(null);
       }}
       style={{
         padding: "5px 10px",
@@ -415,6 +473,7 @@ export default function DiagramaUnifilar({
 
         {botonModo("mover", "Mover")}
         {botonModo("conectar", "Conectar")}
+        {botonModo("hijo", "+ Hijo")}
         {botonModo("vincular", "Vincular")}
         {botonModo("eliminar", "Eliminar")}
       </div>
@@ -425,9 +484,71 @@ export default function DiagramaUnifilar({
           (origenPendiente
             ? "Hacé click en el nodo de destino (o de nuevo en el mismo para cancelar)."
             : "Hacé click en el nodo de origen, después en el de destino.")}
+        {modo === "hijo" &&
+          (nodoPadreHijo
+            ? "Elegí el tipo/nombre del nodo hijo abajo y confirmá — se crea conectado a este nodo en un solo paso."
+            : "Hacé click en el nodo que va a ser el PADRE del nuevo nodo (ej. TD-01 para agregarle un circuito).")}
         {modo === "vincular" && "Hacé click en un nodo (tablero, equipo o fuente de energía) para vincularlo con su dato real del proyecto."}
         {modo === "eliminar" && "Hacé click en un nodo o una conexión para eliminarlo."}
       </div>
+
+      {nodoPadreHijo &&
+        (() => {
+          const padre = nodosDiagrama.find((n) => n.id === nodoPadreHijo);
+          if (!padre) return null;
+          return (
+            <div
+              style={{
+                display: "flex",
+                gap: 8,
+                flexWrap: "wrap",
+                alignItems: "center",
+                background: colores.bg,
+                border: `1px solid ${colores.border}`,
+                borderRadius: 3,
+                padding: 8,
+                marginBottom: 8,
+              }}
+            >
+              <span style={{ fontSize: 11.5, color: colores.textDim }}>+ Agregar hijo de &quot;{padre.nombre}&quot;:</span>
+              <select
+                value={tipoSeleccionado}
+                onChange={(e) => setTipoSeleccionado(e.target.value)}
+                style={{ padding: "5px 7px", borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.panel, color: colores.textMain, fontSize: 12 }}
+              >
+                {Object.entries(categorias).map(([cat, items]) => (
+                  <optgroup key={cat} label={cat}>
+                    {items.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {App.diagrama.nombreComponentePorNormativa(c.id, familiaNormativa)}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <input
+                value={nombreNuevoNodo}
+                onChange={(e) => setNombreNuevoNodo(e.target.value)}
+                placeholder="Nombre (ej. Q1, TD-01)"
+                style={{ padding: "5px 7px", borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.panel, color: colores.textMain, fontSize: 12, width: 140 }}
+              />
+              <button
+                type="button"
+                onClick={() => crearHijo(nodoPadreHijo)}
+                style={{ padding: "5px 10px", borderRadius: 3, border: "none", background: colores.copper, color: colores.textSobreAcento, fontWeight: 700, fontSize: 11.5, cursor: "pointer" }}
+              >
+                Crear y conectar
+              </button>
+              <button
+                type="button"
+                onClick={() => setNodoPadreHijo(null)}
+                style={{ padding: "5px 10px", borderRadius: 3, border: `1px solid ${colores.border}`, background: "transparent", color: colores.textDim, fontSize: 11.5, cursor: "pointer" }}
+              >
+                Cancelar
+              </button>
+            </div>
+          );
+        })()}
 
       {nodoVinculando &&
         (() => {

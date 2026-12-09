@@ -522,7 +522,15 @@ export default function PlanoInteligente({
       const circuito = circuitos.find((c) => c.id === entidad.circuitoId);
       const tablero = circuito ? tableros.find((t) => t.id === circuito.tableroId) : null;
       const contexto = [circuito?.nombre, tablero?.nombre].filter(Boolean).join(" · ");
-      return contexto ? `${nombre || "Equipo sin nombre"} (${contexto})` : nombre || "Equipo sin nombre";
+      // ID corto "C1-E1" como prefijo — usuario, 2026-12-06 (BACKLOG
+      // item 7, Parte A): selector rápido en vez de una lista larga,
+      // y escribirlo en el <select> nativo ya salta directo a la
+      // opción (coincidencia de prefijo del navegador, sin código
+      // extra de búsqueda). Se recalcula al vuelo (ver idCortoEquipo),
+      // null si el circuito no tiene etiqueta — no se inventa un "C?".
+      const idCorto = App.etiquetado.idCorto(entidad as { id?: string; circuitoId?: string | null }, circuitos, equipos);
+      const prefijo = idCorto ? `${idCorto} — ` : "";
+      return contexto ? `${prefijo}${nombre || "Equipo sin nombre"} (${contexto})` : `${prefijo}${nombre || "Equipo sin nombre"}`;
     }
     if (comp?.entidadVinculada === "circuito") {
       const tablero = tableros.find((t) => t.id === entidad.tableroId);

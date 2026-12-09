@@ -1237,6 +1237,31 @@ export function useCircuitos() {
     return nodo;
   }
 
+  /**
+   * "+ Hijo" del Diagrama unifilar (BACKLOG item 7, Parte B) — crea un
+   * nodo Y lo conecta a `padreId` en un solo paso. NO puede ser
+   * simplemente `crearNodoDiagrama(datos)` seguido de
+   * `crearConexionDiagrama(...)` en el mismo handler: `crearConexionDiagrama`
+   * valida contra el `nodosDiagrama` de ESTE closure/render, que todavía
+   * NO incluye el nodo recién creado (setNodosDiagrama es async, el
+   * nuevo nodo no existe para esa validación hasta el próximo render) —
+   * reventaba con "El nodo de destino no existe" pese a que el nodo SÍ
+   * se había creado. Acá se valida contra un array local
+   * (`nodosDiagrama` + el nodo nuevo) que sí está al día, y ambos
+   * sets de estado se disparan juntos.
+   */
+  function crearNodoDiagramaConPadre(
+    datos: Parameters<typeof App.diagrama.crearNodo>[0],
+    padreId: string
+  ): { nodo: NodoDiagrama; conexion: ReturnType<typeof App.diagrama.crearConexionValidada> } {
+    const nodo = App.diagrama.crearNodo(datos);
+    const nodosConNuevo = [...nodosDiagrama, nodo];
+    const conexion = App.diagrama.crearConexionValidada({ nodoOrigenId: padreId, nodoDestinoId: nodo.id! }, nodosConNuevo, conexionesDiagrama);
+    setNodosDiagrama(nodosConNuevo);
+    if (conexion.ok) setConexionesDiagrama([...conexionesDiagrama, conexion.conexion]);
+    return { nodo, conexion };
+  }
+
   function editarNodoDiagrama(id: string, cambios: Parameters<typeof App.diagrama.editarNodo>[1]): void {
     const nodo = nodosDiagrama.find((n) => n.id === id);
     if (!nodo) return;
@@ -2358,6 +2383,7 @@ export function useCircuitos() {
     asignarCircuitoADiferencial,
     nodosDiagrama,
     crearNodoDiagrama,
+    crearNodoDiagramaConPadre,
     editarNodoDiagrama,
     eliminarNodoDiagrama,
     autoorganizarDiagrama,

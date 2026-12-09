@@ -62,3 +62,38 @@ function siguienteLibre(prefijo: string, existentes: (string | null | undefined)
   while (usadas.has(`${prefijo}${n}`)) n++;
   return `${prefijo}${n}`;
 }
+
+interface ConId {
+  id?: string;
+}
+interface ConCircuitoId extends ConId {
+  circuitoId?: string | null;
+}
+interface ConIdYEtiqueta extends ConId {
+  etiqueta?: string;
+}
+
+/**
+ * ID corto de un EQUIPO ya creado, tipo "C1-E1" — usuario, 2026-12-06
+ * (BACKLOG item 7, Parte A): "en vez de elegirlo de una lista larga",
+ * un selector rápido en el Plano (y cualquier otro picker de equipo
+ * que reuse esta misma etiqueta) muestra este ID como prefijo.
+ *
+ * A diferencia de `sugerirEtiquetaEquipo`/`Equipo.etiqueta` (una
+ * SUGERENCIA fija que se calcula UNA VEZ al crear el equipo y después
+ * es editable/puede quedar vieja si el circuito se renombra después),
+ * este ID SIEMPRE se recalcula al vuelo a partir de 2 datos que
+ * siempre están al día: la etiqueta ACTUAL del circuito + la posición
+ * de este equipo dentro del array de equipos de ESE circuito (orden de
+ * creación — E1 es el primero que se agregó, nunca se guarda como
+ * campo nuevo). null si el circuito no existe o no tiene etiqueta (no
+ * se inventa un prefijo "C?" para un circuito sin etiquetar).
+ */
+export function idCortoEquipo(equipo: ConCircuitoId, circuitos: ConIdYEtiqueta[] = [], equipos: ConCircuitoId[] = []): string | null {
+  const circuito = circuitos.find((c) => c.id === equipo.circuitoId);
+  if (!circuito?.etiqueta) return null;
+  const equiposDelCircuito = equipos.filter((e) => e.circuitoId === equipo.circuitoId);
+  const indice = equiposDelCircuito.findIndex((e) => e.id === equipo.id) + 1;
+  if (indice <= 0) return null;
+  return `${circuito.etiqueta}-E${indice}`;
+}

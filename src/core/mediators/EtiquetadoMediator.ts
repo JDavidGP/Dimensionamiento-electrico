@@ -12,7 +12,7 @@
  * NO muta el proyecto — solo lectura/sugerencia, igual criterio que el
  * resto de los mediadores de dominio.
  */
-import { sugerirEtiquetaTablero, sugerirEtiquetaCircuito, sugerirEtiquetaEquipo } from "../../modules/etiquetado/index.ts";
+import { sugerirEtiquetaTablero, sugerirEtiquetaCircuito, sugerirEtiquetaEquipo, idCortoEquipo } from "../../modules/etiquetado/index.ts";
 
 export const EtiquetadoMediator = {
   sugerirTablero(tableros?: Parameters<typeof sugerirEtiquetaTablero>[0]): string {
@@ -25,5 +25,9 @@ export const EtiquetadoMediator = {
 
   sugerirEquipo(circuitoEtiqueta: Parameters<typeof sugerirEtiquetaEquipo>[0], equiposDelCircuito?: Parameters<typeof sugerirEtiquetaEquipo>[1]): string {
     return sugerirEtiquetaEquipo(circuitoEtiqueta, equiposDelCircuito);
+  },
+
+  idCorto(...args: Parameters<typeof idCortoEquipo>): string | null {
+    return idCortoEquipo(...args);
   },
 };

@@ -154,6 +154,7 @@ export default function App() {
     asignarCircuitoADiferencial,
     nodosDiagrama,
     crearNodoDiagrama,
+    crearNodoDiagramaConPadre,
     editarNodoDiagrama,
     eliminarNodoDiagrama,
     autoorganizarDiagrama,
@@ -607,6 +608,7 @@ export default function App() {
                         <DiagramaUnifilar
                           nodosDiagrama={nodosDiagrama}
                           crearNodoDiagrama={crearNodoDiagrama}
+                          crearNodoDiagramaConPadre={crearNodoDiagramaConPadre}
                           editarNodoDiagrama={editarNodoDiagrama}
                           eliminarNodoDiagrama={eliminarNodoDiagrama}
                           autoorganizarDiagrama={autoorganizarDiagrama}

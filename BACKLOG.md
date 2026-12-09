@@ -334,7 +334,7 @@ futuras" para después de publicar, no se implementan en el camino.
   conductores (dentro o fuera del informe) depende de que la Parte A
   exista primero — no hay nada que listar sin el conteo real.
 
-### 7. Vincular equipos por ID (C1-E1, C1-E2) en Plano y Diagrama unifilar
+### 7. Vincular equipos por ID (C1-E1, C1-E2) en Plano y Diagrama unifilar — RESUELTO (Parte A y B)
 - **De dónde salió:** usuario, 2026-12-06, probando en su PC —
   propuesta propia para simplificar cómo se vinculan los equipos.
 - **La idea original:** en el Plano, colocar símbolos genéricos (caja
@@ -406,6 +406,34 @@ futuras" para después de publicar, no se implementan en el camino.
     quedan como alternativa para casos sin padre claro (ej. el primer
     nodo del diagrama, la fuente de energía). Esto es detalle de
     implementación, no decisión de diseño pendiente.
+
+- **Implementado (2026-12-09):**
+  - **Parte A:** nueva función pura `idCortoEquipo` (`modules/etiquetado/
+    index.ts`, expuesta en `App.etiquetado.idCorto`) — a diferencia de
+    `Equipo.etiqueta`/`sugerirEtiquetaEquipo` (una SUGERENCIA fija al
+    crear el equipo, que queda vieja si el circuito se renombra
+    después), este ID se recalcula SIEMPRE al vuelo a partir de la
+    etiqueta ACTUAL del circuito + la posición del equipo en su array
+    (nunca un campo nuevo). `PlanoInteligente.tsx` lo usa como prefijo
+    en `etiquetaEntidadEquipo` — alcanza a los 4 selectores de equipo
+    del Plano que ya reusaban esa función (no solo "¿Equipo ya
+    ingresado?"). Tests `test_id_corto_equipo_puro.mjs` +
+    `test_id_corto_equipo_ui.mjs` (incluye el caso de renombrar el
+    circuito y ver el prefijo actualizarse).
+  - **Parte B:** nuevo modo "+ Hijo" en `DiagramaUnifilar.tsx` — clic en
+    un nodo existente lo fija como padre; el mismo formulario de tipo/
+    nombre que ya tenía "+ Agregar" crea el nodo hijo Y la conexión al
+    padre en un solo paso ("Crear y conectar"), encadenando directo al
+    paso de "Vincular" si el tipo elegido admite entidad real. Los
+    modos "Agregar"/"Conectar" sueltos NO se eliminaron (quedan para el
+    primer nodo del diagrama, que no tiene padre). Bug real encontrado
+    y corregido en el camino: `crearNodoDiagrama` + `crearConexionDiagrama`
+    por separado, en el mismo handler, reventaba con "el nodo de
+    destino no existe" — `crearConexionDiagrama` valida contra el
+    `nodosDiagrama` de React, que todavía no incluye el nodo recién
+    creado (estado async). Nueva `crearNodoDiagramaConPadre`
+    (useCircuitos.ts) valida contra un array LOCAL ya actualizado y
+    dispara ambos `setState` juntos. Test `test_diagrama_agregar_hijo_ui.mjs`.
 
 ### 8. Re-evaluar si "Red local" debe seguir siendo una Fuente de energía declarable
 - **De dónde salió:** usuario, 2026-12-06, probando en su PC — al
