@@ -823,3 +823,23 @@ futuras" para después de publicar, no se implementan en el camino.
     compara) + `test_tipo_equipo_nec_ui.mjs` (regresión real detectada
     y corregida, ver arriba).
 
+### 17. Para la próxima sesión (2026-12-09, anotado al cerrar por hoy)
+- **De dónde salió:** "dejemoslo aquí por hoy, mañana terminamos el
+  BACKLOG" — cierre de sesión tras resolver items 12, 13, 15/16 y 7.
+- **Siguiente candidato ya elegido (confirmado con el usuario):** item
+  9, detección automática de "carga no lineal" por equipo — heurística
+  por palabras clave (LED, variador/VFD, electrónico...) que PRE-MARQUE
+  la casilla ya existente (`Equipo.cargaNoLineal`), pidiendo
+  confirmación explícita del instalador antes de aplicarla al cálculo.
+  Ojo con el bug de plural ya encontrado y corregido en una heurística
+  parecida (`\b` de regex roto por la "s" final, ver REGISTRO_DE_CAMBIOS
+  2026-12-06) — aplicar el mismo cuidado acá.
+- **Lo que sigue después, sin orden fijo todavía (repasar con el
+  usuario):** item 4 (etiquetado de conductores — necesita cerrar
+  diseño de datos antes de programar), item 8 (re-evaluar "Red local"
+  como Fuente de energía — el usuario pidió pausarlo para pensarlo con
+  calma) e item 10 (distancia del conmutado — candidato a
+  `AskUserQuestion` antes de programar). Items 1 y 2 siguen abiertos
+  pero necesitan algo del usuario (una fuente que sigue buscando, un
+  PDF reproducible) — no son candidatos para arrancar solos.
+
