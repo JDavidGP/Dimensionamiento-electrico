@@ -19,6 +19,7 @@ export {
   validarEquipo,
   formularioAEquipo,
   equipoAFormulario,
+  migrarProteccionFalla,
 } from "./formularios.ts";
 
 import { validarIntegridadReferencial, ESTADOS } from "./referencial.ts";

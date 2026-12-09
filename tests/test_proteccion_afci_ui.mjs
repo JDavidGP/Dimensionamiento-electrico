@@ -1,9 +1,10 @@
 // Protección AFCI por tipo de ambiente — usuario, 2026-11-26, "sigamos
 // con AFCI" (NEC 210.12(B)). A diferencia de GFCI (por tomacorriente),
-// AFCI protege el CIRCUITO completo — el checkbox vive en el circuito,
-// y la advertencia dispara si CUALQUIERA de sus equipos cae en un
-// ambiente de la lista. Prueba la UI real, mismo patrón que
-// test_proteccion_gfci_ui.mjs.
+// AFCI protege el CIRCUITO completo — el dato vive en el circuito
+// (Circuito.proteccionFalla, selector "Protección contra falla del
+// breaker" desde 2026-12-09), y la advertencia dispara si CUALQUIERA de
+// sus equipos cae en un ambiente de la lista. Prueba la UI real, mismo
+// patrón que test_proteccion_gfci_ui.mjs.
 import { chromium } from "playwright";
 import { fileURLToPath } from "url";
 const DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -119,13 +120,13 @@ await page.getByText("Circuito AFCI", { exact: false }).first().click();
 await page.waitForTimeout(150);
 assert((await page.getByText(/Requiere protección AFCI/).count()) === 1, "La advertencia de AFCI aparece UNA sola vez en Circuitos y resultados (a nivel circuito)");
 
-// --- 5. Marcar 'Protegido por AFCI' en el circuito -> desaparece en los 2 lados ---
+// --- 5. Elegir AFCI en el selector del circuito -> desaparece en los 2 lados ---
 await page.getByRole("button", { name: "Editar circuito Circuito AFCI" }).click();
 await page.waitForTimeout(200);
-await page.getByText("Protegido por AFCI", { exact: true }).click();
+await page.locator("label", { hasText: "Protección contra falla" }).locator("xpath=following-sibling::select[1]").selectOption("AFCI");
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
-assert((await page.getByText(/Requiere protección AFCI/).count()) === 0, "Tras marcar 'Protegido por AFCI', la advertencia desaparece en Circuitos y resultados");
+assert((await page.getByText(/Requiere protección AFCI/).count()) === 0, "Tras elegir AFCI en el circuito, la advertencia desaparece en Circuitos y resultados");
 
 await page.getByRole("button", { name: "Esquemas", exact: true }).click();
 await page.waitForTimeout(150);

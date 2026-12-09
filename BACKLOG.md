@@ -713,7 +713,7 @@ futuras" para después de publicar, no se implementan en el camino.
   propuesto, buscando si ya puede llegar al origen) agregada a
   `validarConexion`.
 
-### 15. Para la próxima sesión (2026-12-08, anotado al cerrar por hoy)
+### 15. Para la próxima sesión (2026-12-08, anotado al cerrar por hoy) — LOS 3 PUNTOS RESUELTOS (2026-12-09)
 - **Puesta a tierra, NEC/CIEN:** el usuario trae el material para
   verificar la Tabla 250.122 (sección mínima del conductor de
   protección según amperaje del breaker) y el equivalente CIEN — cierra
@@ -737,4 +737,61 @@ futuras" para después de publicar, no se implementan en el camino.
   conversación sobre el "conflicto" AFCI-por-circuito vs GFCI-por-equipo,
   BACKLOG histórico — y `Circuito.curvaDisparo` para REBT), para no
   duplicar un concepto que ya tiene dueño en otro nivel.
+
+### 16. Protección contra falla por circuito (GFCI/AFCI/Dual) — RESUELTO, con una corrección a la Icc mínima de ayer
+- **De dónde salió:** 3er punto de la agenda del item 15 — "un pequeño
+  formulario cuando se esté ingresando los datos de los circuitos" para
+  elegir el tipo de protección (usuario, 2026-12-09).
+- **Duda planteada por el usuario, CONFIRMADA investigando:** "los
+  breaker americanos (NEC, CIEN) no utilizan curvas de corte, ¿podés
+  confirmarlo?" — cierto en lo esencial. Los breakers NEC/CIEN típicos
+  de tablero (Square D QO, Eaton BR/CH) NO llevan clasificación B/C/D
+  (eso es un concepto de MCB tipo IEC 60898). Sí existen breakers
+  "dual-listados" UL 489/1077 + IEC 60898 (comunes en tableros de
+  control/industrial) que SÍ la llevan, pero con umbrales algo
+  distintos a los IEC (ej. curva C arranca en 7×In según un fabricante,
+  no 5×In) — no universal, no verificado.
+  - **Corrección a la Icc mínima (BACKLOG item 13, implementada ayer):**
+    el ✓/✗ contra el disparo magnético de la curva quedó **gateado a
+    `normativa.familia === "IEC"`** en `TableroMediator.
+    iccMinimaCircuito` — los multiplicadores verificados (5/10/20×In)
+    son IEC 60898, no confirmados para NEC/CIEN. `iccMinA` (física
+    pura) sigue calculándose para cualquier normativa.
+  - **El selector "Curva de disparo" en sí (`Circuito.curvaDisparo`,
+    FormularioCircuito.tsx) sigue visible para TODAS las normativas,
+    sin gatear** — tiene otro uso previo e independiente (advertencia
+    "motor en curva B", 2026-12-06, `validarCircuito`) que no depende
+    de los multiplicadores IEC exactos, solo de la idea general de que
+    una curva "rápida" no tolera el arranque de un motor. Gatearlo a
+    IEC por el error de arriba rompió esa advertencia bajo NEC —
+    detectado por `test_tipo_equipo_nec_ui.mjs`, corregido en la misma
+    ronda.
+- **Decisión de alcance (`AskUserQuestion`):** nuevo `Circuito.
+  proteccionFalla` ("" | "GFCI" | "AFCI" | "DUAL"), gateado a NEC/CIEN
+  en la UI — es el equivalente NEC/CIEN de "curva" (que para REBT ya
+  cubre junto con el Tipo del Diferencial AC/A/F/B). **Consolida y
+  reemplaza** 2 campos sueltos que había antes para la misma idea:
+  `Circuito.proteccionAFCI` (boolean) y `Equipo.proteccionGFCI`
+  (boolean, uno por cada equipo) — partidos entre 2 niveles distintos
+  del modelo, ahora un solo dato por circuito.
+  - **Migración:** `migrarProteccionFalla` (modules/validacion/
+    formularios.ts, expuesta en `App.validacion`) combina los 2 campos
+    viejos de un proyecto guardado ANTES de este cambio — AFCI del
+    circuito + GFCI de CUALQUIERA de sus equipos → "DUAL"; solo uno de
+    los 2 → ese; ninguno → "" (no se inventa un valor). Se corre UNA
+    sola vez al abrir el proyecto (`aplicarProyectoCargado` en
+    useCircuitos.ts). Un circuito que YA trae `proteccionFalla` (creado
+    después de este cambio) no se recalcula.
+  - `advertenciasGFCI`/`advertenciasAFCI` (useCircuitos.ts) ahora miran
+    `circuito.proteccionFalla` (GFCI/DUAL suprime la de GFCI, AFCI/DUAL
+    suprime la de AFCI) en vez de los 2 campos viejos — mismo criterio
+    de requerimiento por ambiente de siempre (`requiereProteccionGFCI`/
+    `requiereProteccionAFCI`, sin cambios).
+  - Tests: `test_migracion_proteccion_falla_puro.mjs` (nuevo, la
+    migración en sí) + `test_proteccion_gfci_ui.mjs`/
+    `test_proteccion_afci_ui.mjs` (actualizados al selector nuevo) +
+    `test_circuito_formulario_passthrough.mjs` (actualizado) +
+    `test_icc_minima_puro.mjs` (caso nuevo: NEC con curva declarada no
+    compara) + `test_tipo_equipo_nec_ui.mjs` (regresión real detectada
+    y corregida, ver arriba).
 

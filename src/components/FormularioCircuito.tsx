@@ -186,24 +186,21 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         </div>
       </Campo>
 
-      {/* AFCI — usuario, 2026-11-26: "sigamos con AFCI" (NEC 210.12(B)).
-          A diferencia de GFCI (por tomacorriente), AFCI protege el
-          CIRCUITO completo — por eso vive acá, no en el equipo. Dispara
-          advertencia si algún equipo de este circuito cae en un ambiente
-          de la lista (dormitorio/sala/comedor/pasillo/clóset/cocina/
-          lavandería) y esto sigue sin marcar — ver advertenciasAFCI en
-          useCircuitos.js. */}
-      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: colores.textDim, margin: "-8px 0 16px" }}>
-        <input type="checkbox" checked={!!form.proteccionAFCI} onChange={(e) => setForm({ ...form, proteccionAFCI: e.target.checked })} />
-        Protegido por AFCI
-      </label>
-
       {/* Curva de disparo (B/C/D) — usuario, 2026-12-06: faltaba este
           dato del breaker/PIA (DEC ya calcula el amperaje, pero nunca
           la curva). B = resistivo/iluminación, C = caso general/
           motores chicos, D = motores grandes/transformadores. "" = sin
           elegir, documental — dispara una advertencia si hay un motor
-          en este circuito y queda en "B" (ver validarCircuito). */}
+          en este circuito y queda en "B" (ver validarCircuito), sin
+          importar la normativa (ese riesgo de "curva demasiado
+          sensible para el arranque de un motor" no es exclusivo de
+          IEC). Se mantiene visible para NEC/CIEN también — solo el
+          ✓/✗ automático de Icc mínima contra los multiplicadores IEC
+          60898 queda gateado a IEC (ver nota en
+          TableroMediator.iccMinimaCircuito, 2026-12-09): los breakers
+          NEC/CIEN que SÍ llevan curva (dual-listados UL 489/1077) usan
+          rangos distintos, no verificados — pero el dato en sí sigue
+          siendo útil acá para la advertencia de motor. */}
       <Campo label="Curva de disparo del breaker/PIA (opcional)">
         <select style={inputStyle()} value={form.curvaDisparo || ""} onChange={(e) => setForm({ ...form, curvaDisparo: e.target.value })}>
           <option value="">— Sin elegir —</option>
@@ -212,6 +209,30 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
           <option value="D">D — motores grandes, transformadores (10-20×In)</option>
         </select>
       </Campo>
+
+      {/* Protección contra falla (GFCI/AFCI/Dual) — usuario, 2026-12-09,
+          "pequeño formulario" al ingresar el circuito. Gateado a
+          NEC/CIEN: es el equivalente de REBT a "curva" arriba — en REBT
+          esto ya se cubre con curvaDisparo + el Tipo del Diferencial
+          (AC/A/F/B), sin selector propio. Consolida 2 campos sueltos que
+          había antes (AFCI en el circuito, GFCI por equipo — ver
+          migración en modules/validacion/formularios.ts) en un solo
+          dato por circuito: GFCI protege falla a tierra (Art. 210.8),
+          AFCI protege falla de arco (Art. 210.12), Dual es un breaker
+          combinado que hace ambas. Dispara advertencia si algún equipo
+          de este circuito cae en un ambiente donde el NEC exige una u
+          otra y todavía no está elegida — ver advertenciasGFCI/AFCI en
+          useCircuitos.js. */}
+      {(normativa?.familia === "NEC" || normativa?.familia === "CIEN") && (
+        <Campo label="Protección contra falla del breaker (opcional)">
+          <select style={inputStyle()} value={form.proteccionFalla || ""} onChange={(e) => setForm({ ...form, proteccionFalla: e.target.value })}>
+            <option value="">— Sin elegir —</option>
+            <option value="GFCI">GFCI — falla a tierra (Art. 210.8)</option>
+            <option value="AFCI">AFCI — falla de arco (Art. 210.12)</option>
+            <option value="DUAL">Dual — GFCI + AFCI combinado</option>
+          </select>
+        </Campo>
+      )}
 
       {/* Capacidad de interrupción (Icu, kA) del breaker de ESTE
           circuito — usuario, 2026-12-08, hueco de cortocircuito: la

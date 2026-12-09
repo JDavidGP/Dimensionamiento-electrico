@@ -20,8 +20,6 @@ export interface Equipo extends EquipoMotor {
   alturaInstalacionM?: number | string | null;
   /** Desde dónde se mide esa altura: "techo" (default, el conductor baja desde el cielo/losa) o "piso" (sube desde el piso) — ver modules/plano/alturaInstalacion.ts para el porqué del default. */
   referenciaAltura?: "techo" | "piso" | null;
-  /** ¿Este tomacorriente/equipo ya está protegido por GFCI (receptáculo propio o breaker aguas arriba)? Documental — ver modules/plano/proteccionGFCI.ts para dónde el NEC lo exige. */
-  proteccionGFCI?: boolean;
 }
 
 export interface Circuito extends CircuitoMotor {
@@ -32,8 +30,20 @@ export interface Circuito extends CircuitoMotor {
   tableroId?: string | null;
   /** REBT ITC-BT-25 — diferencial (ID) que agrupa este circuito, opcional. */
   diferencialId?: string | null;
-  /** ¿Este circuito ya tiene protección AFCI (breaker combinado o dedicado)? NEC 210.12(B) — ver modules/plano/proteccionAFCI.ts para dónde se exige. */
-  proteccionAFCI?: boolean;
+  /**
+   * Tipo de protección contra falla del breaker de ESTE circuito —
+   * usuario, 2026-12-09, "pequeño formulario" al ingresar el circuito.
+   * Gateado a NEC/CIEN en la UI (en REBT no se muestra: el equivalente
+   * ahí es `curvaDisparo` + el tipo del Diferencial, ya implementados).
+   * Consolida 2 campos sueltos que existían antes (eliminados en este
+   * cambio): `Circuito.proteccionAFCI` (boolean) y
+   * `Equipo.proteccionGFCI` (boolean, por equipo) — un solo dato por
+   * circuito en vez de partido entre 2 niveles distintos. "" = sin
+   * elegir, no se fuerza un valor. Ver modules/plano/proteccionGFCI.ts /
+   * proteccionAFCI.ts para DÓNDE el NEC exige una u otra (eso no
+   * cambia); este campo es solo lo que el instalador YA puso.
+   */
+  proteccionFalla?: "" | "GFCI" | "AFCI" | "DUAL";
   /** Curva de disparo del breaker/PIA (IEC 60898: B=resistivo/iluminación, C=caso general/motores chicos, D=motores grandes/transformadores/cargas muy inductivas) — usuario, 2026-12-06. "" = sin elegir, no se fuerza un valor. Documental: no cambia el amperaje ya calculado, solo advierte si no calza con el tipo de carga (ver validarCircuito). */
   curvaDisparo?: "B" | "C" | "D" | "";
   /** Capacidad de interrupción (Icu, kA) del breaker de ESTE circuito — usuario, 2026-12-08, hueco de cortocircuito: la Icc del tablero ya se calculaba pero nunca se comparaba contra un dato real del breaker. "" = sin cargar, no se fuerza un valor (ficha técnica del breaker elegido). */

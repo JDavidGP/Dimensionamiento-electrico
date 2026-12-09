@@ -2,9 +2,12 @@
 // tipo de tomacorriente incluso... el ambiente donde se localiza".
 // Prueba la UI real: un tomacorriente dentro de un ambiente "Baño"
 // (sin GFCI marcado) avisa en Circuitos y resultados Y junto a su
-// marcador en el Plano (NEC 210.8(A)) — marcar "Protegido por GFCI" lo
-// hace desaparecer en los dos lados. Verificado también que NO avisa
-// bajo REBT (gateado a NEC/CIEN, ver advertenciasGFCI en useCircuitos.js).
+// marcador en el Plano (NEC 210.8(A)) — elegir GFCI (o Dual) en el
+// selector "Protección contra falla del breaker" del CIRCUITO (no del
+// equipo — consolidado 2026-12-09, ver Circuito.proteccionFalla en
+// modules/validacion/tipos.ts) lo hace desaparecer en los dos lados.
+// Verificado también que NO avisa bajo REBT (gateado a NEC/CIEN, ver
+// advertenciasGFCI en useCircuitos.js).
 import { chromium } from "playwright";
 import { fileURLToPath } from "url";
 const DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -112,13 +115,13 @@ await page.getByText("Circuito GFCI", { exact: false }).first().click();
 await page.waitForTimeout(150);
 assert((await page.getByText(/Requiere protección GFCI/).count()) === 1, "La misma advertencia aparece en Circuitos y resultados, junto al equipo");
 
-// --- 5. Marcar 'Protegido por GFCI' -> desaparece en los 2 lados ---
-await page.getByRole("button", { name: "Editar Tomacorriente baño" }).click();
+// --- 5. Elegir GFCI en el circuito -> desaparece en los 2 lados ---
+await page.getByRole("button", { name: "Editar circuito Circuito GFCI" }).click();
 await page.waitForTimeout(150);
-await page.getByText("Protegido por GFCI", { exact: true }).click();
+await page.locator("label", { hasText: "Protección contra falla" }).locator("xpath=following-sibling::select[1]").selectOption("GFCI");
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
-assert((await page.getByText(/Requiere protección GFCI/).count()) === 0, "Tras marcar 'Protegido por GFCI', la advertencia desaparece en Circuitos y resultados");
+assert((await page.getByText(/Requiere protección GFCI/).count()) === 0, "Tras elegir GFCI en el circuito, la advertencia desaparece en Circuitos y resultados");
 
 await page.getByRole("button", { name: "Esquemas", exact: true }).click();
 await page.waitForTimeout(150);
@@ -126,12 +129,12 @@ await page.getByRole("button", { name: "Plano", exact: true }).click();
 await page.waitForTimeout(300);
 assert((await panelPlano.getByText(/Requiere GFCI/).count()) === 0, "...y también desaparece junto al marcador en el Plano");
 
-// --- 6. Bajo REBT (IEC_ES) no debería avisar nunca, aunque el equipo no tenga GFCI ---
+// --- 6. Bajo REBT (IEC_ES) no debería avisar nunca, aunque el circuito no tenga GFCI ---
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();
 await page.waitForTimeout(300);
-await page.getByRole("button", { name: "Editar Tomacorriente baño" }).click();
+await page.getByRole("button", { name: "Editar circuito Circuito GFCI" }).click();
 await page.waitForTimeout(150);
-await page.getByText("Protegido por GFCI", { exact: true }).click(); // lo desmarca de nuevo
+await page.locator("label", { hasText: "Protección contra falla" }).locator("xpath=following-sibling::select[1]").selectOption(""); // lo desmarca de nuevo
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 

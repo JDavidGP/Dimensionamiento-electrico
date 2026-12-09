@@ -73,6 +73,16 @@ assert(rCurvaD.corrienteDisparoRequeridaA === 4 * rCurvaB.corrienteDisparoRequer
 assert(rCurvaB.cumple === (rCurvaB.iccMinA >= rCurvaB.corrienteDisparoRequeridaA), "cumple (curva B) coherente con Icc mínima vs. requerida");
 assert(rCurvaD.cumple === (rCurvaD.iccMinA >= rCurvaD.corrienteDisparoRequeridaA), "cumple (curva D) coherente con Icc mínima vs. requerida");
 
+// 2d. Gateado a IEC (2026-12-09): bajo NEC/CIEN, aunque el circuito tenga curva declarada, NO se compara — los
+// multiplicadores B=5/C=10/D=20×In son IEC 60898, no verificados para breakers NEC/CIEN (que ni siquiera suelen
+// llevar curva). iccMinA (física pura) sigue calculándose igual.
+const resC1NEC = App.motor.calcularCircuito({ ...circuitoCurvaD, voltaje: 480 }, equipos, "NEC");
+assert(resC1NEC.ok, "El mismo circuito dimensiona bajo NEC también");
+const rCurvaDNEC = App.tablero.iccMinimaCircuito("c1", { tableros: [tablero], circuitos: [{ ...circuitoCurvaD, voltaje: 480 }], resultados: [resC1NEC], normativaId: "NEC", transformadores: [transformador], fuentesEnergia: [] });
+assert(rCurvaDNEC.aplica === true && rCurvaDNEC.ok === true, "iccMinimaCircuito aplica y calcula OK bajo NEC también");
+assert(rCurvaDNEC.iccMinA > 0, `Icc mínima se calcula igual bajo NEC (real: ${rCurvaDNEC.iccMinA.toFixed(1)}A)`);
+assert(rCurvaDNEC.cumple === null && rCurvaDNEC.corrienteDisparoRequeridaA === null, "Bajo NEC, aunque el circuito declaró curva D, cumple/corrienteDisparoRequeridaA quedan en null (multiplicadores IEC no verificados para NEC/CIEN)");
+
 // --- 3. No aplica: cuando la cadena NO termina en un transformador propio (acometida/sin origen) ---
 const tableroSinTrafo = App.tablero.crear({ nombre: "TD-sin-origen", fases: "tri" });
 const circuitoSinTrafo = { id: "c2", nombre: "Circuito sin transformador propio aguas arriba", tableroId: tableroSinTrafo.id, tipo: "mixto", fases: "tri", material: "cobre", voltaje: 400, distancia: 10, temp: 30 };

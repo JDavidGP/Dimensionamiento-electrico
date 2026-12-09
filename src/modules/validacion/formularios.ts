@@ -24,7 +24,7 @@ export interface FormularioCircuito {
   factorSimultaneidadManual?: string | number | null;
   tableroId?: string | null;
   diferencialId?: string | null;
-  proteccionAFCI?: boolean;
+  proteccionFalla?: string;
   curvaDisparo?: string;
   capacidadInterrupcionKA?: string;
   lineas?: unknown[];
@@ -82,7 +82,7 @@ export function formularioACircuito(form: FormularioCircuito, idExistente: strin
     // edición del circuito (ej. solo cambiar el nombre) borraba en
     // silencio el diferencial ya asignado.
     diferencialId: form.diferencialId ?? null,
-    proteccionAFCI: !!form.proteccionAFCI,
+    proteccionFalla: form.proteccionFalla === "GFCI" || form.proteccionFalla === "AFCI" || form.proteccionFalla === "DUAL" ? form.proteccionFalla : "",
     curvaDisparo: form.curvaDisparo === "B" || form.curvaDisparo === "C" || form.curvaDisparo === "D" ? form.curvaDisparo : "",
     capacidadInterrupcionKA: form.capacidadInterrupcionKA === "" || form.capacidadInterrupcionKA == null ? "" : Number(form.capacidadInterrupcionKA) || "",
     // Pass-through, mismo criterio: todavía no hay UI para elegir línea
@@ -108,7 +108,7 @@ export function circuitoAFormulario(circuito: Circuito): FormularioCircuito {
       circuito.factorSimultaneidadManual == null ? "" : String(circuito.factorSimultaneidadManual),
     tableroId: circuito.tableroId ?? null,
     diferencialId: circuito.diferencialId ?? null,
-    proteccionAFCI: !!circuito.proteccionAFCI,
+    proteccionFalla: circuito.proteccionFalla || "",
     curvaDisparo: circuito.curvaDisparo || "",
     capacidadInterrupcionKA: circuito.capacidadInterrupcionKA != null && circuito.capacidadInterrupcionKA !== "" ? String(circuito.capacidadInterrupcionKA) : "",
     lineas: circuito.lineas ?? [],
@@ -134,7 +134,6 @@ export interface FormularioEquipo {
   corrienteRotorBloqueado?: string | number | null;
   alturaInstalacionM?: string | number | null;
   referenciaAltura?: "techo" | "piso";
-  proteccionGFCI?: boolean;
 }
 
 export function validarEquipo(form: FormularioEquipo): string | null {
@@ -190,7 +189,6 @@ export function formularioAEquipo(form: FormularioEquipo, circuitoId: string | n
       form.tipoEquipoNEC === "MOTOR" && lra != null && lra > 0 ? lra : null,
     alturaInstalacionM: alturaInstalacionM != null && alturaInstalacionM >= 0 ? alturaInstalacionM : null,
     referenciaAltura: form.referenciaAltura === "piso" ? "piso" : "techo",
-    proteccionGFCI: !!form.proteccionGFCI,
   };
 }
 
@@ -210,6 +208,34 @@ export function equipoAFormulario(equipo: Equipo): FormularioEquipo {
       equipo.corrienteRotorBloqueado == null ? "" : String(equipo.corrienteRotorBloqueado),
     alturaInstalacionM: equipo.alturaInstalacionM == null ? "" : String(equipo.alturaInstalacionM),
     referenciaAltura: equipo.referenciaAltura === "piso" ? "piso" : "techo",
-    proteccionGFCI: !!equipo.proteccionGFCI,
   };
+}
+
+// ---------------------------------------------------------------------------
+// MIGRACIÓN
+// ---------------------------------------------------------------------------
+
+/**
+ * Migración (2026-12-09): antes había 2 campos sueltos para esto mismo
+ * — `Circuito.proteccionAFCI` (boolean) y `Equipo.proteccionGFCI`
+ * (boolean, uno por cada equipo) — ambos solo documentales, servían
+ * para apagar un aviso. Se consolidan en un único `Circuito.
+ * proteccionFalla` ("" | "GFCI" | "AFCI" | "DUAL"). Un proyecto
+ * guardado ANTES de este cambio puede traer cualquiera de los 2 campos
+ * viejos (o ninguno) en el JSON crudo — se leen UNA sola vez al abrir
+ * el proyecto (ver aplicarProyectoCargado en useCircuitos.js) y se
+ * combinan: AFCI del circuito + GFCI de CUALQUIERA de sus equipos ->
+ * "DUAL"; solo uno de los 2 -> ese; ninguno -> "" (no se inventa un
+ * valor que el instalador nunca eligió).
+ */
+export function migrarProteccionFalla(circuitos: Circuito[], equipos: Equipo[]): Circuito[] {
+  return circuitos.map((circuito) => {
+    if (circuito.proteccionFalla) return circuito;
+    const legacyAFCI = !!(circuito as unknown as { proteccionAFCI?: boolean }).proteccionAFCI;
+    const legacyGFCI = equipos.some(
+      (e) => e.circuitoId === circuito.id && !!(e as unknown as { proteccionGFCI?: boolean }).proteccionGFCI
+    );
+    const proteccionFalla: Circuito["proteccionFalla"] = legacyAFCI && legacyGFCI ? "DUAL" : legacyAFCI ? "AFCI" : legacyGFCI ? "GFCI" : "";
+    return { ...circuito, proteccionFalla };
+  });
 }

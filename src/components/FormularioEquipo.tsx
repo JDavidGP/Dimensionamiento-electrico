@@ -198,16 +198,6 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
         por el piso/zócalo.
       </div>
 
-      {/* GFCI — usuario, 2026-11-25/26: "el tipo de tomacorriente...
-          y el ambiente donde se localiza". Documental: dispara una
-          advertencia (NEC 210.8(A)/(B)) si este equipo cae en un
-          ambiente del Plano donde se exige GFCI y no está marcado acá
-          — ver modules/plano/proteccionGFCI.ts. */}
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: colores.textMain, marginBottom: 14, cursor: "pointer" }}>
-        <input type="checkbox" checked={!!form.proteccionGFCI} onChange={(e) => setForm({ ...form, proteccionGFCI: e.target.checked })} />
-        Protegido por GFCI
-      </label>
-
       {/* esCargaContinua — auditoría 2026-11-26: el dato YA existía de
           punta a punta (tipos.ts/plantillas.js/formularios.ts/
           factorDemanda.ts × 1.25 Art. 210.19) pero sin ningún checkbox

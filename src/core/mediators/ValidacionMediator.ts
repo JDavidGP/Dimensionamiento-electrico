@@ -13,6 +13,7 @@ import {
   validarEquipo,
   formularioAEquipo,
   equipoAFormulario,
+  migrarProteccionFalla,
   ESTADOS,
 } from "../../modules/validacion/index.ts";
 import type { Circuito, Equipo, Tablero, FuenteEnergia, Transformador, Diferencial, NodoDiagrama, MarcadorEquipoPlano, RutaConductorPlano, Proyecto, ResultadoCalculoLaxo } from "../../modules/validacion/tipos.ts";
@@ -97,4 +98,5 @@ export const ValidacionMediator = {
   validarFormularioEquipo: validarEquipo,
   formularioAEquipo,
   equipoAFormulario,
+  migrarProteccionFalla,
 };

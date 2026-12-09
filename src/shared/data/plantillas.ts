@@ -39,10 +39,14 @@ export const CIRCUITO_VACIO: FormularioCircuito = {
   // Idem — se asigna vía DiferencialMediator (asignarCircuitoADiferencial),
   // no desde este formulario. REBT ITC-BT-25.
   diferencialId: null,
-  // NEC 210.12(B) — documental (ver modules/plano/proteccionAFCI.ts).
-  // false = sin protección todavía; dispara advertencia si algún equipo
-  // de este circuito cae en un ambiente donde se exige AFCI.
-  proteccionAFCI: false,
+  // Tipo de protección contra falla (GFCI/AFCI/Dual) — usuario,
+  // 2026-12-09. Consolida los 2 campos sueltos que había antes
+  // (Circuito.proteccionAFCI + Equipo.proteccionGFCI, ver migración en
+  // formularios.ts). Gateado a NEC/CIEN en la UI. "" = sin elegir
+  // todavía; dispara advertencia si algún equipo de este circuito cae
+  // en un ambiente donde se exige GFCI y/o AFCI (ver
+  // modules/plano/proteccionGFCI.ts / proteccionAFCI.ts).
+  proteccionFalla: "",
   // Curva de disparo del breaker/PIA (IEC 60898) — usuario, 2026-12-06.
   // "" = sin elegir todavía, no se fuerza un valor.
   curvaDisparo: "",
@@ -82,10 +86,6 @@ export const EQUIPO_VACIO: FormularioEquipo = {
   // conductor en el Plano.
   alturaInstalacionM: "",
   referenciaAltura: "techo", // "techo" (default) | "piso"
-  // GFCI — documental (ver modules/plano/proteccionGFCI.ts). false = sin
-  // protección todavía; dispara advertencia si el equipo cae en un
-  // ambiente donde NEC 210.8(A)/(B) la exige.
-  proteccionGFCI: false,
 };
 
 /**

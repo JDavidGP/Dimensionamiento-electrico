@@ -593,6 +593,13 @@ export const TableroMediator = {
    * `cumple`/`corrienteDisparoRequeridaA` quedan en null — no se inventa
    * una curva que el usuario no eligió.
    *
+   * CORRECCIÓN (mismo día, duda del usuario): esa comparación queda
+   * gateada a `normativa.familia === "IEC"` — los breakers NEC/CIEN
+   * típicos no usan curva B/C/D (eso es un concepto de MCB tipo IEC
+   * 60898), y los pocos UL 489/1077 "dual-listados" que sí la llevan
+   * usan rangos distintos, no verificados. `iccMinA` sigue siendo física
+   * pura y se calcula para cualquier normativa.
+   *
    * Contrato de retorno:
    *   { aplica: false }                                   — circuito/tablero no existe,
    *                                                           o la cadena NO termina en
@@ -652,7 +659,16 @@ export const TableroMediator = {
 
     const breakerA = resultadoPropio.breaker;
     const curvaDisparo = circuito.curvaDisparo || "";
-    const chequeo = curvaDisparo && breakerA != null ? verificarDisparoMinimo(resultadoFinal.iccA, curvaDisparo, breakerA) : null;
+    // Gateado a IEC (REBT) — usuario, 2026-12-09, duda planteada al armar
+    // el selector de protección NEC/CIEN: los multiplicadores B=5/C=10/
+    // D=20×In son IEC 60898. Los breakers NEC/CIEN típicos (Square D QO,
+    // Eaton BR/CH) NI SIQUIERA llevan curva — y los pocos UL 489/1077
+    // "dual-listados" que sí la llevan usan rangos distintos a los IEC
+    // (ej. C arranca en 7× según fabricante, no 5×) — no verificado, no
+    // se inventa. La Icc mínima en sí (iccMinA) sigue calculándose para
+    // cualquier normativa (es física pura); solo el ✓/✗ contra la curva
+    // queda sin comparar fuera de IEC.
+    const chequeo = normativa.familia === "IEC" && curvaDisparo && breakerA != null ? verificarDisparoMinimo(resultadoFinal.iccA, curvaDisparo, breakerA) : null;
 
     return {
       aplica: true,

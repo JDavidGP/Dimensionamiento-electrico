@@ -388,6 +388,11 @@ export function useCircuitos() {
   // de ambiente completo (no por distancia a un fregadero/mesón) —
   // exacto bajo NEC 2023 210.8(A)(6), que eliminó esa condición de
   // distancia/mesón.
+  //
+  // El dato "¿ya está protegido?" vive en Circuito.proteccionFalla
+  // desde 2026-12-09 (antes era Equipo.proteccionGFCI, un booleano
+  // suelto por equipo — ver migración en modules/validacion/formularios.ts)
+  // — se mira el circuito PADRE del equipo, no el equipo mismo.
   const advertenciasGFCI = useMemo(() => {
     if (normativaActiva !== "NEC" && normativaActiva !== "CIEN") return [];
     const esResidencial = tipoInstalacion !== TIPOS_INSTALACION.COMERCIAL_INDUSTRIAL;
@@ -395,7 +400,9 @@ export function useCircuitos() {
     for (const marcador of marcadoresEquipoPlano) {
       if (marcador.tipo !== "contacto" || !marcador.entidadId) continue;
       const equipo = equipos.find((e) => e.id === marcador.entidadId);
-      if (!equipo || equipo.proteccionGFCI) continue;
+      if (!equipo) continue;
+      const circuito = circuitos.find((c) => c.id === equipo.circuitoId);
+      if (circuito?.proteccionFalla === "GFCI" || circuito?.proteccionFalla === "DUAL") continue;
       const ambiente = App.plano.habitacionQueContiene(marcador.punto, habitacionesPlano, nodosPlano);
       const { requiere, motivo } = App.plano.requiereProteccionGFCI(ambiente?.tipoAmbiente, ambiente?.exterior ?? false, esResidencial);
       if (requiere) {
@@ -403,19 +410,21 @@ export function useCircuitos() {
       }
     }
     return resultado;
-  }, [normativaActiva, tipoInstalacion, marcadoresEquipoPlano, equipos, habitacionesPlano, nodosPlano]);
+  }, [normativaActiva, tipoInstalacion, marcadoresEquipoPlano, equipos, circuitos, habitacionesPlano, nodosPlano]);
 
   // Protección AFCI por ambiente (NEC 210.12(B)) — usuario, 2026-11-26,
   // "sigamos con AFCI". A diferencia de GFCI (protege un receptáculo),
-  // 210.12(B) protege el CIRCUITO ramal completo — por eso el checkbox
-  // vive en el circuito, y la advertencia dispara si CUALQUIERA de sus
+  // 210.12(B) protege el CIRCUITO ramal completo — por eso el dato vive
+  // en el circuito, y la advertencia dispara si CUALQUIERA de sus
   // equipos cae en un ambiente de la lista (no solo uno, como en GFCI).
   // Mismo gateo NEC/CIEN que advertenciasGFCI. Ver modules/plano/proteccionAFCI.ts.
+  // Mismo cambio de dato que arriba: Circuito.proteccionFalla (antes
+  // Circuito.proteccionAFCI, boolean suelto) desde 2026-12-09.
   const advertenciasAFCI = useMemo(() => {
     if (normativaActiva !== "NEC" && normativaActiva !== "CIEN") return [];
     const resultado = [];
     for (const circuito of circuitos) {
-      if (circuito.proteccionAFCI) continue;
+      if (circuito.proteccionFalla === "AFCI" || circuito.proteccionFalla === "DUAL") continue;
       const equiposDelCircuito = equipos.filter((e) => e.circuitoId === circuito.id);
       for (const equipo of equiposDelCircuito) {
         const marcador = marcadoresEquipoPlano.find((m) => m.entidadId === equipo.id);
@@ -2204,7 +2213,11 @@ export function useCircuitos() {
     setProyecto(cargado.proyecto);
     setNormativaActivaBase(cargado.normativaActiva);
     setTipoInstalacion(cargado.tipoInstalacion ?? TIPO_INSTALACION_POR_DEFECTO);
-    setCircuitos(cargado.circuitos);
+    // Migración 2026-12-09: un proyecto guardado ANTES de consolidar
+    // proteccionAFCI/proteccionGFCI en Circuito.proteccionFalla puede
+    // traer esos 2 campos viejos en el JSON crudo — se combinan una
+    // sola vez acá (ver migrarProteccionFalla en modules/validacion/formularios.ts).
+    setCircuitos(App.validacion.migrarProteccionFalla(cargado.circuitos, cargado.equipos));
     setEquipos(cargado.equipos);
     // modules/persistencia/tipos.ts tipa Tablero/FuenteEnergia/
     // Transformador/Diferencial con los stubs MÍNIMOS de
