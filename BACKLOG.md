@@ -176,6 +176,11 @@ futuras" para después de publicar, no se implementan en el camino.
 - **Qué falta:** la próxima vez que pase, pedir el PDF o una captura
   concreta del caso — no se puede arreglar a ciegas sin un ejemplo
   reproducible.
+- **Pausado para esta entrega (decisión del usuario, 2026-12-10):**
+  además, la importación por IA local ya está fuera de esta entrega
+  (ver "Decisión de producto: la IA local queda para una actualización
+  futura" más arriba) — este item depende de esa misma función oculta,
+  así que no bloquea la publicación. Se retoma junto con la IA local.
 
 ---
 
@@ -266,6 +271,8 @@ futuras" para después de publicar, no se implementan en el camino.
   mínimo de intercambio inicial (ej. código/QR) para que los 2
   dispositivos se encuentren — a definir cuál, sin que ese intercambio
   en sí exponga datos del proyecto.
+- **Confirmado fuera de esta entrega (decisión del usuario, 2026-12-10):**
+  no entra en la v1 — queda como idea para una entrega posterior.
 
 ### 6. Ductos del Plano: conteo de conductores + conexión interactiva en caja de empalme
 - **De dónde salió:** usuario, 2026-12-05, evaluando "color por
@@ -342,6 +349,12 @@ futuras" para después de publicar, no se implementan en el camino.
     topología de ruteo, sin ningún concepto de "conexión interna
     configurable". El usuario lo imagina como un posible "tutorial de
     conexión" en una versión futura, no como edición de datos reales.
+  - **Confirmado fuera de esta entrega (decisión del usuario,
+    2026-12-10):** este nivel 2 queda relegado a una entrega futura,
+    como contenido educativo de cómo se conectan los conductores y/o
+    como función más avanzada — no entra en la v1. La Parte B
+    simplificada (de solo lectura, arriba) SÍ queda en esta entrega —
+    ya está resuelta, no hace falta nada más ahí.
 
   **Limitación conocida (2026-12-08): 2 tubos físicos distintos
   trazados EXACTAMENTE superpuestos.** Caso real que planteó el
