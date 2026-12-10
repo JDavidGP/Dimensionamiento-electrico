@@ -31,17 +31,30 @@ await page.waitForTimeout(350);
 // arriba y poder elegir Secundaria/Aux para esa misma fuente en la
 // edición) — vive ÚNICO en "Configurar características" (el cuadro de
 // abajo), que de todos modos se auto-abre apenas se crea la fuente.
+//
+// Orden de creación (2026-12-10, BACKLOG item 8): "Red local" ya NO se
+// ofrece como primera fuente — es la MISMA data que el tablero ya pide
+// por su opción implícita cuando es la única fuente, pura redundancia.
+// Aparece recién cuando YA hay otra fuente (Batería/Generador)
+// declarada, para el caso real donde sirve (conmutación, declarar su
+// rol junto a las demás) — por eso se crea el Generador PRIMERO.
 
-// --- 1. Declarar la primera fuente: Red local (sin rol, ya no se pide acá) ---
-// El cuadro de arriba siempre es el primero en el DOM — .first() lo
-// desambigua del pill de Tipo que vuelve a aparecer dentro de cada
-// tarjeta expandida más abajo.
-await page.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW").fill("Red local PANEL-TEST");
-await page.getByRole("button", { name: "Red local", exact: true }).first().click();
+// El cuadro de "Declarar fuente de energía" (ARRIBA) es el <form> que
+// envuelve el input de nombre — se usa para acotar sus pills de Tipo,
+// que son DISTINTOS de los que vuelven a aparecer dentro de cada
+// tarjeta expandida más abajo (esos últimos siempre muestran los 3,
+// sin restricción — son de una fuente YA creada, no de "crear una
+// nueva").
+const formCrearFuente = page.locator("form").filter({ has: page.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW") });
+
+// --- 1. Declarar la primera fuente: Generador (Red local todavía no se ofrece, es la única posible) ---
+assert((await formCrearFuente.getByRole("button", { name: "Red local", exact: true }).count()) === 0, "Sin ninguna otra fuente todavía, 'Red local' NO se ofrece en 'Declarar fuente de energía'");
+await page.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW").fill("Generador PANEL-TEST");
+await formCrearFuente.getByRole("button", { name: "Generador", exact: true }).click();
 await page.getByRole("button", { name: "+ Crear fuente" }).click();
 await page.waitForTimeout(200);
 
-assert(await page.getByText("Red local PANEL-TEST").first().isVisible(), "La fuente creada aparece en la lista");
+assert(await page.getByText("Generador PANEL-TEST").first().isVisible(), "La fuente creada aparece en la lista");
 assert(await page.getByText("Sin representar en el diagrama unifilar").first().isVisible(), "Fuente recién creada (sin nodo) muestra la advertencia (tarjeta auto-expandida)");
 
 // La tarjeta ya quedó auto-expandida (setActivaId en alCrear) — el rol
@@ -50,18 +63,19 @@ assert(await page.getByText("Sin representar en el diagrama unifilar").first().i
 await page.getByRole("button", { name: "Principal", exact: true }).first().click();
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
-assert(await page.getByText("Red local · Principal").isVisible(), "La tarjeta colapsada muestra tipo y rol tras guardarlo en 'Configurar características'");
+assert(await page.getByText("Generador · Principal").isVisible(), "La tarjeta colapsada muestra tipo y rol tras guardarlo en 'Configurar características'");
 
-// --- 2. Declarar una segunda fuente con el MISMO rol: debe quitárselo a la primera ---
-await page.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW").fill("Generador PANEL-TEST");
-await page.getByRole("button", { name: "Generador", exact: true }).first().click();
+// --- 2. Ahora que hay otra fuente, "Red local" sí se ofrece — declararla con el MISMO rol: debe quitárselo a la primera ---
+assert((await formCrearFuente.getByRole("button", { name: "Red local", exact: true }).count()) === 1, "Con otra fuente ya declarada, 'Red local' pasa a ofrecerse");
+await page.getByPlaceholder("Ej: Red eléctrica local, Generador diesel 10kW").fill("Red local PANEL-TEST");
+await formCrearFuente.getByRole("button", { name: "Red local", exact: true }).click();
 await page.getByRole("button", { name: "+ Crear fuente" }).click();
 await page.waitForTimeout(200);
 
 // Misma lógica que antes (rolTomadoPor), ahora en "Configurar
 // características" en vez del cuadro de creación — el aviso se ve ANTES
 // de guardar, es sobre el estado del formulario en vivo, no sobre lo ya guardado.
-const avisoReasignacion = page.getByText('Le quitará el rol "Principal" a "Red local PANEL-TEST"');
+const avisoReasignacion = page.getByText('Le quitará el rol "Principal" a "Generador PANEL-TEST"');
 await page.getByRole("button", { name: "Principal", exact: true }).first().click();
 assert(await avisoReasignacion.isVisible(), "Al elegir un rol ya tomado, avisa que se lo quitará a la otra fuente");
 
@@ -80,9 +94,16 @@ await page.locator('input[type="time"]').nth(1).fill("22:00");
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 
-assert(await page.getByText("Generador · Principal · 15 kW").isVisible(), "La tarjeta colapsada refleja el rol Y la entrada de energía prevista, ambos guardados juntos");
-assert((await page.getByText("Red local · Principal").count()) === 0, "La fuente anterior ya NO tiene el rol Principal (rol único por instalación)");
-assert(await page.getByText("Red local PANEL-TEST").first().isVisible(), "La fuente anterior sigue existiendo, solo perdió el rol");
+assert(await page.getByText("Red local · Principal · 15 kW").isVisible(), "La tarjeta colapsada refleja el rol Y la entrada de energía prevista, ambos guardados juntos");
+assert((await page.getByText("Generador · Principal").count()) === 0, "La fuente anterior ya NO tiene el rol Principal (rol único por instalación)");
+assert(await page.getByText("Generador PANEL-TEST").first().isVisible(), "La fuente anterior sigue existiendo, solo perdió el rol");
+
+// Colapsar "Red local PANEL-TEST" (queda expandida tras guardar) — el
+// conteo de más abajo necesita su estado COLAPSADO, igual que en el
+// escenario original (ahí la que quedaba sin vincular era la primera
+// creada, ya colapsada en ese punto del flujo).
+await page.getByText("Red local PANEL-TEST", { exact: true }).click();
+await page.waitForTimeout(150);
 
 // --- 4. Vincularla desde el diagrama y confirmar que la advertencia desaparece ---
 // Diagrama unifilar y Plano viven agrupados bajo "Esquemas" (ver SubTabs.jsx).

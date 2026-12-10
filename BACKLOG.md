@@ -435,7 +435,7 @@ futuras" para después de publicar, no se implementan en el camino.
     (useCircuitos.ts) valida contra un array LOCAL ya actualizado y
     dispara ambos `setState` juntos. Test `test_diagrama_agregar_hijo_ui.mjs`.
 
-### 8. Re-evaluar si "Red local" debe seguir siendo una Fuente de energía declarable
+### 8. Re-evaluar si "Red local" debe seguir siendo una Fuente de energía declarable — RESUELTO
 - **De dónde salió:** usuario, 2026-12-06, probando en su PC — al
   preguntarle por qué "Red local" seguía figurando en "Declarar fuente
   de energía" si el formulario de crear TABLERO ya pide esos mismos
@@ -464,6 +464,27 @@ futuras" para después de publicar, no se implementan en el camino.
   distinto a "principal" (ocultarla del todo si no), o si hay que
   unificar el concepto. Conversación de diseño propia, no implementar
   sin volver a hablarlo.
+- **Hallazgo al repasar el código (2026-12-10):** `rol`
+  (principal/secundaria/auxiliar) es HOY puramente informativo — no
+  cambia ningún cálculo ni decide qué tablero usa qué fuente (eso lo
+  decide `tableroPadreId`, tablero por tablero, aparte). Cuando la red
+  local es la ÚNICA fuente, declararla explícita es exactamente la
+  MISMA data (distancia/material) que el tablero ya pide por su opción
+  implícita — pura redundancia, confirmando la sospecha del usuario.
+- **Decisión (`AskUserQuestion`):** ocultar "Red local" de "Declarar
+  fuente de energía" mientras sea la única fuente posible — aparece
+  recién cuando ya hay otra fuente (Batería/Generador) declarada, que
+  es el caso real donde sirve (conmutación, declarar su rol/horario
+  junto a las demás). No se unifica ni se elimina la opción implícita
+  del tablero (sigue el flujo mínimo de siempre para el caso común).
+- **Implementado:** `PanelFuentesEnergia.tsx` filtra el pill "Red
+  local" del formulario de CREAR (no del de editar una ya existente,
+  que no se toca) según `fuentesEnergia.some(f => f.tipo !== "red_local")`,
+  con una nota aclaratoria cuando se oculta. Ninguna "Red local" ya
+  creada se borra ni se ve afectada — solo se oculta la opción de
+  crear una NUEVA cuando no hace falta. Test `test_panel_fuentes_ui.mjs`
+  actualizado (orden de creación invertido: Generador primero, Red
+  local después, que es como ahora se puede usar de verdad).
 
 ### 9. Detección automática de "carga no lineal" por equipo (con confirmación del instalador) — RESUELTO
 - **De dónde salió:** usuario, 2026-12-06, al decidir cómo marcar

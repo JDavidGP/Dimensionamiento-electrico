@@ -73,7 +73,19 @@ interface PanelFuentesEnergiaProps {
 
 export default function PanelFuentesEnergia({ fuentesEnergia = [], crearFuenteEnergia, editarFuenteEnergia, eliminarFuenteEnergia, listaIntegridad = [] }: PanelFuentesEnergiaProps) {
   const [activaId, setActivaId] = useState<string | null>(null);
-  const [formCrear, setFormCrear] = useState<FormCrearFuente>(FORM_CREAR_VACIO);
+  // "Red local" explícita (BACKLOG item 8, usuario 2026-12-06): cuando
+  // es la ÚNICA fuente de la instalación, declararla acá es la MISMA
+  // data (distancia/material) que el tablero ya pide por su opción
+  // implícita ("— Red eléctrica local —") — pura redundancia. Decisión
+  // del usuario (AskUserQuestion, 2026-12-10): ofrecer "Red local"
+  // SOLO cuando ya hay otra fuente declarada (Batería/Generador) — ahí
+  // sí sirve para algo real (su rol/horario junto a las demás, para
+  // instalaciones con conmutación). No se borra ninguna "Red local" ya
+  // creada — solo se oculta la OPCIÓN de crear una nueva cuando no hace
+  // falta.
+  const hayOtraFuenteDeclarada = fuentesEnergia.some((f) => f.tipo !== "red_local");
+  const tiposDisponibles = hayOtraFuenteDeclarada ? TIPOS_FUENTE_UI : TIPOS_FUENTE_UI.filter((t) => t.valor !== "red_local");
+  const [formCrear, setFormCrear] = useState<FormCrearFuente>(() => ({ ...FORM_CREAR_VACIO, tipo: hayOtraFuenteDeclarada ? "red_local" : "bateria" }));
   const [formDetalle, setFormDetalle] = useState<FormDetalleFuente | null>(null);
 
   function rolTomadoPor(rol: string, excluirId: string | null): FuenteEnergia | null {
@@ -138,12 +150,18 @@ export default function PanelFuentesEnergia({ fuentesEnergia = [], crearFuenteEn
 
           <Campo label="Tipo">
             <div style={{ display: "flex", gap: 6 }}>
-              {TIPOS_FUENTE_UI.map((t) => (
+              {tiposDisponibles.map((t) => (
                 <BotonPill key={t.valor} activo={formCrear.tipo === t.valor} onClick={() => setFormCrear({ ...formCrear, tipo: t.valor })}>
                   {t.label}
                 </BotonPill>
               ))}
             </div>
+            {!hayOtraFuenteDeclarada && (
+              <div style={{ fontSize: 10.5, color: colores.textDim, marginTop: 4 }}>
+                "Red local" aparece acá cuando ya declaraste otra fuente (Batería/Generador) — si es la única, el tablero
+                ya pide su distancia/material al crearlo, sin necesidad de declararla por separado.
+              </div>
+            )}
           </Campo>
 
           {/* "Rol" sacado de ESTE formulario (usuario, 2026-12-06: "no
