@@ -212,6 +212,7 @@ export default function App() {
     listaIntegridad,
     desincronizacionRutas,
     entidadesPorCajaEmpalme,
+    etiquetasRutasConductor,
     advertenciasGFCI,
     advertenciasAFCI,
     advertenciasDesvioConmutado,
@@ -670,6 +671,7 @@ export default function App() {
                           desvincularRutaConductorPlano={desvincularRutaConductorPlano}
                           generarRutasAutomaticasCircuito={generarRutasAutomaticasCircuito}
                           entidadesPorCajaEmpalme={entidadesPorCajaEmpalme}
+                          etiquetasRutasConductor={etiquetasRutasConductor}
                           aplicarLongitudRutaPlano={aplicarLongitudRutaPlano}
                           marcadoresEquipoPlano={marcadoresEquipoPlano}
                           agregarMarcadorEquipoPlano={agregarMarcadorEquipoPlano}

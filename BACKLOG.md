@@ -181,17 +181,61 @@ futuras" para después de publicar, no se implementan en el camino.
 
 ## Ideas futuras (sin empezar, sin alcance definido)
 
-### 4. Etiquetado de conductores vinculado a los consumidores que conecta
+### 4. Etiquetado de conductores vinculado a los consumidores que conecta — RESUELTO
 - **De dónde salió:** usuario, 2026-11-22, compartida "como idea para
-  más adelante".
+  más adelante"; retomada y diseñada junto con el usuario el
+  2026-12-10 ("diseñemos juntos").
 - **La idea:** cada consumidor (toma, punto de luz, motor) ya tiene su
   etiqueta. La idea es que los CONDUCTORES también tengan la suya,
   derivada de qué cajas de registro conecta en cada extremo (en vez de
   una etiqueta arbitraria).
-- **Qué falta:** no tiene diseño de datos todavía — ¿la caja de
-  registro es una entidad nueva del Plano, o se deriva de los nodos
-  donde varias rutas de conductor se cruzan/empalman? A definir si se
-  retoma. Detalle completo en `README.md` → "Ideas futuras".
+- **Corrección de diseño durante la conversación:** el usuario describió
+  el flujo real de una instalación (panel → distribución de
+  contactos/luminarias → cajas de empalme como referente entre el panel
+  y los equipos → rutas de conductor). Eso expuso que una caja de
+  empalme NO está necesariamente en un EXTREMO de la ruta — el caso real
+  más común es un solo ducto continuo panel → caja → equipo, con la
+  caja EN EL MEDIO del camino. Confirmado contra el código:
+  `entidadesPorCajaEmpalme` (BACKLOG, 2026-11-26) ya asumía esto mismo
+  (`ruta.nodoIds.includes(nodo.id)` en cualquier posición del camino,
+  no solo en las puntas) — se reusó el mismo mecanismo.
+- **Formato acordado:** `"{extremoA} → {caja(s) de empalme en el medio}
+  → {extremoB}"`, o `"{extremoA} ↔ {extremoB}"` si no hay ninguna caja
+  en el medio. Cada extremo se resuelve: tablero (etiqueta/nombre) >
+  equipo vinculado (`idCortoEquipo`, ej. "C1-E1") > nombre del propio
+  marcador > `"(suelto)"` si no hay ningún marcador ahí (nunca se
+  inventa un nombre).
+- **Implementado:** `PlanoMediator.etiquetaRuta`/`etiquetasDerivadasRutas`
+  (nuevo) — puramente derivado, recalculado siempre a partir de
+  `ruta.nodoIds` + los marcadores ya colocados, reusando `nodoCercano`
+  (mismo mecanismo que `entidadesPorCajaEmpalme`, en sentido inverso:
+  dado un nodo del camino, qué marcador cae encima) e `idCortoEquipo`
+  (import cruzado a `modules/etiquetado/`, mismo precedente que
+  `OrigenMediator → modules/motor/transformador`). NUNCA toca
+  `ruta.nombre` (el nombre libre, editable con "Renombrar ruta") ni
+  `ruta.vinculos` (el vínculo eléctrico circuito/tablero) — se muestra
+  como un dato ADICIONAL junto al nombre libre, en "Rutas de conductor"
+  del Plano (ícono `↪`). Wireado `useCircuitos.ts` (nuevo
+  `etiquetasRutasConductor`) → `App.tsx` → `PlanoInteligente.tsx`.
+  Tests `test_etiqueta_ruta_puro.mjs` (caja en el medio, sin caja
+  intermedia, el mismo tramo partido en 2 rutas, "(suelto)" cuando no
+  hay marcador, equipo cuyo circuito no tiene etiqueta) +
+  `test_etiqueta_ruta_ui.mjs` (flujo real: tablero + caja + luminaria,
+  un solo ducto trazado por los 3 puntos).
+- **De paso, 2 ideas más del usuario para las rutas de conductor
+  (mismo mensaje, 2026-12-10):**
+  1. *"tocar el panel, abrir una ruta, tocar la caja, conectar"* —
+     confirmado que YA EXISTE: `agregarNodoPlano(..., pegarAEquipo=true)`
+     ya engancha el trazo al marcador más cercano (tablero, caja o
+     equipo, sin filtrar por tipo) al trazar en modo "conductor". No
+     necesitó cambios.
+  2. *Editar el camino de una ruta YA TRAZADA moviendo sus vértices
+     individuales* (como mover esquinas de un polígono) — confirmado
+     que NO existe (solo hay mover el grupo de nodos de una
+     HABITACIÓN completa, `moverNodos`; ningún vértice individual de
+     una ruta/pared se puede arrastrar solo). Pasa como item NUEVO a
+     "Ideas futuras" (ver más abajo) — alcance propio, no se mezcló con
+     este item.
 
 ### 5. Compartir proyecto directo entre dispositivos cercanos (tipo Xender)
 - **De dónde salió:** usuario, 2026-12-05 — pensando cómo evitar pagar
@@ -891,4 +935,22 @@ futuras" para después de publicar, no se implementan en el camino.
   `AskUserQuestion` antes de programar). Items 1 y 2 siguen abiertos
   pero necesitan algo del usuario (una fuente que sigue buscando, un
   PDF reproducible) — no son candidatos para arrancar solos.
+
+### 18. Editar el camino de una ruta de conductor ya trazada moviendo sus vértices
+- **De dónde salió:** usuario, 2026-12-10, mismo mensaje donde se diseñó
+  el item 4 (etiquetado de conductores) — una idea adicional, separada
+  a propósito ("eso da más exactitud topográfica de la instalación").
+- **La idea:** una vez trazada una ruta de conductor, poder arrastrar
+  UN vértice/nodo individual del camino (no el grupo completo) para
+  ajustar por dónde dobla el ducto — como mover la esquina de un
+  polígono.
+- **Qué ya existe (confirmado por código, no hace falta reconstruirlo):**
+  `moverNodos` solo mueve TODOS los nodos de una HABITACIÓN a la vez
+  (arrastre de grupo) — no hay ningún mecanismo para arrastrar un nodo
+  suelto de una ruta/pared de manera individual.
+- **Qué falta:** diseñar la interacción (¿arrastrar directo el punto en
+  el SVG? ¿seleccionar + flechas?) y decidir qué pasa con los segmentos
+  que comparten ese nodo con OTRAS rutas/paredes (¿se mueven juntos, se
+  separan?). No programado todavía — alcance propio, no se mezcló con
+  el item 4.
 

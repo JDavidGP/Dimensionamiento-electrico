@@ -377,6 +377,14 @@ export function useCircuitos() {
     [marcadoresEquipoPlano, nodosPlano, rutasConductorPlano, circuitos, tableros]
   );
 
+  // Etiqueta derivada por ruta ("Tablero → Caja → Luz 1") — usuario,
+  // 2026-12-10 (BACKLOG.md item 4). Ver PlanoMediator.etiquetaRuta para
+  // el criterio completo; nunca toca ruta.nombre ni ruta.vinculos.
+  const etiquetasRutasConductor = useMemo(
+    () => App.plano.etiquetasDerivadasRutas({ rutas: rutasConductorPlano, nodos: nodosPlano, marcadores: marcadoresEquipoPlano, circuitos, tableros, equipos }),
+    [rutasConductorPlano, nodosPlano, marcadoresEquipoPlano, circuitos, tableros, equipos]
+  );
+
   // Protección GFCI por ambiente (NEC 210.8(A)/(B)) — usuario,
   // 2026-11-25/26: "el tipo de tomacorriente... y el ambiente donde se
   // localiza". Gateado a NEC/CIEN (mismo criterio que el resto de la
@@ -2470,6 +2478,7 @@ export function useCircuitos() {
     resumenIntegridad: resumenInt,
     desincronizacionRutas,
     entidadesPorCajaEmpalme,
+    etiquetasRutasConductor,
     advertenciasGFCI,
     advertenciasAFCI,
     advertenciasDesvioConmutado,

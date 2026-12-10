@@ -52,6 +52,7 @@ type PlanoInteligenteProps = Pick<
   | "desvincularRutaConductorPlano"
   | "generarRutasAutomaticasCircuito"
   | "entidadesPorCajaEmpalme"
+  | "etiquetasRutasConductor"
   | "aplicarLongitudRutaPlano"
   | "marcadoresEquipoPlano"
   | "agregarMarcadorEquipoPlano"
@@ -165,6 +166,7 @@ export default function PlanoInteligente({
   desvincularRutaConductorPlano,
   generarRutasAutomaticasCircuito,
   entidadesPorCajaEmpalme = {},
+  etiquetasRutasConductor = {},
   aplicarLongitudRutaPlano,
   marcadoresEquipoPlano,
   agregarMarcadorEquipoPlano,
@@ -2110,6 +2112,11 @@ export default function PlanoInteligente({
                         ×
                       </button>
                     </div>
+                    {etiquetasRutasConductor[r.id] && (
+                      <div style={{ fontSize: 11, color: colores.textDim, marginBottom: 2 }}>
+                        ↪ {etiquetasRutasConductor[r.id]}
+                      </div>
+                    )}
                     <div style={{ fontFamily: fuentes.mono, fontSize: 11.5, color: colores.textDim }}>
                       longitud trazada {r.longitudM.toFixed(2)} m
                       {cruces.cruces.length > 0 && (

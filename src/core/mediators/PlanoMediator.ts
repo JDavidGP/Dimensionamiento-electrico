@@ -96,6 +96,7 @@ import {
   SNAP_ANGULO_TOLERANCIA_GRADOS,
 } from "../../modules/geometria/index.ts";
 import { CATALOGO_COMPONENTES, CATEGORIAS_COMPONENTE, obtenerComponente, componentesPorCategoria, componentesPorCategoriaPlano } from "../../shared/data/bibliotecaComponentes.ts";
+import { idCortoEquipo } from "../../modules/etiquetado/index.ts";
 import { OrigenMediator } from "./OrigenMediator.ts";
 import type { NodoPlano, RutaConductorPlano, MarcadorEquipoPlano, Punto, EntidadVinculadaRuta } from "../../modules/plano/tipos.ts";
 import type { Circuito, Equipo } from "../../modules/validacion/tipos.ts";
@@ -257,6 +258,87 @@ export const PlanoMediator = {
         detalle.push({ rutaId: ruta.id, rutaNombre: ruta.nombre, vinculos: vinculosResueltos });
       }
       resultado[marcador.id] = detalle;
+    }
+    return resultado;
+  },
+
+  /**
+   * Etiqueta DERIVADA de una ruta de conductor — "qué conecta este
+   * ducto", nunca almacenada, siempre recalculada — usuario, 2026-12-10
+   * (BACKLOG.md item 4): "las cajas de empalme [son] un referente entre
+   * el panel ... y los equipos". Formato acordado:
+   *   "{extremoA} → {caja(s) de empalme en el medio} → {extremoB}"
+   *   o "{extremoA} ↔ {extremoB}" si no hay ninguna caja en el medio.
+   * Los extremos y las cajas intermedias se resuelven por POSICIÓN
+   * dentro de ruta.nodoIds (un camino ordenado) — el primer/último nodo
+   * son los extremos, cualquier caja_empalme encontrada en un nodo
+   * intermedio se reporta como "atravesada", sin importar que la caja
+   * esté geométricamente a mitad del ducto y no en una punta (caso real
+   * más común: panel → caja → equipo trazado como un solo ducto
+   * continuo, confirmado con el usuario). Reusa nodoCercano (mismo
+   * mecanismo que entidadesPorCajaEmpalme, en sentido inverso: dado un
+   * nodo del camino, qué marcador cae encima) e idCortoEquipo para el
+   * caso de un equipo vinculado. NUNCA toca ruta.nombre (el nombre
+   * libre que el usuario edita con "Renombrar ruta") ni ruta.vinculos
+   * (el vínculo eléctrico circuito/tablero) — esto es puramente
+   * presentacional, un dato ADICIONAL a mostrar junto a ellos.
+   */
+  etiquetaRuta(
+    ruta: RutaConductorPlano,
+    { nodos = [], marcadores = [], circuitos = [], tableros = [], equipos = [] }: { nodos?: NodoPlano[]; marcadores?: MarcadorEquipoPlano[]; circuitos?: Circuito[]; tableros?: Tablero[]; equipos?: Equipo[] } = {}
+  ): string {
+    const resolverEtiquetaMarcador = (marcador: MarcadorEquipoPlano | null): string | null => {
+      if (!marcador) return null;
+      if (marcador.tipo === "tablero_electrico") {
+        const tablero = tableros.find((t) => t.id === marcador.entidadId);
+        return tablero?.etiqueta || tablero?.nombre || marcador.nombre || null;
+      }
+      if (marcador.tipo === "caja_empalme") {
+        return marcador.nombre || null;
+      }
+      const equipo = equipos.find((e) => e.id === marcador.entidadId);
+      if (equipo) return idCortoEquipo(equipo, circuitos, equipos) || equipo.nombre || marcador.nombre || null;
+      return marcador.nombre || null;
+    };
+    const nodoPorId = new Map(nodos.map((n) => [n.id, n]));
+    const marcadorEnNodo = (nodoId: string): MarcadorEquipoPlano | null => {
+      const nodo = nodoPorId.get(nodoId);
+      if (!nodo) return null;
+      return nodoCercano(nodo.punto, marcadores) ?? null;
+    };
+    const path = ruta.nodoIds;
+    if (path.length === 0) return "(sin trazar)";
+    const marcadorInicio = marcadorEnNodo(path[0]);
+    const marcadorFin = marcadorEnNodo(path[path.length - 1]);
+    const cajasIntermedias: MarcadorEquipoPlano[] = [];
+    const vistos = new Set<string>();
+    for (let i = 1; i < path.length - 1; i++) {
+      const m = marcadorEnNodo(path[i]);
+      if (!m || m.tipo !== "caja_empalme") continue;
+      if (m.id === marcadorInicio?.id || m.id === marcadorFin?.id) continue;
+      if (vistos.has(m.id)) continue;
+      vistos.add(m.id);
+      cajasIntermedias.push(m);
+    }
+    const etiquetaA = resolverEtiquetaMarcador(marcadorInicio) || "(suelto)";
+    const etiquetaB = resolverEtiquetaMarcador(marcadorFin) || "(suelto)";
+    if (cajasIntermedias.length === 0) return `${etiquetaA} ↔ ${etiquetaB}`;
+    const partes = cajasIntermedias.map((m) => resolverEtiquetaMarcador(m) || "(caja)");
+    return `${etiquetaA} → ${partes.join(" → ")} → ${etiquetaB}`;
+  },
+
+  /** `etiquetaRuta` aplicada a todas las rutas, indexada por id — ver esa función para el criterio. */
+  etiquetasDerivadasRutas({
+    rutas = [],
+    nodos = [],
+    marcadores = [],
+    circuitos = [],
+    tableros = [],
+    equipos = [],
+  }: { rutas?: RutaConductorPlano[]; nodos?: NodoPlano[]; marcadores?: MarcadorEquipoPlano[]; circuitos?: Circuito[]; tableros?: Tablero[]; equipos?: Equipo[] } = {}): Record<string, string> {
+    const resultado: Record<string, string> = {};
+    for (const ruta of rutas) {
+      resultado[ruta.id] = PlanoMediator.etiquetaRuta(ruta, { nodos, marcadores, circuitos, tableros, equipos });
     }
     return resultado;
   },
