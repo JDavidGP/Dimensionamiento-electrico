@@ -12,6 +12,7 @@ import {
   evaluarCaidaAcumulada,
   seleccionarBreaker,
   combinarCargas,
+  sugerirCargaNoLineal,
   calcularCargasDemanda,
   calcularLlenadoConducto,
   diametroMinimoTuboREBT,
@@ -100,6 +101,7 @@ export const MotorCalculoMediator = {
   caidaAcumulada: evaluarCaidaAcumulada,
   seleccionarBreaker,
   combinarCargas,
+  sugerirCargaNoLineal,
   cargasDemanda: calcularCargasDemanda,
   llenadoConducto: calcularLlenadoConducto,
   // Diámetro mínimo de tubo REBT (ITC-BT-21) — expuesto en el mismo

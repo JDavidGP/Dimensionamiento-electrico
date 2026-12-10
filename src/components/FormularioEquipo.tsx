@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Campo, { inputStyle } from "./Campo.tsx";
 import { colores, fuentes } from "../styles/colores.ts";
+import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import type { FormularioEquipo as FormularioEquipoTipo } from "../modules/validacion/formularios.ts";
 import type { Circuito } from "../modules/validacion/tipos.ts";
 import { LISTA_TIPOS_EQUIPO_NEC } from "../shared/data/tiposEquipoNEC.ts";
@@ -53,6 +54,13 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
       </div>
     );
   }
+
+  // Sugerencia de "carga no lineal" por palabras clave en el nombre
+  // (BACKLOG item 9, usuario 2026-12-09) — nunca se marca sola: solo
+  // se ofrece mientras la casilla sigue sin marcar, y un clic explícito
+  // del instalador la confirma (ver sugerirCargaNoLineal en
+  // modules/motor/deteccionCargaNoLineal.ts).
+  const sugerenciaCargaNoLineal = !form.cargaNoLineal ? App.motor.sugerirCargaNoLineal(form) : { sugiere: false, palabraClave: null };
 
   return (
     <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: 18 }}>
@@ -222,10 +230,36 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
           detección automática (con confirmación del instalador) queda
           para una versión futura (ver BACKLOG.md item 3). Sin efecto
           en mono/bi (ese neutro ya cuenta siempre, sin esta casilla). */}
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: colores.textMain, marginBottom: 14, cursor: "pointer" }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: colores.textMain, marginBottom: sugerenciaCargaNoLineal.sugiere ? 6 : 14, cursor: "pointer" }}>
         <input type="checkbox" checked={!!form.cargaNoLineal} onChange={(e) => setForm({ ...form, cargaNoLineal: e.target.checked })} />
         Carga no lineal (electrónica, LED, variador de frecuencia — afecta el neutro en trifásico)
       </label>
+
+      {sugerenciaCargaNoLineal.sugiere && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            fontSize: 11.5,
+            color: colores.textDim,
+            background: colores.bg,
+            border: `1px solid ${colores.border}`,
+            borderRadius: 3,
+            padding: "6px 8px",
+            marginBottom: 14,
+          }}
+        >
+          <span>Parece carga no lineal por &quot;{sugerenciaCargaNoLineal.palabraClave}&quot; en el nombre — ¿marcar la casilla?</span>
+          <button
+            type="button"
+            onClick={() => setForm({ ...form, cargaNoLineal: true })}
+            style={{ padding: "3px 8px", borderRadius: 3, border: "none", background: colores.copper, color: colores.textSobreAcento, fontWeight: 700, fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" }}
+          >
+            Marcar
+          </button>
+        </div>
+      )}
 
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
 

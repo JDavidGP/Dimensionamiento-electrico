@@ -10,6 +10,7 @@ export { evaluarCaidaAcumulada } from "./caidaTensionAcumulada.ts";
 export { seleccionarBreaker } from "./breaker.ts";
 export { resistenciaOhmKm } from "./resistencia.ts";
 export { combinarCargas, potenciaDeEquipo, mayoriaCargaNoLineal } from "./cargaCombinada.ts";
+export { sugerirCargaNoLineal } from "./deteccionCargaNoLineal.ts";
 export { calcularCargasDemanda } from "./factorDemanda.ts";
 export { claseCircuitoREBT } from "./claseCircuitoREBT.ts";
 export { calcularLlenadoConducto } from "./canalizacion.ts";
@@ -86,3 +87,4 @@ export type {
   ResultadoXRTransformador,
   ResultadoDisparoMinimo,
 } from "./cortocircuito.ts";
+export type { SugerenciaCargaNoLineal } from "./deteccionCargaNoLineal.ts";

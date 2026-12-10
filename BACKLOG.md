@@ -465,7 +465,7 @@ futuras" para después de publicar, no se implementan en el camino.
   unificar el concepto. Conversación de diseño propia, no implementar
   sin volver a hablarlo.
 
-### 9. Detección automática de "carga no lineal" por equipo (con confirmación del instalador)
+### 9. Detección automática de "carga no lineal" por equipo (con confirmación del instalador) — RESUELTO
 - **De dónde salió:** usuario, 2026-12-06, al decidir cómo marcar
   "carga no lineal" para el cálculo del neutro en trifásico (NEC
   310.15(E)(1)(3), ver REGISTRO_DE_CAMBIOS.md) — eligió la casilla
@@ -478,16 +478,26 @@ futuras" para después de publicar, no se implementan en el camino.
   `Equipo.cargaNoLineal`, y `mayoriaCargaNoLineal()` en
   `modules/motor/cargaCombinada.ts` (compara potencia real no lineal
   vs. total del circuito — "mayoría" es más de la mitad, no presencia).
-- **Qué falta:** heurística por palabras clave en nombre/tipo del
-  equipo (mismo patrón que `elegirSimboloEquipo` en
-  `modules/diagrama/seleccionSimbolo.ts` — LED, variador/VFD,
-  electrónico, fuente conmutada...) que PRE-MARQUE la casilla, pero
-  dejándola editable y pidiendo confirmación explícita al
-  instalador antes de aplicarla al cálculo (nunca forzar un valor
-  inferido sin que la persona lo confirme — mismo criterio que el
-  resto de DEC). Ojo con el bug de plural que ya se encontró y
-  arregló hoy en esa misma heurística (`\b` de regex roto por la "s"
-  final) — aplicar el mismo cuidado acá.
+- **Decisión de alcance (`AskUserQuestion`, 2026-12-10):** "sugerencia
+  sin marcar, un clic para confirmar" — la casilla NUNCA se marca sola
+  (`Equipo.cargaNoLineal` sigue en `false` hasta que el instalador haga
+  clic), descartando la alternativa de pre-marcarla automáticamente.
+- **Implementado:** `sugerirCargaNoLineal` (nuevo,
+  `modules/motor/deteccionCargaNoLineal.ts`, expuesto en
+  `App.motor.sugerirCargaNoLineal`) — mismo patrón que
+  `elegirSimboloEquipo` (`modules/diagrama/seleccionSimbolo.ts`):
+  heurística pura por palabras clave con singular Y plural explícitos
+  (mismo cuidado que el bug de `\b` roto por la "s" final, ya
+  encontrado en esa otra heurística). Lista acotada a lo que el propio
+  usuario citó (LED, variador/VFD, electrónico, fuente conmutada) +
+  inversor/balasto electrónico (mismos ejemplos de libro de texto,
+  ambos son fuentes conmutadas) — deliberadamente NO exhaustiva, para
+  no entrenar al instalador a ignorar la sugerencia a fuerza de falsos
+  positivos. `FormularioEquipo.tsx` muestra un aviso con la palabra
+  clave detectada y un botón "Marcar" mientras la casilla sigue sin
+  marcar; desaparece al marcarla, reaparece si se desmarca después.
+  Tests `test_sugerencia_carga_no_lineal_puro.mjs` +
+  `test_sugerencia_carga_no_lineal_ui.mjs`.
 
 ### 10. Distancia del conmutado: el desvío físico por el interruptor no se mide solo
 - **De dónde salió:** usuario, 2026-12-07, revisando cómo DEC
