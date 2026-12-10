@@ -71,6 +71,7 @@ type PlanoInteligenteProps = Pick<
   | "diferenciales"
   | "advertenciasGFCI"
   | "advertenciasAFCI"
+  | "advertenciasDesvioConmutado"
   | "advertenciasVolumenBano"
   | "normativaActiva"
 >;
@@ -183,6 +184,7 @@ export default function PlanoInteligente({
   diferenciales = [],
   advertenciasGFCI = [],
   advertenciasAFCI = [],
+  advertenciasDesvioConmutado = [],
   advertenciasVolumenBano = [],
   normativaActiva,
 }: PlanoInteligenteProps) {
@@ -2293,7 +2295,7 @@ export default function PlanoInteligente({
                         advertenciaGFCI && (
                           <div style={{ fontSize: 10.5, color: colores.warn, marginTop: 4, display: "flex", gap: 4, alignItems: "flex-start" }}>
                             <span>⚡</span>
-                            <span>Requiere GFCI ({advertenciaGFCI.motivo}) — marcalo en "Protegido por GFCI" al editar el equipo.</span>
+                            <span>Requiere GFCI ({advertenciaGFCI.motivo}) — elegí "GFCI" o "Dual" en "Protección contra falla del breaker" al editar el CIRCUITO de este equipo.</span>
                           </div>
                         )
                       );
@@ -2305,8 +2307,23 @@ export default function PlanoInteligente({
                           <div style={{ fontSize: 10.5, color: colores.warn, marginTop: 4, display: "flex", gap: 4, alignItems: "flex-start" }}>
                             <span>⚡</span>
                             <span>
-                              Su circuito requiere AFCI ({advertenciaAFCI.motivo}) — marcalo en "Protegido por AFCI" al
-                              editar el circuito.
+                              Su circuito requiere AFCI ({advertenciaAFCI.motivo}) — elegí "AFCI" o "Dual" en
+                              "Protección contra falla del breaker" al editar el circuito.
+                            </span>
+                          </div>
+                        )
+                      );
+                    })()}
+                    {(() => {
+                      const desvio = advertenciasDesvioConmutado.find((a) => a.marcadorId === m.id);
+                      return (
+                        desvio && (
+                          <div style={{ fontSize: 10.5, color: colores.textDim, marginTop: 4, display: "flex", gap: 4, alignItems: "flex-start" }}>
+                            <span>↪</span>
+                            <span>
+                              Esta luminaria la controla un interruptor conmutado — si el tramo panel→interruptor→luminaria
+                              es más largo que panel→luminaria directo, trazá el desvío a mano para que la distancia sea
+                              correcta.
                             </span>
                           </div>
                         )

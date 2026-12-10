@@ -214,6 +214,7 @@ export default function App() {
     entidadesPorCajaEmpalme,
     advertenciasGFCI,
     advertenciasAFCI,
+    advertenciasDesvioConmutado,
     advertenciasVolumenBano,
     advertenciasDiferencialREBT,
   } = useCircuitos();
@@ -583,6 +584,7 @@ export default function App() {
                     desincronizacionRutas={desincronizacionRutas}
                     advertenciasGFCI={advertenciasGFCI}
                     advertenciasAFCI={advertenciasAFCI}
+                    advertenciasDesvioConmutado={advertenciasDesvioConmutado}
                     advertenciasVolumenBano={advertenciasVolumenBano}
                     advertenciasDiferencialREBT={advertenciasDiferencialREBT}
                   />
@@ -687,6 +689,7 @@ export default function App() {
                           diferenciales={diferenciales}
                           advertenciasGFCI={advertenciasGFCI}
                           advertenciasAFCI={advertenciasAFCI}
+                          advertenciasDesvioConmutado={advertenciasDesvioConmutado}
                           advertenciasVolumenBano={advertenciasVolumenBano}
                           normativaActiva={normativaActiva}
                         />

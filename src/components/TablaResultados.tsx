@@ -123,6 +123,7 @@ interface TablaResultadosProps {
   desincronizacionRutas?: RetornoHook["desincronizacionRutas"];
   advertenciasGFCI?: RetornoHook["advertenciasGFCI"];
   advertenciasAFCI?: RetornoHook["advertenciasAFCI"];
+  advertenciasDesvioConmutado?: RetornoHook["advertenciasDesvioConmutado"];
   advertenciasVolumenBano?: RetornoHook["advertenciasVolumenBano"];
   advertenciasDiferencialREBT?: RetornoHook["advertenciasDiferencialREBT"];
 }
@@ -146,6 +147,7 @@ export default function TablaResultados({
   desincronizacionRutas = [],
   advertenciasGFCI = [],
   advertenciasAFCI = [],
+  advertenciasDesvioConmutado = [],
   advertenciasVolumenBano = [],
   advertenciasDiferencialREBT = [],
 }: TablaResultadosProps) {
@@ -338,7 +340,7 @@ export default function TablaResultados({
                     {faltaAFCI && (
                       <div style={{ color: colores.warn, fontSize: 11.5, display: "flex", gap: 6, alignItems: "flex-start" }} title={faltaAFCI.motivo ?? undefined}>
                         <span>⚡</span>{" "}
-                        <span>Requiere protección AFCI ({faltaAFCI.motivo}) y no está marcada — ver "Protegido por AFCI" al editar el circuito.</span>
+                        <span>Requiere protección AFCI ({faltaAFCI.motivo}) y no está marcada — elegí "AFCI" o "Dual" en "Protección contra falla del breaker" al editar el circuito.</span>
                       </div>
                     )}
                     {faltaDiferencial && (
@@ -354,6 +356,7 @@ export default function TablaResultados({
                   <div style={{ borderTop: `1px solid ${colores.border}` }}>
                     {equipos.map((eq) => {
                       const faltaGFCI = advertenciasGFCI.find((a) => a.equipoId === eq.id);
+                      const desvioConmutado = advertenciasDesvioConmutado.find((a) => a.equipoId === eq.id);
                       const volumenBano = advertenciasVolumenBano.find((a) => a.equipoId === eq.id);
                       return (
                         <div
@@ -373,7 +376,13 @@ export default function TablaResultados({
                           </button>
                           {faltaGFCI && (
                             <div style={{ width: "100%", color: colores.warn, fontSize: 11, display: "flex", gap: 6, alignItems: "flex-start" }} title={faltaGFCI.motivo ?? undefined}>
-                              <span>⚡</span> <span>Requiere protección GFCI ({faltaGFCI.motivo}) y no está marcada — ver "Protegido por GFCI" al editar el equipo.</span>
+                              <span>⚡</span> <span>Requiere protección GFCI ({faltaGFCI.motivo}) y no está marcada — elegí "GFCI" o "Dual" en "Protección contra falla del breaker" al editar el CIRCUITO de este equipo.</span>
+                            </div>
+                          )}
+                          {desvioConmutado && (
+                            <div style={{ width: "100%", color: colores.textDim, fontSize: 11, display: "flex", gap: 6, alignItems: "flex-start" }}>
+                              <span>↪</span>{" "}
+                              <span>Esta luminaria la controla un interruptor conmutado — si el tramo panel→interruptor→luminaria es más largo que panel→luminaria directo, trazá el desvío a mano en el Plano para que la distancia sea correcta.</span>
                             </div>
                           )}
                           {volumenBano && (

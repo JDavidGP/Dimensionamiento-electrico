@@ -499,7 +499,7 @@ futuras" para después de publicar, no se implementan en el camino.
   Tests `test_sugerencia_carga_no_lineal_puro.mjs` +
   `test_sugerencia_carga_no_lineal_ui.mjs`.
 
-### 10. Distancia del conmutado: el desvío físico por el interruptor no se mide solo
+### 10. Distancia del conmutado: el desvío físico por el interruptor no se mide solo — RESUELTO
 - **De dónde salió:** usuario, 2026-12-07, revisando cómo DEC
   interpreta la distancia de un circuito/equipo.
 - **El hueco:** un interruptor conmutado controla una luminaria
@@ -517,6 +517,24 @@ futuras" para después de publicar, no se implementan en el camino.
   recuerde trazar el desvío a mano cuando aplique. Dos formas
   razonables de resolverlo — antes de programar, decidir con el
   usuario cuál prefiere (candidato a `AskUserQuestion`).
+- **Decisión de alcance (`AskUserQuestion`, 2026-12-10):** aviso/nota,
+  SIN detectar geometría — no se intenta reconstruir ni medir si la
+  ruta trazada pasa cerca del interruptor o no (eso requeriría inventar
+  un trazo que el instalador no dibujó, contra el criterio de que el
+  Plano es la verdad trazada por él).
+- **Implementado:** nueva `advertenciasDesvioConmutado` (useCircuitos.ts)
+  — dispara siempre que un interruptor controla una luminaria
+  (`controlaMarcadorIds`, cualquier tipo de interruptor), universal
+  (no depende de la normativa activa, es práctica de instalación, no
+  cita legal). Mismo patrón dual de siempre (Plano junto al marcador +
+  "Circuitos y resultados" junto al equipo) que ya usan GFCI/AFCI. Test
+  `test_desvio_conmutado_ui.mjs`.
+- **De paso, bug real encontrado y corregido:** los avisos de GFCI/AFCI
+  (Plano y "Circuitos y resultados") seguían citando los checkboxes
+  "Protegido por GFCI"/"Protegido por AFCI" que se eliminaron ayer al
+  consolidar `Circuito.proteccionFalla` (BACKLOG item 16) — quedaron
+  stale, apuntando a un campo que ya no existe. Corregido para citar
+  el selector nuevo ("Protección contra falla del breaker").
 
 ### 11. Auditoría de citas REBT (2026-12-07) — RESUELTA, ambos hallazgos cerrados
 - **De dónde salió:** usuario pidió revisar todas las citas de

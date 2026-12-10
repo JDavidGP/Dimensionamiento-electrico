@@ -440,6 +440,33 @@ export function useCircuitos() {
     return resultado;
   }, [normativaActiva, circuitos, equipos, marcadoresEquipoPlano, habitacionesPlano, nodosPlano]);
 
+  // Desvío físico del interruptor conmutado (BACKLOG item 10) —
+  // usuario, 2026-12-07: "panel → interruptor → luminaria" es un
+  // desvío real que DEC solo mide si la ruta trazada en el Plano pasa
+  // literalmente por donde está el interruptor — si se traza un
+  // camino directo ignorándolo, la distancia queda corta sin ningún
+  // aviso. Decisión del usuario (`AskUserQuestion`, 2026-12-10): nota/
+  // recordatorio, SIN detectar geometría (no se intenta adivinar si
+  // la ruta YA pasa por ahí o no — eso requeriría reconstruir un
+  // trazo que el instalador no dibujó, contra el criterio de que el
+  // Plano es la verdad trazada por él). Dispara siempre que un
+  // interruptor controla una luminaria (`controlaMarcadorIds`,
+  // cualquier tipo de interruptor desde 2026-12-02) — universal, no
+  // depende de la normativa activa (es una práctica de instalación,
+  // no una cita legal).
+  const advertenciasDesvioConmutado = useMemo(() => {
+    const resultado: { equipoId: string; marcadorId: string; interruptorMarcadorId: string }[] = [];
+    for (const marcador of marcadoresEquipoPlano) {
+      if (!marcador.controlaMarcadorIds?.length) continue;
+      for (const luminariaId of marcador.controlaMarcadorIds) {
+        const luminaria = marcadoresEquipoPlano.find((m) => m.id === luminariaId);
+        if (!luminaria?.entidadId) continue;
+        resultado.push({ equipoId: luminaria.entidadId, marcadorId: luminaria.id, interruptorMarcadorId: marcador.id });
+      }
+    }
+    return resultado;
+  }, [marcadoresEquipoPlano]);
+
   // Volúmenes de seguridad del baño — REBT ITC-BT-27 (usuario,
   // 2026-11-26, "sigamos" con esto tras confirmar la Tabla 1 exacta en
   // el texto consolidado del REBT, BOE-A-2002-18099). Solo IEC_ES —
@@ -2445,6 +2472,7 @@ export function useCircuitos() {
     entidadesPorCajaEmpalme,
     advertenciasGFCI,
     advertenciasAFCI,
+    advertenciasDesvioConmutado,
     advertenciasVolumenBano,
     advertenciasDiferencialREBT,
     detalleElectrico,
