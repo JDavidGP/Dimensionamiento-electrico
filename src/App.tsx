@@ -195,10 +195,12 @@ export default function App() {
     cerrarRutaConductorPlano,
     eliminarRutaConductorPlano,
     renombrarRutaConductorPlano,
+    editarTramoComercialRutaConductorPlano,
     vincularRutaConductorPlano,
     desvincularRutaConductorPlano,
     generarRutasAutomaticasCircuito,
     aplicarLongitudRutaPlano,
+    longitudesConAlturaRutas,
     marcadoresEquipoPlano,
     agregarMarcadorEquipoPlano,
     editarMarcadorEquipoPlano,
@@ -667,6 +669,7 @@ export default function App() {
                           cerrarRutaConductorPlano={cerrarRutaConductorPlano}
                           eliminarRutaConductorPlano={eliminarRutaConductorPlano}
                           renombrarRutaConductorPlano={renombrarRutaConductorPlano}
+                          editarTramoComercialRutaConductorPlano={editarTramoComercialRutaConductorPlano}
                           vincularRutaConductorPlano={vincularRutaConductorPlano}
                           desvincularRutaConductorPlano={desvincularRutaConductorPlano}
                           generarRutasAutomaticasCircuito={generarRutasAutomaticasCircuito}
@@ -748,6 +751,9 @@ export default function App() {
                   nodosDiagrama={nodosDiagrama}
                   conexionesDiagrama={conexionesDiagrama}
                   diferenciales={diferenciales}
+                  rutasConductorPlano={rutasConductorPlano}
+                  longitudesConAlturaRutas={longitudesConAlturaRutas}
+                  etiquetasRutasConductor={etiquetasRutasConductor}
                 />
               </div>
             ),

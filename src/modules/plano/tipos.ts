@@ -70,6 +70,19 @@ export interface RutaConductorPlano {
    * ahí. [] = sin vincular.
    */
   vinculos: VinculoRutaConductor[];
+  /**
+   * Longitud del tramo COMERCIAL de tubo que el instalador va a
+   * comprar para este ducto, en metros — usuario, 2026-12-10 ("lista
+   * de materiales", material de obra). El tramo real varía según el
+   * tipo de tubo (PVC liviano/EMT ≈3.05m, PVC pesado ≈6.1m, u otro
+   * verificado en la ferretería local) — DEC NUNCA asume ni inventa
+   * cuál es, el instalador la ingresa a mano. "" = todavía sin
+   * ingresar, se omite del cálculo de tramos a comprar (ver
+   * tramosNecesarios/materialesDuctos). Un proyecto guardado ANTES de
+   * este campo simplemente no lo trae — se lee como "" (sin ingresar),
+   * no hace falta una migración real, es puramente aditivo.
+   */
+  tramoComercialM: number | string;
 }
 
 export interface MarcadorEquipoPlano {

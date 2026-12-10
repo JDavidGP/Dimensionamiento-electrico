@@ -274,7 +274,7 @@ futuras" para después de publicar, no se implementan en el camino.
 - **Confirmado fuera de esta entrega (decisión del usuario, 2026-12-10):**
   no entra en la v1 — queda como idea para una entrega posterior.
 
-### 6. Ductos del Plano: conteo de conductores + conexión interactiva en caja de empalme
+### 6. Ductos del Plano: conteo de conductores + conexión interactiva en caja de empalme — Partes A/B y lista de materiales RESUELTAS, nivel 2 relegado
 - **De dónde salió:** usuario, 2026-12-05, evaluando "color por
   circuito en los conductores" (una de las 3 mejoras del Plano
   identificadas con referencias reales) — descartada esa idea en
@@ -387,9 +387,56 @@ futuras" para después de publicar, no se implementan en el camino.
     distintas, trazalas con un poco de separación" en vez de solo
     confiar en que el instalador lo intuya.
 
-  **Informe técnico:** mostrar los ductos con su cantidad de
-  conductores (dentro o fuera del informe) depende de que la Parte A
-  exista primero — no hay nada que listar sin el conteo real.
+  **Informe técnico — RESUELTO (2026-12-10), como parte de "Lista de
+  materiales":** el usuario confirmó que esto es material de obra real
+  ("figura como material de obra cuando se hace una instalación nueva
+  o se hace reemplazo"). Creció más allá de solo mostrar el conteo —
+  ahora también calcula cuántos TRAMOS de tubo comercial hay que
+  comprar por ducto. El usuario mismo no recordaba con certeza la
+  longitud exacta del tramo comercial ("18 o 22 pies, tengo tiempo que
+  no hago esas compras") — investigado antes de asumir nada: la ficha
+  técnica de Wavin Centroamérica (misma familia NFPA-70/código
+  centroamericano que ya usa DEC) confirma que NO hay un solo valor —
+  PVC liviano/EMT ≈3.05m (~10 pies), PVC pesado ≈6.1m (~20 pies, la
+  memoria del usuario apuntaba justo a esto). Decisión vía
+  `AskUserQuestion`: el instalador ingresa el tramo real a mano por
+  ducto (nunca un valor asumido/inventado) — nueva
+  `RutaConductorPlano.tramoComercialM`, campo editable en "Rutas de
+  conductor" (Plano). Nuevo `PlanoMediator.tramosNecesarios`
+  (redondea hacia arriba, null sin un tramo válido) +
+  `materialesDuctos` (agrupa por ruta Y por longitud de tramo — tramos
+  de 3.05m y 6.1m son productos físicos distintos, nunca se suman
+  entre sí). Nueva sección "Materiales — tramos de tubo por ducto" en
+  Informe técnico (con el total agregado por longitud de tramo),
+  junto a la ya existente "Materiales — metros de conductor por
+  calibre" (2026-11-26) — esa también cierra la cantidad de
+  circuitos/tableros vinculados por ducto (columna nueva, el dato que
+  faltaba del pedido original). Tests `test_materiales_ductos_puro.mjs`
+  + `test_materiales_ductos_ui.mjs`.
+  - **Bug real encontrado y corregido en el mismo cambio:** el texto
+    nuevo de ayuda en el Informe técnico usaba la palabra "longitud" en
+    una oración — un test YA EXISTENTE (`test_plano_rutas_equipos.mjs`)
+    busca el texto "longitud trazada X m" del Plano con un selector
+    `.last()` que recorre TODA la página (TabsViewPager mantiene el
+    Informe técnico montado en paralelo) y pasó a coincidir con la
+    oración nueva en vez de la del Plano. Corregido reformulando esa
+    oración sin la palabra suelta "longitud" — el selector del test
+    viejo no se tocó (es una fragilidad preexistente de ese test, no
+    algo a rediseñar de paso).
+  - **Pendiente real, NO resuelto en esta ronda (flagueado al usuario,
+    no corregido en silencio):** "Materiales — metros de conductor por
+    calibre" (2026-11-26) suma la `distanciaM` de cada circuito/tablero
+    UNA SOLA VEZ por calibre — no la multiplica por la cantidad real de
+    conductores físicos (fase+neutro+tierra) de ese circuito. Para un
+    circuito mono de 10m, hoy suma 10m aunque en la realidad hacen
+    falta ~20-30m de conductor real (2-3 conductores de esa distancia).
+    Fue una decisión deliberada en su momento (alcance acotado a
+    "metros lineales", explícitamente SIN esa multiplicación) — no se
+    tocó ahora porque cambiar su semántica es una decisión de producto
+    aparte, y además el modelo de DEC no distingue hoy si un circuito
+    trifásico de 4 hilos tiene neutro físico o no (solo sabe
+    "fases: tri", sin ese matiz) — haría falta ese dato nuevo antes de
+    multiplicar bien. A decidir con el usuario si se retoma.
 
 ### 7. Vincular equipos por ID (C1-E1, C1-E2) en Plano y Diagrama unifilar — RESUELTO (Parte A y B)
 - **De dónde salió:** usuario, 2026-12-06, probando en su PC —

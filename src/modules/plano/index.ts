@@ -274,7 +274,72 @@ export function crearRutaConductor(nodoIds: string[], nodos: NodoPlano[] = [], n
     nombre: nombre?.trim() || "Ruta sin nombre",
     longitudM: longitudPolilinea(puntos),
     vinculos: [],
+    tramoComercialM: "",
   };
+}
+
+/**
+ * Tramos COMPLETOS de tubo comercial que hace falta comprar para una
+ * longitud total de ducto — usuario, 2026-12-10 ("lista de
+ * materiales"). `tramoComercialM` lo ingresa el instalador a mano
+ * (ver RutaConductorPlano.tramoComercialM, nunca un valor asumido);
+ * null si todavía no se ingresó un tramo válido (número > 0) — nunca
+ * se calcula con un valor inventado.
+ */
+export function tramosNecesarios(longitudTotalM: number, tramoComercialM: number | string): number | null {
+  const tramo = typeof tramoComercialM === "number" ? tramoComercialM : parseFloat(tramoComercialM);
+  if (!Number.isFinite(tramo) || tramo <= 0) return null;
+  if (!Number.isFinite(longitudTotalM) || longitudTotalM <= 0) return 0;
+  return Math.ceil(longitudTotalM / tramo);
+}
+
+export interface MaterialDucto {
+  rutaId: string;
+  longitudTotalM: number;
+  tramoComercialM: number | null;
+  tramosNecesarios: number | null;
+}
+
+export interface TotalTramosPorLongitud {
+  tramoComercialM: number;
+  tramos: number;
+  rutas: number;
+}
+
+export interface ResultadoMaterialesDuctos {
+  porRuta: MaterialDucto[];
+  /** Agrupado por longitud de tramo (distintos tramos NO se pueden sumar entre sí — son productos físicos distintos a comprar). Ordenado ascendente. */
+  totalesPorTramo: TotalTramosPorLongitud[];
+}
+
+/**
+ * Materiales de ducto de TODA la instalación, agrupados por longitud
+ * de tramo comercial (liviano/pesado/EMT/etc. casi siempre difieren)
+ * — cuántos tramos de CADA longitud hay que comprar en total.
+ * `longitudesRutas` es la longitud real completa por ruta (trazado +
+ * cruces de pared + altura de instalación, ver
+ * PlanoMediator.calcularLongitudEsperadaRuta) — si una ruta no está
+ * en el mapa, cae a `ruta.longitudM` (solo el trazado, sin esos
+ * extras) en vez de fallar.
+ */
+export function materialesDuctos(rutas: RutaConductorPlano[] = [], longitudesRutas: Record<string, number> = {}): ResultadoMaterialesDuctos {
+  const porRuta: MaterialDucto[] = [];
+  const acumulador = new Map<number, { tramos: number; rutas: number }>();
+  for (const ruta of rutas) {
+    const longitudTotalM = longitudesRutas[ruta.id] ?? ruta.longitudM;
+    const tramos = tramosNecesarios(longitudTotalM, ruta.tramoComercialM);
+    const tramoNum = typeof ruta.tramoComercialM === "number" ? ruta.tramoComercialM : parseFloat(ruta.tramoComercialM);
+    const tramoValido = tramos != null && Number.isFinite(tramoNum) && tramoNum > 0 ? tramoNum : null;
+    porRuta.push({ rutaId: ruta.id, longitudTotalM, tramoComercialM: tramoValido, tramosNecesarios: tramos });
+    if (tramoValido != null && tramos != null) {
+      const previo = acumulador.get(tramoValido) ?? { tramos: 0, rutas: 0 };
+      acumulador.set(tramoValido, { tramos: previo.tramos + tramos, rutas: previo.rutas + 1 });
+    }
+  }
+  const totalesPorTramo = Array.from(acumulador.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([tramoComercialM, v]) => ({ tramoComercialM, tramos: v.tramos, rutas: v.rutas }));
+  return { porRuta, totalesPorTramo };
 }
 
 export function eliminarRutaConductor(rutaId: string, rutas: RutaConductorPlano[] = []): RutaConductorPlano[] {

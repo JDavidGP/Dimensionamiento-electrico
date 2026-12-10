@@ -48,6 +48,7 @@ type PlanoInteligenteProps = Pick<
   | "cerrarRutaConductorPlano"
   | "eliminarRutaConductorPlano"
   | "renombrarRutaConductorPlano"
+  | "editarTramoComercialRutaConductorPlano"
   | "vincularRutaConductorPlano"
   | "desvincularRutaConductorPlano"
   | "generarRutasAutomaticasCircuito"
@@ -162,6 +163,7 @@ export default function PlanoInteligente({
   cerrarRutaConductorPlano,
   eliminarRutaConductorPlano,
   renombrarRutaConductorPlano,
+  editarTramoComercialRutaConductorPlano,
   vincularRutaConductorPlano,
   desvincularRutaConductorPlano,
   generarRutasAutomaticasCircuito,
@@ -2134,6 +2136,27 @@ export default function PlanoInteligente({
                           · <strong style={{ color: colores.textMain }}>total {cruces.longitudTotalConAlturaM.toFixed(2)} m</strong>
                         </>
                       )}
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, fontSize: 11 }}>
+                      <span style={{ color: colores.textDim }}>Tramo comercial de tubo (m):</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        style={{ ...inputStyle(), width: 70, padding: "3px 5px", fontSize: 11 }}
+                        value={r.tramoComercialM ?? ""}
+                        onChange={(e) => editarTramoComercialRutaConductorPlano(r.id, e.target.value)}
+                        placeholder="Ej: 3.05"
+                        title="Longitud REAL del tramo que vas a comprar (varía según el tipo de tubo: liviano/EMT ≈3.05m, pesado ≈6.1m, etc.) — nunca se asume, la escribís vos."
+                      />
+                      {(() => {
+                        const tramos = App.plano.tramosNecesarios(cruces.longitudTotalConAlturaM, r.tramoComercialM ?? "");
+                        return tramos != null ? (
+                          <span style={{ color: colores.textMain }}>
+                            → {tramos} tramo{tramos !== 1 ? "s" : ""}
+                          </span>
+                        ) : null;
+                      })()}
                     </div>
                     {cruces.paredesSinEspesor.length > 0 && (
                       <div style={{ fontSize: 10.5, color: colores.warn, marginTop: 2 }}>

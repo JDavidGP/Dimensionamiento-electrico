@@ -10,6 +10,7 @@ import type { Tablero, FuenteEnergia, Transformador } from "../core/services/Dat
 import type { Entrada } from "../modules/validacion/index.ts";
 import type { AlimentadorResultado, TipoInstalacionResuelto, DatosMemoriaTecnica } from "../modules/documento/tipos.ts";
 import type { NodoDiagrama, ConexionDiagrama } from "../modules/diagrama/tipos.ts";
+import type { RutaConductorPlano } from "../modules/plano/tipos.ts";
 
 // Memoria técnica / informe — 5ta pestaña, el lugar que ya estaba
 // anotado como pendiente en App.jsx desde que se armó el layout por
@@ -112,6 +113,9 @@ interface InformeTecnicoProps {
   nodosDiagrama?: NodoDiagrama[];
   conexionesDiagrama?: ConexionDiagrama[];
   diferenciales?: Diferencial[];
+  rutasConductorPlano?: RutaConductorPlano[];
+  longitudesConAlturaRutas?: Record<string, number>;
+  etiquetasRutasConductor?: Record<string, string>;
 }
 
 export default function InformeTecnico({
@@ -129,6 +133,9 @@ export default function InformeTecnico({
   nodosDiagrama = [],
   conexionesDiagrama = [],
   diferenciales = [],
+  rutasConductorPlano = [],
+  longitudesConAlturaRutas = {},
+  etiquetasRutasConductor = {},
 }: InformeTecnicoProps) {
   // Resumen OK/advertencia/error clickeable — usuario, 2026-12-06: "me
   // gustaría que al tocar todo lo que está bien, advertencia y lo que
@@ -165,6 +172,17 @@ export default function InformeTecnico({
   );
 
   const fecha = new Date(informe.fechaGeneracion).toLocaleDateString("es", { year: "numeric", month: "long", day: "numeric" });
+
+  // Materiales — tramos de tubo por ducto (usuario, 2026-12-10, "lista
+  // de materiales": "tiene que estar dentro del informe técnico... igual
+  // que la cantidad de conductores"). El tramo comercial lo ingresa el
+  // instalador a mano por ducto (RutaConductorPlano.tramoComercialM,
+  // nunca un valor asumido — varía liviano/pesado/EMT/etc.) — ver
+  // PlanoMediator.materialesDuctos.
+  const materialesDuctos = useMemo(
+    () => App.plano.materialesDuctos(rutasConductorPlano, longitudesConAlturaRutas),
+    [rutasConductorPlano, longitudesConAlturaRutas]
+  );
 
   return (
     <div>
@@ -352,6 +370,60 @@ export default function InformeTecnico({
                 Suma la "Distancia (m)"/"Longitud alimentador" de cada circuito/tablero YA calculado — ya incluye el
                 extra de cruce de pared para cualquier ruta sincronizada desde el Plano con "Usar esta longitud".
                 Metros lineales de conductor real, sin redondear a presentaciones de compra (rollos/tubos).
+              </div>
+            </>
+          )}
+        </Seccion>
+
+        <Seccion titulo="Materiales — tramos de tubo por ducto">
+          {rutasConductorPlano.length === 0 ? (
+            <div style={{ fontSize: 12, color: COLOR_TEXTO_DIM }}>Sin ningún ducto trazado en el Plano todavía.</div>
+          ) : (
+            <>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr>
+                    <Th>Ducto</Th>
+                    <Th alinearDerecha>Circuitos/tableros</Th>
+                    <Th alinearDerecha>Longitud total</Th>
+                    <Th alinearDerecha>Tramo comercial</Th>
+                    <Th alinearDerecha>Tramos a comprar</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {materialesDuctos.porRuta.map((m) => {
+                    const ruta = rutasConductorPlano.find((r) => r.id === m.rutaId);
+                    return (
+                      <tr key={m.rutaId}>
+                        {celda(
+                          <>
+                            {ruta?.nombre || "(sin nombre)"}
+                            {etiquetasRutasConductor[m.rutaId] && (
+                              <div style={{ fontSize: 10, color: COLOR_TEXTO_DIM }}>↪ {etiquetasRutasConductor[m.rutaId]}</div>
+                            )}
+                          </>
+                        )}
+                        {celda(String(ruta?.vinculos?.length ?? 0), { textAlign: "right" })}
+                        {celda(`${formatoNumero(m.longitudTotalM)} m`, { textAlign: "right" })}
+                        {celda(m.tramoComercialM != null ? `${formatoNumero(m.tramoComercialM)} m` : "sin ingresar", { textAlign: "right" })}
+                        {celda(m.tramosNecesarios != null ? String(m.tramosNecesarios) : "—", { textAlign: "right" })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {materialesDuctos.totalesPorTramo.length > 0 && (
+                <div style={{ fontSize: 12, marginTop: 8 }}>
+                  <strong>Total a comprar:</strong>{" "}
+                  {materialesDuctos.totalesPorTramo
+                    .map((t) => `${t.tramos} tramo${t.tramos !== 1 ? "s" : ""} de ${formatoNumero(t.tramoComercialM)}m`)
+                    .join(" · ")}
+                </div>
+              )}
+              <div style={{ fontSize: 10.5, color: COLOR_TEXTO_DIM, marginTop: 6 }}>
+                El tramo comercial (liviano/pesado/EMT/etc.) lo ingresa el instalador a mano en cada ducto del Plano —
+                nunca se asume, varía según el mercado y el tipo de tubo. Un ducto sin ese dato aparece como
+                "sin ingresar", sin inventar un valor.
               </div>
             </>
           )}

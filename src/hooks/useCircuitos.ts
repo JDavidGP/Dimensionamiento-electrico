@@ -385,6 +385,21 @@ export function useCircuitos() {
     [rutasConductorPlano, nodosPlano, marcadoresEquipoPlano, circuitos, tableros, equipos]
   );
 
+  // Longitud REAL completa por ruta (trazado + cruces de pared +
+  // altura de instalación) — usuario, 2026-12-10 ("lista de
+  // materiales"), para que "Lista de materiales" en el Informe
+  // técnico calcule los tramos de tubo a comprar con la MISMA longitud
+  // que ya usa "Usar esta longitud" en el Plano (ver
+  // calcularLongitudEsperadaRuta), nunca con solo el trazado recto.
+  const longitudesConAlturaRutas = useMemo(() => {
+    const segmentosPared = segmentosPlano.filter((s) => s.tipo === "pared");
+    const resultado: Record<string, number> = {};
+    for (const ruta of rutasConductorPlano) {
+      resultado[ruta.id] = App.plano.calcularLongitudEsperadaRuta(ruta, nodosPlano, segmentosPared, marcadoresEquipoPlano, equipos, habitacionesPlano, alturaTechoPlanoM).longitudTotalConAlturaM;
+    }
+    return resultado;
+  }, [rutasConductorPlano, nodosPlano, segmentosPlano, marcadoresEquipoPlano, equipos, habitacionesPlano, alturaTechoPlanoM]);
+
   // Protección GFCI por ambiente (NEC 210.8(A)/(B)) — usuario,
   // 2026-11-25/26: "el tipo de tomacorriente... y el ambiente donde se
   // localiza". Gateado a NEC/CIEN (mismo criterio que el resto de la
@@ -1834,6 +1849,14 @@ export function useCircuitos() {
     setRutasConductorPlano(rutasConductorPlano.map((r) => (r.id === rutaId ? { ...r, nombre: nombre.trim() || "Ruta sin nombre" } : r)));
   }
 
+  // Longitud del tramo COMERCIAL de tubo a comprar para este ducto —
+  // usuario, 2026-12-10 ("lista de materiales"). El instalador la
+  // ingresa a mano (varía liviano/pesado/EMT/etc., nunca se asume);
+  // ver PlanoMediator.tramosNecesarios/materialesDuctos.
+  function editarTramoComercialRutaConductorPlano(rutaId: string, tramoComercialM: number | string): void {
+    setRutasConductorPlano(rutasConductorPlano.map((r) => (r.id === rutaId ? { ...r, tramoComercialM } : r)));
+  }
+
   // Vínculo de una ruta a un circuito/tablero (usuario, 2026-11-22,
   // "autocompletar la distancia del circuito/alimentador desde la
   // longitud ya trazada en el plano") + la acción de copiar esa
@@ -2460,10 +2483,12 @@ export function useCircuitos() {
     cerrarRutaConductorPlano,
     eliminarRutaConductorPlano,
     renombrarRutaConductorPlano,
+    editarTramoComercialRutaConductorPlano,
     vincularRutaConductorPlano,
     desvincularRutaConductorPlano,
     generarRutasAutomaticasCircuito,
     aplicarLongitudRutaPlano,
+    longitudesConAlturaRutas,
     marcadoresEquipoPlano,
     agregarMarcadorEquipoPlano,
     editarMarcadorEquipoPlano,
