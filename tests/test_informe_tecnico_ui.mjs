@@ -64,6 +64,20 @@ const tabVisibleEnImpresion = await page.getByRole("button", { name: "Tableros",
 const informeVisibleEnImpresion = await page.locator("#informe-memoria-tecnica").isVisible();
 assert(!tabVisibleEnImpresion, "Al imprimir, la barra de pestañas queda oculta (visibility:hidden)");
 assert(informeVisibleEnImpresion, "Al imprimir, el informe SÍ queda visible");
+
+// --- 4b. Bug real encontrado en revisión visual del PDF (usuario,
+//     2026-12-11): visibility:hidden no apagaba el fondo oscuro de
+//     <body> (estilo inline en index.html, "body *" nunca lo toca) ni
+//     el alto reservado por el resto de la app (TabsViewPager sigue
+//     ocupando su alto normal aunque invisible) — el PDF/impresión
+//     quedaba con todo el fondo oscuro de la app alrededor del informe
+//     Y una página entera extra en blanco/oscuro de puro padding.
+const fondoBody = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+assert(fondoBody === "rgb(255, 255, 255)", `Al imprimir, el fondo de <body> es blanco, no el oscuro de la app (real: ${fondoBody})`);
+const altoDocumentoImpresion = await page.evaluate(() => document.body.scrollHeight);
+const altoInforme = await page.locator("#informe-memoria-tecnica").evaluate((el) => el.getBoundingClientRect().height);
+assert(altoDocumentoImpresion < altoInforme + 400, `Al imprimir, el alto total del documento (${altoDocumentoImpresion}px) es cercano al del informe (${altoInforme}px) — no sobra una página en blanco por el resto de la app`);
+
 await page.emulateMedia({ media: "screen" });
 
 console.log("\nErrores de página:", errores);

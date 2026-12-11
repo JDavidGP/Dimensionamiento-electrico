@@ -287,7 +287,7 @@ export default function App() {
   const [mostrarFormEquipo, setMostrarFormEquipo] = useState(true);
 
   return (
-    <div style={{ background: colores.bg, minHeight: "100vh", color: colores.textMain, fontFamily: fuentes.display, overflowX: "hidden" }}>
+    <div id="dec-app-raiz" style={{ background: colores.bg, minHeight: "100vh", color: colores.textMain, fontFamily: fuentes.display, overflowX: "hidden" }}>
       <style>{`
         input, select { font-family: inherit; }
         input:focus, select:focus, button:focus { outline: 2px solid ${colores.copper}; outline-offset: 1px; }
@@ -355,10 +355,45 @@ export default function App() {
            las desplaza fuera de vista con transform — display:none ahí no
            alcanza; visibility sí atraviesa eso). */
         @media print {
+          /* Bug real encontrado en revisión visual del PDF (usuario,
+             2026-12-11): "visibility:hidden" apaga el contenido de cada
+             elemento, pero NUNCA el fondo oscuro de <body> en sí (está
+             en un style="" inline en index.html, "body *" no lo toca
+             porque no es un descendiente de sí mismo) ni la altura
+             reservada por #dec-app-raiz (minHeight:100vh, también
+             inline — sigue ocupando ese alto aunque sea invisible). El
+             resultado real: la página impresa/el PDF quedaba con todo
+             el fondo oscuro de la app alrededor del informe Y una
+             página 2 entera en blanco/oscuro de puro padding — justo
+             lo que el propio diseño de esta vista dice evitar ("imprimir
+             un fondo oscuro desperdicia tinta"). Los !important hacen
+             falta porque ambos estilos originales son inline (mayor
+             especificidad que una regla de hoja de estilos sin eso).
+          */
+          html, body { background: #fff !important; }
+          #dec-app-raiz { min-height: 0 !important; height: auto !important; }
           body * { visibility: hidden; }
           #informe-memoria-tecnica, #informe-memoria-tecnica * { visibility: visible; }
           #informe-memoria-tecnica { position: absolute; top: 0; left: 0; width: 100%; }
           #informe-memoria-tecnica-boton-imprimir { display: none; }
+          /* El bug de arriba no se arreglaba solo con min-height:0 en la
+             raíz: visibility:hidden no saca a un elemento del flujo
+             normal, así que TabsViewPager seguía reservando el alto
+             COMPLETO de su pestaña más alta (ej. Plano, con todos sus
+             paneles) detrás del informe, aunque invisible — de ahí la
+             página 2 en blanco. Probado primero con height:0+overflow:
+             hidden en .tabs-viewpager-contenedor/-strip — ESO rompía
+             el informe entero (quedaba en blanco): overflow:hidden en
+             un ANCESTRO recorta visualmente a un descendiente
+             position:absolute igual, aunque su "contenedor de
+             posicionamiento" real esté más arriba (no es lo mismo
+             escapar del layout que escapar del recorte). La solución
+             real es sacar del flujo a los OTROS paneles (Circuitos/
+             Tableros/Plano/Diagrama/Directorio), nunca al que SÍ
+             contiene el informe — con display:none (que sí se puede
+             usar en un HERMANO, nunca en un ancestro del informe). */
+          .tabs-viewpager-tabbar { display: none !important; }
+          .tabs-viewpager-strip > div:not(:has(#informe-memoria-tecnica)) { display: none !important; }
           /* Resumen OK/advertencia/error de integridad (InformeTecnico.tsx):
              en pantalla es clickeable (despliega UNA categoría a la vez);
              en papel no hay click, así que se imprime la versión con las
