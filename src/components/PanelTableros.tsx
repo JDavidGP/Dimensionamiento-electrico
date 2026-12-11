@@ -266,7 +266,7 @@ function BloqueCortocircuito({
       const r = App.tablero.iccMinimaCircuito(c.id, { tableros, circuitos, resultados, normativaId, fuentesEnergia, transformadores });
       return r.aplica && r.ok ? { nombre: c.nombre, ...r } : null;
     })
-    .filter((x): x is { nombre: string | undefined; aplica: true; ok: true; iccMinA: number; breakerA: number | null; curvaDisparo: "B" | "C" | "D" | ""; corrienteDisparoRequeridaA: number | null; cumple: boolean | null; cantidadTramos: number } => x !== null);
+    .filter((x): x is { nombre: string | undefined; aplica: true; ok: true; iccMinA: number; breakerA: number | null; curvaDisparo: "B" | "C" | "D" | "K" | "Z" | ""; corrienteDisparoRequeridaA: number | null; cumple: boolean | null; cantidadTramos: number } => x !== null);
   const circuitosConCurvaInsuficiente = chequeosDisparoMinimo.filter((c) => c.cumple === false);
   const circuitosSinCurvaDisparo = chequeosDisparoMinimo.filter((c) => c.cumple === null).length;
 
@@ -306,7 +306,7 @@ function BloqueCortocircuito({
       )}
       {circuitosSinCurvaDisparo > 0 && (
         <div style={{ color: colores.textDim, marginTop: 4 }}>
-          {circuitosSinCurvaDisparo} circuito{circuitosSinCurvaDisparo !== 1 ? "s" : ""} de este tablero sin curva de disparo (B/C/D) declarada — no se puede verificar su Icc mínima automáticamente.
+          {circuitosSinCurvaDisparo} circuito{circuitosSinCurvaDisparo !== 1 ? "s" : ""} de este tablero sin curva de disparo con multiplicador verificado (B/C/D) — no se puede verificar su Icc mínima automáticamente.
         </div>
       )}
     </div>

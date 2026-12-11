@@ -113,7 +113,8 @@ function validarCircuito(
   tableros: Tablero[] = [],
   nodosDiagrama: NodoDiagrama[] = [],
   marcadoresEquipoPlano: MarcadorEquipoPlano[] = [],
-  diferenciales: Diferencial[] = []
+  diferenciales: Diferencial[] = [],
+  familiaNormativa: string | null = null
 ): Entrada[] {
   const problemas: string[] = [];
   let estado: Estado = ESTADOS.OK;
@@ -170,12 +171,21 @@ function validarCircuito(
     estado = peorEstado(estado, ESTADOS.ADVERTENCIA);
   }
 
-  // Curva B + motor — usuario, 2026-12-06. Un breaker/PIA curva B dispara
-  // entre 3-5×In, un rango que un motor suele superar solo con su
-  // corriente de arranque (sin ninguna falla real) — de ahí que motores
-  // normalmente pidan curva C o D. Advertencia, no error: sigue siendo
-  // un dato a revisar, no un dato roto.
-  if (circuito.curvaDisparo === "B" && equiposDelCircuito.some((e) => e.tipoEquipoNEC === "MOTOR")) {
+  // Curva B + motor — usuario, 2026-12-06. Un PIA curva B dispara entre
+  // 3-5×In, un rango que un motor suele superar solo con su corriente de
+  // arranque (sin ninguna falla real) — de ahí que motores normalmente
+  // pidan curva C o D. Advertencia, no error: sigue siendo un dato a
+  // revisar, no un dato roto.
+  // Gateado a IEC (usuario, 2026-12-11): B/C/D/K/Z es clasificación
+  // IEC 60898-1, verificado que NO es un estándar UL 489 — un breaker
+  // NEC/CIEN normal (incluidos GFCI/AFCI/Dual residenciales) no trae
+  // esa letra, publica su propia curva tiempo-corriente del fabricante.
+  // El campo ya no se pide para NEC/CIEN (ver FormularioCircuito.tsx)
+  // hasta tener un catálogo real UL por fabricante — esta advertencia
+  // se gatea igual para no dispararse contra un valor que puede quedar
+  // de un proyecto viejo (nunca se borra el dato existente, pero deja
+  // de evaluarse fuera de IEC).
+  if (familiaNormativa === "IEC" && circuito.curvaDisparo === "B" && equiposDelCircuito.some((e) => e.tipoEquipoNEC === "MOTOR")) {
     problemas.push("Breaker curva B con un motor en el circuito — puede disparar en el arranque; revisar si corresponde curva C o D");
     estado = peorEstado(estado, ESTADOS.ADVERTENCIA);
   }
@@ -473,6 +483,7 @@ function validarDiferencial(diferencial: Diferencial, circuitos: Circuito[], equ
  * @param marcadoresEquipoPlano - marcadores de equipo del plano (con entidadId) — caso inverso simétrico al de nodosDiagrama, ver modules/plano/index.js
  * @param diferenciales - array plano de diferenciales (REBT ITC-BT-25, ver modules/diferencial/index.ts) — agrupación opcional de hasta 5 circuitos
  * @param rutasConductorPlano - rutas de conductor del plano (con entidadId opcional hacia un circuito/tablero) — caso inverso, detecta rutas que quedaron apuntando a una entidad ya eliminada (ver modules/plano/index.ts liberarRutasDeEntidad)
+ * @param familiaNormativa - familia de la normativa activa ("IEC", "NEC", "CIEN") — solo gatea la advertencia de "curva B + motor" a IEC (usuario, 2026-12-11: B/C/D/K/Z es IEC 60898-1/60947-2, no UL 489 — ver FormularioCircuito.tsx). Nunca filtra ni cambia nada más acá.
  * @returns lista plana de entradas para la UI
  */
 export function validarIntegridadReferencial(
@@ -485,7 +496,8 @@ export function validarIntegridadReferencial(
   transformadores: Transformador[] = [],
   marcadoresEquipoPlano: MarcadorEquipoPlano[] = [],
   diferenciales: Diferencial[] = [],
-  rutasConductorPlano: RutaConductorPlano[] = []
+  rutasConductorPlano: RutaConductorPlano[] = [],
+  familiaNormativa: string | null = null
 ): Entrada[] {
   const idsVistos = new Set<string>();
   const entradas: Entrada[] = [];
@@ -512,7 +524,7 @@ export function validarIntegridadReferencial(
 
   circuitos.forEach((c) => {
     const equiposDelCircuito = equipos.filter((e) => e.circuitoId === c.id);
-    entradas.push(...validarCircuito(c, equiposDelCircuito, proj, idsVistos, listaTableros, nodosDiagrama, marcadoresEquipoPlano, diferenciales));
+    entradas.push(...validarCircuito(c, equiposDelCircuito, proj, idsVistos, listaTableros, nodosDiagrama, marcadoresEquipoPlano, diferenciales, familiaNormativa));
   });
 
   // Equipos huérfanos (circuitoId que no existe)

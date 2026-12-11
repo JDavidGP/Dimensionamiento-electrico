@@ -92,7 +92,7 @@ export function formularioACircuito(form: FormularioCircuito, idExistente: strin
     // silencio el diferencial ya asignado.
     diferencialId: form.diferencialId ?? null,
     proteccionFalla: form.proteccionFalla === "GFCI" || form.proteccionFalla === "AFCI" || form.proteccionFalla === "DUAL" ? form.proteccionFalla : "",
-    curvaDisparo: form.curvaDisparo === "B" || form.curvaDisparo === "C" || form.curvaDisparo === "D" ? form.curvaDisparo : "",
+    curvaDisparo: form.curvaDisparo === "B" || form.curvaDisparo === "C" || form.curvaDisparo === "D" || form.curvaDisparo === "K" || form.curvaDisparo === "Z" ? form.curvaDisparo : "",
     capacidadInterrupcionKA: form.capacidadInterrupcionKA === "" || form.capacidadInterrupcionKA == null ? "" : Number(form.capacidadInterrupcionKA) || "",
     conductoresNeutro: numeroOVacio(form.conductoresNeutro),
     conductoresTierra: numeroOVacio(form.conductoresTierra),

@@ -583,6 +583,7 @@ export default function App() {
                       error={errorEquipo}
                       editando={editandoEquipoId}
                       circuitoActivo={circuitoActivo}
+                      normativaActiva={normativaActiva}
                     />
                   </SeccionFormulario>
 

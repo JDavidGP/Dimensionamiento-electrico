@@ -44,8 +44,28 @@ export interface Circuito extends CircuitoMotor {
    * cambia); este campo es solo lo que el instalador YA puso.
    */
   proteccionFalla?: "" | "GFCI" | "AFCI" | "DUAL";
-  /** Curva de disparo del breaker/PIA (IEC 60898: B=resistivo/iluminación, C=caso general/motores chicos, D=motores grandes/transformadores/cargas muy inductivas) — usuario, 2026-12-06. "" = sin elegir, no se fuerza un valor. Documental: no cambia el amperaje ya calculado, solo advierte si no calza con el tipo de carga (ver validarCircuito). */
-  curvaDisparo?: "B" | "C" | "D" | "";
+  /**
+   * Curva de disparo del PIA — B/C/D son IEC 60898-1 (B=resistivo/
+   * iluminación 3-5×In, C=caso general/motores chicos 5-10×In,
+   * D=motores grandes/transformadores 10-20×In); K/Z son IEC 60947-2,
+   * agregados a pedido del usuario 2026-12-11 (K=motores/transformadores/
+   * cargas muy inductivas, rango más citado 10-14×In aunque hay
+   * fabricantes que dan 8-12/8-14×In; Z=electrónica sensible/circuitos
+   * de control, 2-3×In según la mayoría, Schneider da 2,4-3,6×In citando
+   * UNE-EN 60947-2 — sin un rango único verificado entre fabricantes,
+   * a diferencia de B/C/D). Gateado a IEC en la UI (FormularioCircuito.tsx)
+   * — un breaker NEC/CIEN normal (UL 489, incluidos GFCI/AFCI/Dual) no
+   * lleva esta letra, publica su propia curva tiempo-corriente del
+   * fabricante (verificado 2026-12-11, no es solo "distinto rango").
+   * "" = sin elegir, no se fuerza un valor. Documental: no cambia el
+   * amperaje ya calculado, solo advierte si no calza con el tipo de
+   * carga (ver validarCircuito) — y solo B/C/D entran al ✓/✗ automático
+   * de Icc mínima (ver MULTIPLICADOR_DISPARO_MAGNETICO en
+   * modules/motor/cortocircuito.ts): K/Z no tienen un multiplicador
+   * único verificado, así que no se inventa un número para esa
+   * comparación — quedan documentales igual que "sin elegir".
+   */
+  curvaDisparo?: "B" | "C" | "D" | "K" | "Z" | "";
   /** Capacidad de interrupción (Icu, kA) del breaker de ESTE circuito — usuario, 2026-12-08, hueco de cortocircuito: la Icc del tablero ya se calculaba pero nunca se comparaba contra un dato real del breaker. "" = sin cargar, no se fuerza un valor (ficha técnica del breaker elegido). */
   capacidadInterrupcionKA?: number | string | "";
   /**

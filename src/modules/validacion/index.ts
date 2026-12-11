@@ -38,9 +38,10 @@ export function obtenerListaIntegridad(
   transformadores: Transformador[] = [],
   marcadoresEquipoPlano: MarcadorEquipoPlano[] = [],
   diferenciales: Diferencial[] = [],
-  rutasConductorPlano: RutaConductorPlano[] = []
+  rutasConductorPlano: RutaConductorPlano[] = [],
+  familiaNormativa: string | null = null
 ): Entrada[] {
-  return validarIntegridadReferencial(proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano);
+  return validarIntegridadReferencial(proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano, familiaNormativa);
 }
 
 export function obtenerDetalleElectrico(
@@ -63,9 +64,10 @@ export function resumenIntegridad(
   transformadores: Transformador[] = [],
   marcadoresEquipoPlano: MarcadorEquipoPlano[] = [],
   diferenciales: Diferencial[] = [],
-  rutasConductorPlano: RutaConductorPlano[] = []
+  rutasConductorPlano: RutaConductorPlano[] = [],
+  familiaNormativa: string | null = null
 ): Record<"ok" | "advertencia" | "error", number> {
-  const lista = validarIntegridadReferencial(proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano);
+  const lista = validarIntegridadReferencial(proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano, familiaNormativa);
   return lista.reduce(
     (acc, entrada) => {
       acc[entrada.estado] = (acc[entrada.estado] || 0) + 1;

@@ -303,14 +303,17 @@ export function useCircuitos() {
   }, [resultados, circuitos, tableros, normativaActiva, equipos, fuentesEnergia, transformadores, tipoInstalacion]);
 
   // Integridad vía ValidacionMediator
+  // familiaNormativa (usuario, 2026-12-11): gatea la advertencia de "curva
+  // B + motor" a IEC — ver nota en modules/validacion/referencial.ts.
+  const familiaNormativaActiva = App.normativa.obtener(normativaActiva)?.familia ?? null;
   const listaIntegridad = useMemo(
-    () => App.validacion.listaIntegridad(proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano),
-    [proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano]
+    () => App.validacion.listaIntegridad(proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano, familiaNormativaActiva),
+    [proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano, familiaNormativaActiva]
   );
 
   const resumenInt = useMemo(
-    () => App.validacion.resumen(proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano),
-    [proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano]
+    () => App.validacion.resumen(proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano, familiaNormativaActiva),
+    [proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano, familiaNormativaActiva]
   );
 
   // Desincronización entre la "Distancia (m)"/"Longitud alimentador"

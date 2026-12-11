@@ -143,6 +143,12 @@ export function verificarCapacidadInterrupcion(iccA: number, capacidadInterrupci
 // (Eaton, BS EN 60898, 230V/0,4s/32A): Zs_max Tipo B=1,44Ω, Tipo C=0,72Ω —
 // exactamente 230V/(5×32A) y 230V/(10×32A), confirmando que la norma usa
 // 5×In para B y 10×In para C (el límite superior), no el inferior.
+// K/Z (IEC 60947-2, agregadas al selector 2026-12-11 a pedido del usuario)
+// NO entran acá a propósito: investigado, no hay un multiplicador único
+// entre fabricantes como con B/C/D (K: mayoría 10-14×In pero algunos dan
+// 8-12/8-14×In; Z: mayoría 2-3×In pero Schneider da 2,4-3,6×In) — se
+// inventaría un número para una verificación automática de seguridad.
+// Quedan documentales (ver TableroMediator.iccMinimaCircuito).
 export const MULTIPLICADOR_DISPARO_MAGNETICO: Record<"B" | "C" | "D", number> = { B: 5, C: 10, D: 20 };
 
 export interface ResultadoDisparoMinimo {

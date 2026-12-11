@@ -154,7 +154,7 @@ type ResultadoIccMinimaCircuito =
       ok: true;
       iccMinA: number;
       breakerA: number | null;
-      curvaDisparo: "B" | "C" | "D" | "";
+      curvaDisparo: "B" | "C" | "D" | "K" | "Z" | "";
       corrienteDisparoRequeridaA: number | null;
       cumple: boolean | null;
       cantidadTramos: number;
@@ -668,7 +668,11 @@ export const TableroMediator = {
     // se inventa. La Icc mínima en sí (iccMinA) sigue calculándose para
     // cualquier normativa (es física pura); solo el ✓/✗ contra la curva
     // queda sin comparar fuera de IEC.
-    const chequeo = normativa.familia === "IEC" && curvaDisparo && breakerA != null ? verificarDisparoMinimo(resultadoFinal.iccA, curvaDisparo, breakerA) : null;
+    // K/Z (agregadas 2026-12-11) tampoco entran acá: no hay un
+    // multiplicador único verificado entre fabricantes para esas 2 —
+    // ver la nota junto a MULTIPLICADOR_DISPARO_MAGNETICO en cortocircuito.ts.
+    const curvaConMultiplicadorVerificado = curvaDisparo === "B" || curvaDisparo === "C" || curvaDisparo === "D" ? curvaDisparo : null;
+    const chequeo = normativa.familia === "IEC" && curvaConMultiplicadorVerificado && breakerA != null ? verificarDisparoMinimo(resultadoFinal.iccA, curvaConMultiplicadorVerificado, breakerA) : null;
 
     return {
       aplica: true,

@@ -191,24 +191,33 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
           que contenga las protecciones correspondientes de cada
           normativa". Antes eran 2 Campo separados y apilados: "Curva
           de disparo del breaker/PIA" (universal, pero con "PIA" en el
-          label — se leía como "el de REBT" aunque se mostrara para
-          todas las normativas) y "Protección contra falla del breaker"
-          (GFCI/AFCI/Dual, gateado a NEC/CIEN). Se unifican bajo un solo
-          Campo, mismo patrón de sub-etiquetas que "Conductores físicos"
-          más abajo — ninguno de los 2 datos cambia de significado,
-          solo la agrupación visual y el nombre (breaker vs PIA, ver
-          nota de PanelTableros.tsx para "IGA"/"breaker principal").
-          Curva: B = resistivo/iluminación, C = caso general/motores
-          chicos, D = motores grandes/transformadores. "" = sin elegir,
-          documental — dispara una advertencia si hay un motor en este
-          circuito y queda en "B" (ver validarCircuito), sin importar
-          la normativa. Se mantiene visible para NEC/CIEN también —
-          solo el ✓/✗ automático de Icc mínima contra los
-          multiplicadores IEC 60898 queda gateado a IEC (ver nota en
-          TableroMediator.iccMinimaCircuito, 2026-12-09): los breakers
-          NEC/CIEN que SÍ llevan curva (dual-listados UL 489/1077) usan
-          rangos distintos, no verificados — pero el dato en sí sigue
-          siendo útil acá para la advertencia de motor.
+          label) y "Protección contra falla del breaker" (GFCI/AFCI/
+          Dual, gateado a NEC/CIEN). Se unifican bajo un solo Campo,
+          mismo patrón de sub-etiquetas que "Conductores físicos" más
+          abajo — cada normativa muestra solo lo suyo, nunca ambos a la
+          vez (hoy NEC/CIEN vs IEC son mutuamente excluyentes acá).
+          Curva (B/C/D/K/Z): gateada a IEC — usuario, misma conversación,
+          "mantengamos la curva de disparo en la normativa IEC por que
+          es un dato reglamentario... en cuanto a NEC/CIEN ocultemos
+          esos datos por ahora hasta cuando tengamos la curva (UL) por
+          fabricante". Investigado antes de ocultar (no solo "distinto
+          rango" como se creía el 2026-12-09): B/C/D/K/Z es clasificación
+          IEC (B/C/D de 60898-1, K/Z de 60947-2) — un breaker NEC/CIEN
+          normal (UL 489, incluidos GFCI/AFCI/Dual residenciales) NO
+          lleva esa letra, publica su propia curva tiempo-corriente del
+          fabricante; los pocos productos US dual-listados UL 1077 +
+          IEC existen pero son otra familia (riel DIN industrial), no
+          los breakers de panel que instala este usuario. La advertencia
+          de "curva B + motor" (validarCircuito) queda gateada igual a
+          IEC por la misma razón (ver modules/validacion/referencial.ts).
+          K/Z: agregadas por pedido explícito del usuario (son
+          reglamentarias, solo que de IEC 60947-2 en vez de 60898-1) —
+          K para motores/transformadores/cargas muy inductivas, Z para
+          electrónica sensible/circuitos de control. Sus multiplicadores
+          NO tienen un número único verificado entre fabricantes (a
+          diferencia de B/C/D) — quedan documentales, no entran al ✓/✗
+          automático de Icc mínima (ver MULTIPLICADOR_DISPARO_MAGNETICO
+          en modules/motor/cortocircuito.ts).
           GFCI/AFCI/Dual: es el equivalente NEC/CIEN de lo que en REBT
           ya cubren curvaDisparo + el Tipo del Diferencial (AC/A/F/B),
           sin selector propio — por eso solo aparece bajo esas 2
@@ -219,19 +228,25 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
           otra y todavía no está elegida — ver advertenciasGFCI/AFCI en
           useCircuitos.js. */}
       <Campo label="Protección del circuito (opcional)">
-        <div style={{ fontSize: 10.5, color: colores.textDim, marginBottom: 2 }}>
-          Curva de disparo del {normativa?.familia === "IEC" ? "PIA" : "breaker"}
-        </div>
-        <select style={inputStyle()} value={form.curvaDisparo || ""} onChange={(e) => setForm({ ...form, curvaDisparo: e.target.value })}>
-          <option value="">— Sin elegir —</option>
-          <option value="B">B — resistivo/iluminación (3-5×In)</option>
-          <option value="C">C — caso general, motores chicos (5-10×In)</option>
-          <option value="D">D — motores grandes, transformadores (10-20×In)</option>
-        </select>
+        {normativa?.familia === "IEC" && (
+          <>
+            <div style={{ fontSize: 10.5, color: colores.textDim, marginBottom: 2 }}>
+              Curva de disparo del PIA
+            </div>
+            <select style={inputStyle()} value={form.curvaDisparo || ""} onChange={(e) => setForm({ ...form, curvaDisparo: e.target.value })}>
+              <option value="">— Sin elegir —</option>
+              <option value="B">B — resistivo/iluminación (3-5×In)</option>
+              <option value="C">C — caso general, motores chicos (5-10×In)</option>
+              <option value="D">D — motores grandes, transformadores (10-20×In)</option>
+              <option value="K">K — motores/transformadores, cargas muy inductivas</option>
+              <option value="Z">Z — electrónica sensible, circuitos de control</option>
+            </select>
+          </>
+        )}
 
         {(normativa?.familia === "NEC" || normativa?.familia === "CIEN") && (
           <>
-            <div style={{ fontSize: 10.5, color: colores.textDim, marginTop: 8, marginBottom: 2 }}>
+            <div style={{ fontSize: 10.5, color: colores.textDim, marginBottom: 2 }}>
               Protección contra falla
             </div>
             <select style={inputStyle()} value={form.proteccionFalla || ""} onChange={(e) => setForm({ ...form, proteccionFalla: e.target.value })}>

@@ -31,6 +31,10 @@ type ArgsIntegridad = [
   marcadoresEquipoPlano: MarcadorEquipoPlano[] | undefined,
   diferenciales: Diferencial[] | undefined,
   rutasConductorPlano: RutaConductorPlano[] | undefined,
+  // Familia de la normativa activa ("IEC"/"NEC"/"CIEN") — opcional, cae a
+  // DataProvider.getNormativaActivaId() si se omite (usuario, 2026-12-11:
+  // gatea la advertencia de "curva B + motor" a IEC, ver referencial.ts).
+  familiaNormativa?: string | null,
 ];
 
 interface OpcionesDetalleElectrico {
@@ -44,7 +48,7 @@ interface OpcionesDetalleElectrico {
 export const ValidacionMediator = {
   ESTADOS,
 
-  listaIntegridad(...[proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano]: ArgsIntegridad) {
+  listaIntegridad(...[proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano, familiaNormativa]: ArgsIntegridad) {
     return obtenerListaIntegridad(
       proyecto ?? DataProvider.getProyecto(),
       circuitos ?? DataProvider.getCircuitos(),
@@ -55,11 +59,12 @@ export const ValidacionMediator = {
       transformadores ?? DataProvider.getTransformadores(),
       marcadoresEquipoPlano ?? [],
       diferenciales ?? DataProvider.getDiferenciales(),
-      rutasConductorPlano ?? []
+      rutasConductorPlano ?? [],
+      familiaNormativa ?? NormativaMediator.obtener(DataProvider.getNormativaActivaId())?.familia ?? null
     );
   },
 
-  resumen(...[proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano]: ArgsIntegridad) {
+  resumen(...[proyecto, circuitos, equipos, tableros, fuentesEnergia, nodosDiagrama, transformadores, marcadoresEquipoPlano, diferenciales, rutasConductorPlano, familiaNormativa]: ArgsIntegridad) {
     return resumenIntegridad(
       proyecto ?? DataProvider.getProyecto(),
       circuitos ?? DataProvider.getCircuitos(),
@@ -70,7 +75,8 @@ export const ValidacionMediator = {
       transformadores ?? DataProvider.getTransformadores(),
       marcadoresEquipoPlano ?? [],
       diferenciales ?? DataProvider.getDiferenciales(),
-      rutasConductorPlano ?? []
+      rutasConductorPlano ?? [],
+      familiaNormativa ?? NormativaMediator.obtener(DataProvider.getNormativaActivaId())?.familia ?? null
     );
   },
 

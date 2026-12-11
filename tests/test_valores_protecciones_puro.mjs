@@ -36,7 +36,7 @@ const equipoMotor = { id: "e1", circuitoId: "c1", nombre: "Bomba 1HP", tipoEquip
 const diferencialTipoAC = { id: "d1", nombre: "ID bomba", sensibilidadMA: 30, tipo: "AC" };
 
 // --- 1. Breaker curva B + motor en el circuito → advertencia ---
-const lista1 = validarIntegridadReferencial(proyecto, [circuitoMotorCurvaB], [equipoMotor], [], [], [], [], [], [diferencialTipoAC], []);
+const lista1 = validarIntegridadReferencial(proyecto, [circuitoMotorCurvaB], [equipoMotor], [], [], [], [], [], [diferencialTipoAC], [], "IEC");
 const entradaCircuito1 = lista1.find((e) => e.tipo === "circuito" && e.id === "c1");
 assert(entradaCircuito1.estado === "advertencia", `Circuito con curva B + motor queda en advertencia (real: ${entradaCircuito1.estado})`);
 assert(
@@ -55,20 +55,20 @@ assert(entradaDiferencial1.resumen.includes("Tipo AC"), `El resumen del diferenc
 
 // --- 3. Mismo circuito pero curva C (no B) → sin esa advertencia puntual ---
 const circuitoMotorCurvaC = { ...circuitoMotorCurvaB, curvaDisparo: "C" };
-const lista2 = validarIntegridadReferencial(proyecto, [circuitoMotorCurvaC], [equipoMotor], [], [], [], [], [], [diferencialTipoAC], []);
+const lista2 = validarIntegridadReferencial(proyecto, [circuitoMotorCurvaC], [equipoMotor], [], [], [], [], [], [diferencialTipoAC], [], "IEC");
 const entradaCircuito2 = lista2.find((e) => e.tipo === "circuito" && e.id === "c1");
 assert(!entradaCircuito2.problemas.some((p) => p.includes("curva B")), "Con curva C, no aparece la advertencia de curva B + motor");
 
 // --- 4. Diferencial tipo F (no AC) protegiendo el mismo motor → sin esa advertencia puntual ---
 const diferencialTipoF = { ...diferencialTipoAC, tipo: "F" };
-const lista3 = validarIntegridadReferencial(proyecto, [circuitoMotorCurvaC], [equipoMotor], [], [], [], [], [], [diferencialTipoF], []);
+const lista3 = validarIntegridadReferencial(proyecto, [circuitoMotorCurvaC], [equipoMotor], [], [], [], [], [], [diferencialTipoF], [], "IEC");
 const entradaDiferencial3 = lista3.find((e) => e.tipo === "diferencial" && e.id === "d1");
 assert(!entradaDiferencial3.problemas.some((p) => p.includes("tipo AC")), "Con tipo F, no aparece la advertencia de tipo AC + motor");
 assert(entradaDiferencial3.resumen.includes("Tipo F"), `El resumen refleja el tipo F (real: "${entradaDiferencial3.resumen}")`);
 
 // --- 5. Circuito sin motor (carga general) con curva B → sin advertencia (curva B es normal para iluminación/resistivo) ---
 const equipoGeneral = { id: "e2", circuitoId: "c1", nombre: "Luces", tipoEquipoNEC: "CARGA_GENERAL" };
-const lista4 = validarIntegridadReferencial(proyecto, [circuitoMotorCurvaB], [equipoGeneral], [], [], [], [], [], [diferencialTipoAC], []);
+const lista4 = validarIntegridadReferencial(proyecto, [circuitoMotorCurvaB], [equipoGeneral], [], [], [], [], [], [diferencialTipoAC], [], "IEC");
 const entradaCircuito4 = lista4.find((e) => e.tipo === "circuito" && e.id === "c1");
 assert(!entradaCircuito4.problemas.some((p) => p.includes("curva B")), "Sin motor en el circuito, curva B no dispara ninguna advertencia");
 

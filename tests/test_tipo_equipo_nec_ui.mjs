@@ -42,6 +42,20 @@ await page.getByRole("button", { name: "+ Agregar equipo" }).click();
 await page.waitForTimeout(200);
 
 // --- 3. Marcar curva B en el circuito dispara la advertencia real (antes solo probada en capa pura) ---
+// La curva de disparo (B/C/D/K/Z) se gateó a IEC (usuario, 2026-12-11:
+// B/C/D es IEC 60898-1/60947-2, no UL 489 — un breaker NEC/CIEN normal
+// no la lleva) — hay que cambiar de normativa para llegar al selector.
+await page.getByRole("button", { name: "Normativa", exact: true }).click();
+await page.waitForTimeout(150);
+await page.getByRole("button", { name: "NEC ▾" }).click();
+await page.getByRole("button", { name: "IEC", exact: true }).click();
+await page.getByRole("button", { name: "Validar", exact: true }).click();
+await page.waitForTimeout(250);
+const botonContinuar = page.getByRole("button", { name: "Continuar y recalcular", exact: true });
+if (await botonContinuar.count()) { await botonContinuar.click(); await page.waitForTimeout(200); }
+
+await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();
+await page.waitForTimeout(200);
 await page.locator('[aria-label="Editar circuito Bomba de agua"]').click();
 await page.waitForTimeout(150);
 const selectCurva = page.locator("select").filter({ has: page.locator('option:has-text("B — resistivo")') });

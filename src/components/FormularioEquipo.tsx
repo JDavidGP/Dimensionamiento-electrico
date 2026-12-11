@@ -44,9 +44,12 @@ interface FormularioEquipoProps {
   error: string;
   editando: string | null;
   circuitoActivo: Circuito | null;
+  normativaActiva: string;
 }
 
-export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar, error, editando, circuitoActivo }: FormularioEquipoProps) {
+export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar, error, editando, circuitoActivo, normativaActiva }: FormularioEquipoProps) {
+  const familia = App.normativa.obtener(normativaActiva)?.familia;
+
   if (!circuitoActivo) {
     return (
       <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: 18, color: colores.textDim, fontSize: 13 }}>
@@ -101,27 +104,38 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
           acá (solo se asignaban automáticamente al importar equipos
           por texto/PDF, por palabra clave). "Carga general" sigue
           siendo el default — nunca se fuerza ni se infiere del
-          nombre. */}
-      <Campo label="Tipo de equipo (NEC)">
-        <select
-          style={inputStyle()}
-          value={form.tipoEquipoNEC || "CARGA_GENERAL"}
-          onChange={(e) => setForm({ ...form, tipoEquipoNEC: e.target.value })}
-        >
-          {LISTA_TIPOS_EQUIPO_NEC.map((t) => (
-            <option key={t.id} value={t.id} title={`${t.articulo} — ${t.descripcion}`}>
-              {t.label} ({t.articulo})
-            </option>
-          ))}
-        </select>
-      </Campo>
+          nombre.
+          Gateado a NEC/CIEN (usuario, 2026-12-11, encontrado de paso
+          revisando otra terminología ajena a la normativa): son
+          artículos NEC puntuales (430/422/440/220.xx), sin equivalente
+          en REBT — `reglasDemanda` de IEC_ES está vacío a propósito
+          (normativa/iec/es.ts), así que elegir cualquier tipo ahí no
+          cambiaba ningún cálculo (demanda100 de todos modos), solo
+          mostraba un selector confuso con artículos de otro país. Dato
+          ya existente en un proyecto REBT viejo no se toca/borra, el
+          selector para editarlo solo deja de ofrecerse. */}
+      {familia !== "IEC" && (
+        <Campo label="Tipo de equipo (NEC)">
+          <select
+            style={inputStyle()}
+            value={form.tipoEquipoNEC || "CARGA_GENERAL"}
+            onChange={(e) => setForm({ ...form, tipoEquipoNEC: e.target.value })}
+          >
+            {LISTA_TIPOS_EQUIPO_NEC.map((t) => (
+              <option key={t.id} value={t.id} title={`${t.articulo} — ${t.descripcion}`}>
+                {t.label} ({t.articulo})
+              </option>
+            ))}
+          </select>
+        </Campo>
+      )}
 
       {/* LRA (corriente de rotor bloqueado) — solo tiene sentido para
           Motor (Art. 430.24: "Opcional: corriente de rotor
           bloqueado"). El campo y su validación ya existían de punta a
           punta (formularios.ts/tipos.ts/factorDemanda.ts), solo
           faltaba este input — mismo hueco que el selector de arriba. */}
-      {form.tipoEquipoNEC === "MOTOR" && (
+      {familia !== "IEC" && form.tipoEquipoNEC === "MOTOR" && (
         <Campo label="Corriente de rotor bloqueado / LRA (A, opcional)">
           <input
             style={inputStyle()}
