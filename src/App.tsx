@@ -334,6 +334,16 @@ export default function App() {
           .plano-grid { grid-template-columns: 1fr !important; }
         }
 
+        /* Placeholder de "sin plano cargado" (PlanoCanvas.jsx): 480px fijos
+           de alto se ven proporcionados en escritorio, pero en un celular
+           angosto son un bloque negro que ocupa la mayor parte de la
+           pantalla con apenas una línea de texto adentro (usuario,
+           2026-12-11, captura: "un rectángulo negro... se ve sospechoso").
+           Se achica solo en este estado (ver className en PlanoCanvas.jsx). */
+        @media (max-width: 680px) {
+          .plano-canvas-vacio { height: 220px !important; }
+        }
+
         /* La fila de pestañas (TabsViewPager.jsx) ya se podía scrollear
            horizontalmente en un celular angosto (6 pestañas no entran en
            ~390px), pero sin ninguna pista visual — se veía "cortada" a

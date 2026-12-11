@@ -661,8 +661,20 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
 
   return (
     <div style={{ position: "relative" }}>
+      {/* className "plano-canvas-vacio" (usuario, celular, captura
+          adjunta, 2026-12-11: "un rectángulo negro... que se ve
+          sospechoso") — los 480px fijos de este placeholder (pensados
+          para una pantalla de escritorio, donde queda proporcionado
+          junto al resto del panel) ocupan ~2/3 de la pantalla en un
+          celular angosto: un bloque negro sólido sin nada adentro salvo
+          un texto chico, que se lee como roto/sin estilar en vez de
+          una zona de carga. Solo se achica en el estado SIN imagen
+          cargada (una vez que hay plano, el alto real lo determina el
+          contenido) y nunca en pantalla completa (ocuparAltoDisponible
+          ya calcula su propio alto ahí, a propósito). */}
       <div
         ref={contenedorRef}
+        className={!imagen && !ocuparAltoDisponible ? "plano-canvas-vacio" : undefined}
         style={{ width: "100%", height: ocuparAltoDisponible ? "calc(100vh - 140px)" : 480, background: "#0d0c0a", border: `1px solid ${colores.border}`, borderRadius: 4, overflow: "hidden", touchAction: imagen ? "none" : "pan-y" }}
       >
         {!imagen ? (
