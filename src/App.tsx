@@ -217,6 +217,7 @@ export default function App() {
     etiquetasRutasConductor,
     advertenciasGFCI,
     advertenciasAFCI,
+    avisosCircuitosCocina,
     advertenciasDesvioConmutado,
     advertenciasVolumenBano,
     advertenciasDiferencialREBT,
@@ -633,6 +634,7 @@ export default function App() {
                     desincronizacionRutas={desincronizacionRutas}
                     advertenciasGFCI={advertenciasGFCI}
                     advertenciasAFCI={advertenciasAFCI}
+                    avisosCircuitosCocina={avisosCircuitosCocina}
                     advertenciasDesvioConmutado={advertenciasDesvioConmutado}
                     advertenciasVolumenBano={advertenciasVolumenBano}
                     advertenciasDiferencialREBT={advertenciasDiferencialREBT}

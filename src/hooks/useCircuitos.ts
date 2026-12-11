@@ -479,6 +479,42 @@ export function useCircuitos() {
     return resultado;
   }, [normativaActiva, circuitos, equipos, marcadoresEquipoPlano, habitacionesPlano, nodosPlano]);
 
+  // Circuitos dedicados de tomacorrientes de cocina/comedor (NEC
+  // 210.11(C)(1)/210.52(B)) — usuario, 2026-12-11, proyecto real: un
+  // circuito "cocina" mezclaba iluminación con tomacorrientes (cafetera
+  // + uso general) en un solo circuito de 15A. Mismo mecanismo que
+  // GFCI/AFCI (depende de ubicar los equipos en el Plano con ambiente
+  // "Cocina"/"Comedor" — ver modules/plano/circuitoCocinaComedor.ts
+  // para la cita completa y por qué no se modelan las excepciones
+  // menores de 210.52(B), como el tomacorriente de un reloj). Gateado a
+  // NEC/CIEN, mismo criterio que GFCI/AFCI.
+  const avisosCircuitosCocina = useMemo(() => {
+    if (normativaActiva !== "NEC" && normativaActiva !== "CIEN") {
+      return { mezclados: [], circuitosDedicados: [], faltanCircuitos: false };
+    }
+    const porCircuito = new Map<string, { circuitoId: string; tieneTomaCocinaComedor: boolean; tieneLuminaria: boolean }>();
+    for (const marcador of marcadoresEquipoPlano) {
+      if (!marcador.entidadId) continue;
+      const equipo = equipos.find((e) => e.id === marcador.entidadId);
+      if (!equipo?.circuitoId) continue;
+      const info = porCircuito.get(equipo.circuitoId) ?? { circuitoId: equipo.circuitoId, tieneTomaCocinaComedor: false, tieneLuminaria: false };
+      if (marcador.tipo === "contacto") {
+        const ambiente = App.plano.habitacionQueContiene(marcador.punto, habitacionesPlano, nodosPlano);
+        if (App.plano.esAmbienteCocinaComedor(ambiente?.tipoAmbiente)) info.tieneTomaCocinaComedor = true;
+      }
+      if (marcador.tipo === "luminaria" || marcador.tipo === "luminaria_conmutada" || marcador.tipo === "luminaria_cascada") info.tieneLuminaria = true;
+      porCircuito.set(equipo.circuitoId, info);
+    }
+    return App.plano.evaluarCircuitosCocinaComedor(
+      [...porCircuito.values()],
+      (circuitoId) => {
+        const r = resultados.find((res) => res.id === circuitoId);
+        return r?.ok ? r.breaker : null;
+      },
+      (circuitoId) => circuitos.find((c) => c.id === circuitoId)?.tipo
+    );
+  }, [normativaActiva, marcadoresEquipoPlano, equipos, circuitos, resultados, habitacionesPlano, nodosPlano]);
+
   // Desvío físico del interruptor conmutado (BACKLOG item 10) —
   // usuario, 2026-12-07: "panel → interruptor → luminaria" es un
   // desvío real que DEC solo mide si la ruta trazada en el Plano pasa
@@ -2525,6 +2561,7 @@ export function useCircuitos() {
     etiquetasRutasConductor,
     advertenciasGFCI,
     advertenciasAFCI,
+    avisosCircuitosCocina,
     advertenciasDesvioConmutado,
     advertenciasVolumenBano,
     advertenciasDiferencialREBT,

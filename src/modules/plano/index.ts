@@ -53,6 +53,8 @@ export { requiereProteccionGFCI } from "./proteccionGFCI.ts";
 export type { RequerimientoGFCI } from "./proteccionGFCI.ts";
 export { requiereProteccionAFCI } from "./proteccionAFCI.ts";
 export type { RequerimientoAFCI } from "./proteccionAFCI.ts";
+export { esAmbienteCocinaComedor, evaluarCircuitosCocinaComedor, AMBIENTES_PEQUENOS_ELECTRODOMESTICOS } from "./circuitoCocinaComedor.ts";
+export type { InfoCircuitoCocina, ResultadoCircuitosCocina } from "./circuitoCocinaComedor.ts";
 export {
   ANCHO_VOLUMEN_2_M,
   ANCHO_VOLUMEN_3_M,

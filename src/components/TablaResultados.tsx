@@ -123,6 +123,7 @@ interface TablaResultadosProps {
   desincronizacionRutas?: RetornoHook["desincronizacionRutas"];
   advertenciasGFCI?: RetornoHook["advertenciasGFCI"];
   advertenciasAFCI?: RetornoHook["advertenciasAFCI"];
+  avisosCircuitosCocina?: RetornoHook["avisosCircuitosCocina"];
   advertenciasDesvioConmutado?: RetornoHook["advertenciasDesvioConmutado"];
   advertenciasVolumenBano?: RetornoHook["advertenciasVolumenBano"];
   advertenciasDiferencialREBT?: RetornoHook["advertenciasDiferencialREBT"];
@@ -147,6 +148,7 @@ export default function TablaResultados({
   desincronizacionRutas = [],
   advertenciasGFCI = [],
   advertenciasAFCI = [],
+  avisosCircuitosCocina = { mezclados: [], circuitosDedicados: [], faltanCircuitos: false },
   advertenciasDesvioConmutado = [],
   advertenciasVolumenBano = [],
   advertenciasDiferencialREBT = [],
@@ -161,6 +163,18 @@ export default function TablaResultados({
 
   return (
     <div className="circuitos-lista-scroll" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {avisosCircuitosCocina.faltanCircuitos && (
+        <div
+          style={{ background: colores.panel, border: `1px solid ${colores.warn}`, borderRadius: 4, padding: 10, fontSize: 11.5, color: colores.warn, display: "flex", gap: 8, alignItems: "flex-start", flexShrink: 0 }}
+          title="NEC 210.11(C)(1): mínimo 2 circuitos ramales de 20A dedicados a tomacorrientes de cocina/comedor/desayunador/despensa, sin iluminación ni otros tomacorrientes mezclados."
+        >
+          <span>🍳</span>
+          <span>
+            Hay tomacorrientes de cocina/comedor ubicados en el Plano, pero menos de 2 circuitos de 20A dedicados exclusivamente a ellos (sin iluminación mezclada) —
+            NEC 210.11(C)(1) exige mínimo 2.
+          </span>
+        </div>
+      )}
       {circuitos.map((circuito) => {
         const r = resultados.find((res) => res.id === circuito.id);
         const equipos = equiposDe(circuito.id);
@@ -169,6 +183,7 @@ export default function TablaResultados({
         const desincronizacion = desincronizacionRutas.find((d) => d.entidadTipo === "circuito" && d.entidadId === circuito.id);
         const faltaAFCI = advertenciasAFCI.find((a) => a.circuitoId === circuito.id);
         const faltaDiferencial = advertenciasDiferencialREBT.find((a) => a.circuitoId === circuito.id);
+        const mezclaCocina = avisosCircuitosCocina.mezclados.find((a) => a.circuitoId === circuito.id);
         const estado = estadoCombinado(r, entradaIntegridad);
         const colorEstado = colores[estado];
 
@@ -341,6 +356,12 @@ export default function TablaResultados({
                       <div style={{ color: colores.warn, fontSize: 11.5, display: "flex", gap: 6, alignItems: "flex-start" }} title={faltaAFCI.motivo ?? undefined}>
                         <span>⚡</span>{" "}
                         <span>Requiere protección AFCI ({faltaAFCI.motivo}) y no está marcada — elegí "AFCI" o "Dual" en "Protección contra falla del breaker" al editar el circuito.</span>
+                      </div>
+                    )}
+                    {mezclaCocina && (
+                      <div style={{ color: colores.warn, fontSize: 11.5, display: "flex", gap: 6, alignItems: "flex-start" }} title="NEC 210.52(B): los circuitos de tomacorrientes de cocina/comedor no pueden llevar salidas de iluminación.">
+                        <span>🍳</span>{" "}
+                        <span>Mezcla iluminación con un tomacorriente de cocina/comedor en el mismo circuito — NEC 210.52(B) exige que estén separados. Pasá la iluminación a otro circuito.</span>
                       </div>
                     )}
                     {faltaDiferencial && (
