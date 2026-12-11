@@ -13,6 +13,9 @@
 import type { Circuito, Equipo } from "../validacion/tipos.ts";
 import type { Tablero } from "../tablero/tipos.ts";
 import type { ResultadoCircuito } from "../motor/tipos.ts";
+import type { EsquemaColoresConductor } from "../normativa/tipos.ts";
+
+export type { EsquemaColoresConductor };
 
 export type { Circuito, Equipo, Tablero, ResultadoCircuito };
 
@@ -64,6 +67,8 @@ export interface DatosMemoriaTecnica {
   fuentesEnergia?: unknown[];
   transformadores?: unknown[];
   listaIntegridad?: EntradaIntegridad[];
+  /** Esquema de color por conductor de la normativa activa, YA RESUELTO — ver Normativa.coloresConductor. undefined = normativa sin esquema verificado, resumenMaterialesPorColor devuelve []. */
+  coloresConductor?: EsquemaColoresConductor;
 }
 
 export interface FilaCircuito {
@@ -85,6 +90,9 @@ export interface FilaCircuito {
   seccionProteccion: string | null;
   /** Distancia (m) del circuito — el mismo campo que "Usar esta longitud" del Plano sincroniza (ya incluye el extra de cruce de pared, si se sincronizó). null = no cargada. Ver resumenMaterialesPorCalibre. */
   distanciaM: number | null;
+  /** Conductores NEUTRO/TIERRA físicos de este circuito (ver Circuito.conductoresNeutro/Tierra) — null = circuito creado antes de este campo, se excluye de resumenMaterialesPorColor (no se inventa un valor). Ver resumenMaterialesPorColor. */
+  conductoresNeutro: number | null;
+  conductoresTierra: number | null;
   advertencias: string[];
   error: string | null;
 }
@@ -114,6 +122,18 @@ export interface ResumenMaterialCalibre {
   metrosTotal: number;
 }
 
+export interface ResumenMaterialColor {
+  rol: "fase" | "neutro" | "tierra";
+  /** 1/2/3 — solo para rol "fase" (L1/L2/L3), undefined en neutro/tierra. */
+  indiceFase?: number;
+  color: string;
+  /** true = color exigido por la normativa (cita verificable); false = convención habitual, nunca una cita normativa real. */
+  exigidoPorNorma: boolean;
+  seccion: string;
+  unidadSeccion: string;
+  metrosTotal: number;
+}
+
 export interface Totales {
   potenciaTotalW: number;
   corrienteTotalA: number;
@@ -136,4 +156,7 @@ export interface MemoriaTecnica {
     entradas: EntradaIntegridad[];
   };
   materiales: ResumenMaterialCalibre[];
+  materialesColor: ResumenMaterialColor[];
+  /** Nota citando la fuente del esquema de color (ver Normativa.coloresConductor.nota) — null si la normativa activa no tiene un esquema verificado. */
+  coloresConductorNota: string | null;
 }

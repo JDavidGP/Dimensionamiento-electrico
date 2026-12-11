@@ -203,6 +203,29 @@ export const NEC: Normativa = {
   // publicado en la tabla). CIEN lo hereda automático por el spread.
   cargaIluminacionGeneralVaPorM2: 33,
   seccionConductorProteccion: seccionConductorProteccionNEC,
+  // Ver EsquemaColoresConductor en tipos.ts — el NEC NO exige color de
+  // FASE (200.6/250.119 solo exigen neutro y tierra), por eso
+  // exigidoPorNorma: false en fases. Negro/rojo/azul es la convención
+  // más extendida en EE.UU./Centroamérica para 1ª/2ª/3ª fase, pero es
+  // criterio de la cuadrilla/ferretería/empresa local, no una cita del
+  // código — verificado 2026-12-11 (NEC 200.6: blanco/gris para el
+  // neutro; 250.119: verde o verde con franja amarilla para la tierra;
+  // la fase solo tiene la restricción NEGATIVA de no usar esos
+  // colores).
+  coloresConductor: {
+    fases: [
+      { color: "Negro", exigidoPorNorma: false },
+      { color: "Rojo", exigidoPorNorma: false },
+      { color: "Azul", exigidoPorNorma: false },
+    ],
+    neutro: { color: "Blanco", exigidoPorNorma: true },
+    tierra: [
+      { color: "Verde", exigidoPorNorma: true },
+      { color: "Verde con franja amarilla", exigidoPorNorma: true },
+      { color: "Desnudo (sin aislamiento)", exigidoPorNorma: true },
+    ],
+    nota: "Neutro y tierra: NEC 200.6/250.119 (exigencia real). Fase: convención habitual, el NEC no exige un color específico — solo prohíbe blanco/gris/verde/verde-amarillo para la fase.",
+  },
   validado: true,
   notaValidacion: "Ampacidad verificada contra NEC 310.16 (columna 60°C) — coincide exactamente.",
 };

@@ -2,7 +2,7 @@
  * Módulo Documento — API interna.
  * La UI no importa esto directamente; usa DocumentoMediator.
  */
-export { generarMemoriaTecnica, resumenMaterialesPorCalibre } from "./memoriaTecnica.ts";
+export { generarMemoriaTecnica, resumenMaterialesPorCalibre, resumenMaterialesPorColor } from "./memoriaTecnica.ts";
 export type {
   Circuito,
   Equipo,
@@ -18,4 +18,6 @@ export type {
   TipoInstalacionResuelto,
   Totales,
   ResumenMaterialCalibre,
+  ResumenMaterialColor,
+  EsquemaColoresConductor,
 } from "./tipos.ts";

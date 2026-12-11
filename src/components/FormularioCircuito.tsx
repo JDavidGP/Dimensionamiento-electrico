@@ -252,6 +252,47 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         />
       </Campo>
 
+      {/* Conductores NEUTRO/TIERRA físicos de este circuito — usuario,
+          2026-12-10/11 ("lista de materiales"): "Materiales — metros de
+          conductor por calibre" sumaba la distancia 1 sola vez, sin
+          multiplicar por conductor real. Los de FASE no se piden acá —
+          son estructurales según Mono/Bi/Tri (ver cantidadFasesDe), no
+          hace falta preguntarlos. Neutro/tierra sí varían según la
+          instalación real — sugeridos al crear el circuito, SIEMPRE
+          editables, nunca forzados (ver sugerirConductoresRol). */}
+      <Campo label="Conductores físicos (para la lista de materiales)">
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+          <div style={{ fontSize: 11.5, color: colores.textDim, paddingBottom: 6 }}>
+            Fase: <strong style={{ color: colores.textMain }}>{App.motor.cantidadFasesDe(form.fases)}</strong> (según Mono/Bi/Tri)
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 10.5, color: colores.textDim, marginBottom: 2 }}>Neutro</div>
+            <input
+              style={inputStyle()}
+              type="number"
+              min="0"
+              step="1"
+              value={form.conductoresNeutro ?? ""}
+              onChange={(e) => setForm({ ...form, conductoresNeutro: e.target.value })}
+            />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 10.5, color: colores.textDim, marginBottom: 2 }}>Tierra</div>
+            <input
+              style={inputStyle()}
+              type="number"
+              min="0"
+              step="1"
+              value={form.conductoresTierra ?? ""}
+              onChange={(e) => setForm({ ...form, conductoresTierra: e.target.value })}
+            />
+          </div>
+        </div>
+        <div style={{ fontSize: 10.5, color: colores.textDim, marginTop: 4 }}>
+          Sugerido al crear el circuito — corregilo si tu instalación real es distinta (ej. un bifásico que sí lleva neutro).
+        </div>
+      </Campo>
+
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
 
       <div style={{ display: "flex", gap: 8 }}>

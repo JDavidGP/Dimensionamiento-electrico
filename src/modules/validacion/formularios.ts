@@ -27,6 +27,8 @@ export interface FormularioCircuito {
   proteccionFalla?: string;
   curvaDisparo?: string;
   capacidadInterrupcionKA?: string;
+  conductoresNeutro?: string;
+  conductoresTierra?: string;
   lineas?: unknown[];
 }
 
@@ -46,6 +48,13 @@ export function validarCircuito(form: FormularioCircuito): string | null {
     if (!(fs >= 0 && fs <= 1)) return "El factor de simultaneidad debe estar entre 0 y 1.";
   }
   return null;
+}
+
+/** Número válido (incluido 0, que es un valor real) o "" si está vacío/no es numérico — nunca se inventa un 0 para un campo que no vino. */
+function numeroOVacio(valor: string | number | null | undefined): number | "" {
+  if (valor === "" || valor == null) return "";
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : "";
 }
 
 export function formularioACircuito(form: FormularioCircuito, idExistente: string | null = null): Circuito {
@@ -85,6 +94,8 @@ export function formularioACircuito(form: FormularioCircuito, idExistente: strin
     proteccionFalla: form.proteccionFalla === "GFCI" || form.proteccionFalla === "AFCI" || form.proteccionFalla === "DUAL" ? form.proteccionFalla : "",
     curvaDisparo: form.curvaDisparo === "B" || form.curvaDisparo === "C" || form.curvaDisparo === "D" ? form.curvaDisparo : "",
     capacidadInterrupcionKA: form.capacidadInterrupcionKA === "" || form.capacidadInterrupcionKA == null ? "" : Number(form.capacidadInterrupcionKA) || "",
+    conductoresNeutro: numeroOVacio(form.conductoresNeutro),
+    conductoresTierra: numeroOVacio(form.conductoresTierra),
     // Pass-through, mismo criterio: todavía no hay UI para elegir línea
     // (balance de fases), no se debe perder al re-guardar.
     lineas: form.lineas ?? [],
@@ -111,6 +122,8 @@ export function circuitoAFormulario(circuito: Circuito): FormularioCircuito {
     proteccionFalla: circuito.proteccionFalla || "",
     curvaDisparo: circuito.curvaDisparo || "",
     capacidadInterrupcionKA: circuito.capacidadInterrupcionKA != null && circuito.capacidadInterrupcionKA !== "" ? String(circuito.capacidadInterrupcionKA) : "",
+    conductoresNeutro: circuito.conductoresNeutro != null && circuito.conductoresNeutro !== "" ? String(circuito.conductoresNeutro) : "",
+    conductoresTierra: circuito.conductoresTierra != null && circuito.conductoresTierra !== "" ? String(circuito.conductoresTierra) : "",
     lineas: circuito.lineas ?? [],
   };
 }

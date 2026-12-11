@@ -11,6 +11,7 @@ export { seleccionarBreaker } from "./breaker.ts";
 export { resistenciaOhmKm } from "./resistencia.ts";
 export { combinarCargas, potenciaDeEquipo, mayoriaCargaNoLineal } from "./cargaCombinada.ts";
 export { sugerirCargaNoLineal } from "./deteccionCargaNoLineal.ts";
+export { cantidadFasesDe, sugerirConductoresRol } from "./cantidadConductores.ts";
 export { calcularCargasDemanda } from "./factorDemanda.ts";
 export { claseCircuitoREBT } from "./claseCircuitoREBT.ts";
 export { calcularLlenadoConducto } from "./canalizacion.ts";
@@ -88,3 +89,4 @@ export type {
   ResultadoDisparoMinimo,
 } from "./cortocircuito.ts";
 export type { SugerenciaCargaNoLineal } from "./deteccionCargaNoLineal.ts";
+export type { ConductoresRolSugeridos } from "./cantidadConductores.ts";

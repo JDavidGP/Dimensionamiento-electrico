@@ -97,6 +97,7 @@ export const DocumentoMediator = {
       fuentesEnergia,
       transformadores,
       listaIntegridad: listaIntegridad as DatosMemoriaTecnica["listaIntegridad"],
+      coloresConductor: normativaObj?.coloresConductor,
     });
   },
 };

@@ -25,6 +25,8 @@ import type {
   FilaTablero,
   MemoriaTecnica,
   ResumenMaterialCalibre,
+  ResumenMaterialColor,
+  EsquemaColoresConductor,
 } from "./tipos.ts";
 
 /** Número válido (no NaN, no vacío) o null — nunca inventa un 0 para un dato que no vino. */
@@ -54,6 +56,8 @@ function filaCircuito(circuito: Circuito, equipos: Equipo[], resultados: Resulta
     caidaPct: r?.ok ? r.caidaPct : null,
     seccionProteccion: r?.ok ? r.seccionProteccion : null,
     distanciaM: numeroOnull(circuito.distancia),
+    conductoresNeutro: numeroOnull(circuito.conductoresNeutro),
+    conductoresTierra: numeroOnull(circuito.conductoresTierra),
     advertencias: r?.ok ? r.advertencias ?? [] : [],
     error: r && !r.ok ? r.error : r ? null : "Sin calcular todavía.",
   };
@@ -109,6 +113,57 @@ export function resumenMaterialesPorCalibre(circuitos: FilaCircuito[], tableros:
   return [...acumulado.values()].sort((a, b) => b.metrosTotal - a.metrosTotal);
 }
 
+/** Conductores de FASE de un circuito — estructural según `fases` (mono=1, bi=2, tri=3), nunca ambiguo. Duplicado deliberadamente de cantidadFasesDe (modules/motor/cantidadConductores.ts): Documento no llama al Motor directamente (ver ARCHITECTURE.md §11) — esto no es una RE-EJECUCIÓN de un cálculo, es un mapeo fijo de 3 valores. */
+function cantidadFasesDe(fases: string): number {
+  if (fases === "tri") return 3;
+  if (fases === "bi") return 2;
+  return 1;
+}
+
+/**
+ * Materiales por COLOR de conductor — usuario, 2026-12-10/11, hueco
+ * encontrado en resumenMaterialesPorCalibre (arriba): esa suma
+ * `distanciaM` UNA SOLA VEZ por circuito, sin multiplicar por la
+ * cantidad real de conductores físicos (fase+neutro+tierra). Esta
+ * función SÍ multiplica, separando cada conductor por su ROL y COLOR
+ * según el esquema de la normativa activa (ver
+ * Normativa.coloresConductor — null/undefined si la normativa no
+ * tiene un esquema verificado, en cuyo caso esto devuelve []).
+ * Las filas de FASE se calculan para TODO circuito ok (estructural
+ * según `fases`, nunca ambiguo — no depende de ningún campo nuevo).
+ * Las filas de NEUTRO/TIERRA se omiten para un circuito SIN
+ * `conductoresNeutro`/`conductoresTierra` cargado (creado antes de que
+ * ese campo existiera) — nunca se inventa un conteo para esos 2 roles
+ * en un circuito viejo que nunca los declaró.
+ */
+export function resumenMaterialesPorColor(circuitos: FilaCircuito[], coloresConductor: EsquemaColoresConductor | null | undefined): ResumenMaterialColor[] {
+  if (!coloresConductor) return [];
+  const acumulado = new Map<string, ResumenMaterialColor>();
+  function sumar(rol: ResumenMaterialColor["rol"], indiceFase: number | undefined, color: string, exigidoPorNorma: boolean, seccion: string | null, unidadSeccion: string | null, metros: number) {
+    if (!seccion || !unidadSeccion || !(metros > 0)) return;
+    const clave = `${rol}|${indiceFase ?? ""}|${seccion}|${unidadSeccion}`;
+    const actual = acumulado.get(clave) ?? { rol, indiceFase, color, exigidoPorNorma, seccion, unidadSeccion, metrosTotal: 0 };
+    actual.metrosTotal += metros;
+    acumulado.set(clave, actual);
+  }
+  for (const c of circuitos) {
+    if (!c.ok || c.distanciaM == null || !(c.distanciaM > 0)) continue;
+    const cantFases = cantidadFasesDe(c.fases);
+    for (let i = 0; i < cantFases; i++) {
+      const colorFase = coloresConductor.fases[i];
+      if (colorFase) sumar("fase", i + 1, colorFase.color, colorFase.exigidoPorNorma, c.seccion, c.unidadSeccion, c.distanciaM);
+    }
+    if (c.conductoresNeutro != null && c.conductoresNeutro > 0 && coloresConductor.neutro) {
+      sumar("neutro", undefined, coloresConductor.neutro.color, coloresConductor.neutro.exigidoPorNorma, c.seccion, c.unidadSeccion, c.distanciaM * c.conductoresNeutro);
+    }
+    if (c.conductoresTierra != null && c.conductoresTierra > 0 && c.seccionProteccion && coloresConductor.tierra[0]) {
+      const opcion = coloresConductor.tierra[0];
+      sumar("tierra", undefined, coloresConductor.tierra.map((t) => t.color).join(" / "), opcion.exigidoPorNorma, c.seccionProteccion, c.unidadSeccion, c.distanciaM * c.conductoresTierra);
+    }
+  }
+  return [...acumulado.values()].sort((a, b) => (a.rol === b.rol ? (a.indiceFase ?? 0) - (b.indiceFase ?? 0) : a.rol.localeCompare(b.rol)));
+}
+
 /**
  * @param datos.normativa - ya resuelta
  * @param datos.tipoInstalacion - ya resuelto, puede faltar en proyectos viejos
@@ -128,6 +183,7 @@ export function generarMemoriaTecnica({
   fuentesEnergia = [],
   transformadores = [],
   listaIntegridad = [],
+  coloresConductor,
 }: DatosMemoriaTecnica): MemoriaTecnica {
   const filasCircuitos = circuitos.map((c) => filaCircuito(c, equipos, resultados));
   const filasTableros = tableros.map((t) => filaTablero(t, alimentadores, origenPorTablero));
@@ -165,5 +221,7 @@ export function generarMemoriaTecnica({
     transformadores,
     integridad: { resumen: resumenIntegridad, entradas: entradasConProblemas },
     materiales: resumenMaterialesPorCalibre(filasCircuitos, filasTableros),
+    materialesColor: resumenMaterialesPorColor(filasCircuitos, coloresConductor),
+    coloresConductorNota: coloresConductor?.nota ?? null,
   };
 }

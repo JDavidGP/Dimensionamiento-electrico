@@ -126,13 +126,26 @@ export function useCircuitos() {
     App.config.set({ limites: { desbalanceFasesPct: num } });
   }
 
+  // Sugerencia de conductores NEUTRO/TIERRA para un circuito NUEVO —
+  // usuario, 2026-12-10/11 ("lista de materiales"). Igual criterio que
+  // cualquier otra sugerencia de esta app (etiqueta, carga no lineal):
+  // se calcula UNA VEZ al abrir el formulario, editable después, NUNCA
+  // forzada. Ver App.motor.sugerirConductoresRol para el porqué de cada
+  // valor. cargaNoLinealMayoritaria=false acá a propósito — todavía no
+  // hay ningún equipo cargado para saberlo con un circuito nuevo.
+  function sugerenciaConductoresRol(fases: string): { conductoresNeutro: string; conductoresTierra: string } {
+    const normativa = App.normativa.obtener(normativaActiva);
+    const sugerencia = App.motor.sugerirConductoresRol(fases, normativa.familia, false, normativa.seccionConductorProteccion != null);
+    return { conductoresNeutro: String(sugerencia.neutro), conductoresTierra: String(sugerencia.tierra) };
+  }
+
   // Lazy initializer (función, no valor) — mismo criterio que
   // `proyecto` arriba: solo se evalúa en el primer render, no en cada
   // re-render. Acá circuitos/equipos todavía están vacíos ([]), así
   // que la primera sugerencia siempre es "C1"/"E1" — correcto, pero
   // calculado vía el mediador (no hardcodeado) para no duplicar la
   // lógica de modules/etiquetado/index.js.
-  const [formCircuito, setFormCircuito] = useState<FormularioCircuito>(() => ({ ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, []) }));
+  const [formCircuito, setFormCircuito] = useState<FormularioCircuito>(() => ({ ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, []), ...sugerenciaConductoresRol(CIRCUITO_VACIO.fases) }));
   const [errorCircuito, setErrorCircuito] = useState("");
   const [editandoCircuitoId, setEditandoCircuitoId] = useState<string | null>(null);
   const [circuitoActivoId, setCircuitoActivoId] = useState<string | null>(null);
@@ -593,7 +606,7 @@ export function useCircuitos() {
   // vez que sepa a qué tablero va. Nunca pisa un valor que el usuario
   // ya haya tocado — solo se calcula al resetear a un formulario vacío.
   function formCircuitoVacioConSugerencia() {
-    return { ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, circuitos) };
+    return { ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, circuitos), ...sugerenciaConductoresRol(CIRCUITO_VACIO.fases) };
   }
 
   function guardarCircuito(): void {
@@ -627,7 +640,7 @@ export function useCircuitos() {
       }
     }
     setEditandoCircuitoId(null);
-    setFormCircuito({ ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, circuitosActualizados) });
+    setFormCircuito({ ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, circuitosActualizados), ...sugerenciaConductoresRol(CIRCUITO_VACIO.fases) });
   }
 
   function iniciarEdicionCircuito(id: string): void {
@@ -795,6 +808,7 @@ export function useCircuitos() {
     const va = Math.round(areaM2 * vaPorM2);
 
     const voltajeDefecto = normativa.voltajesPorFase?.mono?.[0] ?? 120;
+    const conductoresRol = App.motor.sugerirConductoresRol("mono", normativa.familia, false, normativa.seccionConductorProteccion != null);
     const formCircuito = {
       ...CIRCUITO_VACIO,
       nombre: "Iluminación general",
@@ -803,6 +817,8 @@ export function useCircuitos() {
       voltaje: String(voltajeDefecto),
       distancia: "0",
       temp: "30",
+      conductoresNeutro: String(conductoresRol.neutro),
+      conductoresTierra: String(conductoresRol.tierra),
     };
     const circuito = App.validacion.formularioACircuito(formCircuito, null);
 
@@ -2357,7 +2373,7 @@ export function useCircuitos() {
     setRutasConductorPlano([]);
     setMarcadoresEquipoPlano([]);
     setCircuitoActivoId(null);
-    setFormCircuito({ ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, []) });
+    setFormCircuito({ ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, []), ...sugerenciaConductoresRol(CIRCUITO_VACIO.fases) });
     setFormEquipo({ ...EQUIPO_VACIO, etiqueta: App.etiquetado.sugerirEquipo(null, []) });
     setEditandoCircuitoId(null);
     setEditandoEquipoId(null);

@@ -48,6 +48,24 @@ export interface Circuito extends CircuitoMotor {
   curvaDisparo?: "B" | "C" | "D" | "";
   /** Capacidad de interrupción (Icu, kA) del breaker de ESTE circuito — usuario, 2026-12-08, hueco de cortocircuito: la Icc del tablero ya se calculaba pero nunca se comparaba contra un dato real del breaker. "" = sin cargar, no se fuerza un valor (ficha técnica del breaker elegido). */
   capacidadInterrupcionKA?: number | string | "";
+  /**
+   * Conductores de NEUTRO/TIERRA físicos de ESTE circuito, para la
+   * lista de materiales (metros reales por color/calibre) — usuario,
+   * 2026-12-10/11, hueco encontrado en "Materiales — metros de
+   * conductor por calibre" (esa sección suma la distancia UNA SOLA
+   * VEZ, sin multiplicar por conductor real). Los de FASE NO se
+   * guardan acá — son estructurales según `fases` (ver
+   * cantidadFasesDe en modules/motor/cantidadConductores.ts), nunca
+   * ambiguos. Neutro/tierra SÍ varían según la instalación real
+   * (un 240V bifásico típico no suele llevar neutro, por ejemplo) —
+   * por eso son EDITABLES, prellenados con una sugerencia al crear el
+   * circuito (ver sugerirConductoresRol), nunca forzados. undefined =
+   * circuito creado ANTES de este campo — se excluye del nuevo
+   * desglose por color (no se inventa un valor para un circuito viejo
+   * que nunca lo declaró).
+   */
+  conductoresNeutro?: number | string;
+  conductoresTierra?: number | string;
   lineas?: unknown[];
   voltajeManual?: boolean;
   /** No se persiste en el modelo real (se calcula) — algunos llamadores igual lo pasan de largo como dato ya resuelto. */

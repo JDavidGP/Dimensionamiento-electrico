@@ -375,6 +375,46 @@ export default function InformeTecnico({
           )}
         </Seccion>
 
+        <Seccion titulo="Materiales — conductores por color y calibre">
+          {informe.materialesColor.length === 0 ? (
+            <div style={{ fontSize: 12, color: COLOR_TEXTO_DIM }}>
+              Sin ningún circuito con "Conductores físicos" cargado todavía — ese dato se sugiere al crear un circuito
+              nuevo, en su formulario ("Conductores físicos (para la lista de materiales)").
+            </div>
+          ) : (
+            <>
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr>
+                    <Th>Conductor</Th>
+                    <Th>Color</Th>
+                    <Th>Calibre</Th>
+                    <Th alinearDerecha>Metros</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {informe.materialesColor.map((m) => (
+                    <tr key={`${m.rol}|${m.indiceFase ?? ""}|${m.seccion}|${m.unidadSeccion}`}>
+                      {celda(m.rol === "fase" ? `Fase L${m.indiceFase}` : m.rol === "neutro" ? "Neutro" : "Tierra")}
+                      {celda(
+                        <>
+                          {m.color}
+                          {!m.exigidoPorNorma && <span style={{ color: COLOR_ADVERTENCIA }}> (convención, no es cita normativa)</span>}
+                        </>
+                      )}
+                      {celda(`${m.seccion} ${m.unidadSeccion}`)}
+                      {celda(`${formatoNumero(m.metrosTotal)} m`, { textAlign: "right" })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {informe.coloresConductorNota && (
+                <div style={{ fontSize: 10.5, color: COLOR_TEXTO_DIM, marginTop: 6 }}>{informe.coloresConductorNota}</div>
+              )}
+            </>
+          )}
+        </Seccion>
+
         <Seccion titulo="Materiales — tramos de tubo por ducto">
           {rutasConductorPlano.length === 0 ? (
             <div style={{ fontSize: 12, color: COLOR_TEXTO_DIM }}>Sin ningún ducto trazado en el Plano todavía.</div>

@@ -126,6 +126,51 @@ export interface Normativa {
     breakerA?: number;
     material?: Material | string;
   }) => { seccion: string; areaMm2: number } | null;
+  /**
+   * Esquema de color por conductor para la lista de materiales —
+   * usuario, 2026-12-10/11: "detalle que indique los metros de cada
+   * conductor más el color según normativa". OJO con la diferencia
+   * real entre familias, verificada antes de escribir nada (nunca
+   * inventar una cita normativa):
+   *   - IEC/REBT: el color de FASE SÍ lo exige el código (IEC 60445 —
+   *     L1 marrón, L2 negro, L3 gris, neutro azul, tierra
+   *     verde-amarillo) — `exigidoPorNorma: true` en todo.
+   *   - NEC/CIEN: el NEC solo exige el color de NEUTRO (200.6:
+   *     blanco/gris) y TIERRA (250.119: verde, o verde con franja
+   *     amarilla) — el color de FASE es "cualquier color que no sea
+   *     blanco/gris/verde/verde-amarillo", negro/rojo/azul es
+   *     convención de la cuadrilla/ferretería, NUNCA una exigencia del
+   *     código (`exigidoPorNorma: false` en `fases`). Decisión del
+   *     usuario vía AskUserQuestion: mostrarlo igual, pero rotulado
+   *     explícitamente como convención, nunca como cita normativa.
+   * Campo OPCIONAL del contrato (mismo criterio que `canalizaciones`)
+   * — si la normativa no lo define, el llamador no muestra nada (no
+   * se inventa un esquema de color para una normativa sin verificar).
+   */
+  coloresConductor?: EsquemaColoresConductor;
   validado: boolean;
   notaValidacion: string;
+}
+
+export interface ColorConductor {
+  /** Nombre del color tal como se muestra al instalador (ej. "Negro", "Marrón (L1)"). */
+  color: string;
+  /** true = el código exige este color (cita verificable); false = convención habitual, nunca una cita normativa real. */
+  exigidoPorNorma: boolean;
+}
+
+export interface EsquemaColoresConductor {
+  /** Uno por conductor de FASE, en orden (índice 0 = L1/única fase, 1 = L2, 2 = L3). */
+  fases: ColorConductor[];
+  /** null si la normativa no define un color de neutro (no debería pasar, pero evita inventar uno). */
+  neutro: ColorConductor | null;
+  /**
+   * Opciones válidas para el conductor de TIERRA — más de una cuando el
+   * código permite varias (ej. NEC 250.119: verde, verde con franja
+   * amarilla, O desnudo — las 3 son válidas, no hay una sola "la"
+   * correcta).
+   */
+  tierra: ColorConductor[];
+  /** Nota corta citando la fuente, para mostrar junto al esquema (evita que el color se vea como un dato sin respaldo). */
+  nota: string;
 }

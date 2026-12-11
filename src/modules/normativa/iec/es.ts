@@ -136,4 +136,19 @@ export const IEC_ES: Normativa = {
   // "Edificio de viviendas") — texto corregido para que no contradiga
   // lo que el programa ya hace.
   notaValidacion: IEC_BASE.notaValidacion as string,
+  // Ver EsquemaColoresConductor en tipos.ts — a diferencia de NEC, el
+  // color SÍ está codificado por norma (IEC 60445, la base armonizada
+  // que REBT sigue): L1 marrón, L2 negro, L3 gris, neutro azul, tierra
+  // verde-amarillo. Verificado 2026-12-11 contra la ficha de IEC 60445
+  // (fusionó IEC 60446 en 2010) — exigidoPorNorma: true en todo.
+  coloresConductor: {
+    fases: [
+      { color: "Marrón (L1)", exigidoPorNorma: true },
+      { color: "Negro (L2)", exigidoPorNorma: true },
+      { color: "Gris (L3)", exigidoPorNorma: true },
+    ],
+    neutro: { color: "Azul", exigidoPorNorma: true },
+    tierra: [{ color: "Verde con franja amarilla", exigidoPorNorma: true }],
+    nota: "Esquema armonizado IEC 60445 (código de colores IEC/REBT) — todo exigido por norma, ninguno es convención.",
+  },
 };

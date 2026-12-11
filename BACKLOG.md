@@ -423,20 +423,45 @@ futuras" para después de publicar, no se implementan en el camino.
     oración sin la palabra suelta "longitud" — el selector del test
     viejo no se tocó (es una fragilidad preexistente de ese test, no
     algo a rediseñar de paso).
-  - **Pendiente real, NO resuelto en esta ronda (flagueado al usuario,
-    no corregido en silencio):** "Materiales — metros de conductor por
-    calibre" (2026-11-26) suma la `distanciaM` de cada circuito/tablero
-    UNA SOLA VEZ por calibre — no la multiplica por la cantidad real de
-    conductores físicos (fase+neutro+tierra) de ese circuito. Para un
-    circuito mono de 10m, hoy suma 10m aunque en la realidad hacen
-    falta ~20-30m de conductor real (2-3 conductores de esa distancia).
-    Fue una decisión deliberada en su momento (alcance acotado a
-    "metros lineales", explícitamente SIN esa multiplicación) — no se
-    tocó ahora porque cambiar su semántica es una decisión de producto
-    aparte, y además el modelo de DEC no distingue hoy si un circuito
-    trifásico de 4 hilos tiene neutro físico o no (solo sabe
-    "fases: tri", sin ese matiz) — haría falta ese dato nuevo antes de
-    multiplicar bien. A decidir con el usuario si se retoma.
+  - **RESUELTO (2026-12-11):** el hueco de arriba ("metros de
+    conductor por calibre" sumaba la distancia 1 sola vez, sin
+    multiplicar por conductor real) se cierra con una sección NUEVA y
+    SEPARADA — "Materiales — conductores por color y calibre" — en vez
+    de tocar la de 2026-11-26 (que se queda igual, documentando su
+    propio alcance). El usuario propuso usar el voltaje/fases para
+    determinar los conductores y pidió el color según normativa.
+    Investigado antes de escribir nada (nunca inventar una cita
+    normativa): el color de FASE **NO** lo exige el NEC (200.6 solo
+    exige blanco/gris para el neutro, 250.119 verde/verde-amarillo
+    para la tierra — la fase es "cualquier otro color", negro/rojo/azul
+    es convención de la cuadrilla) — a diferencia de IEC/REBT, donde
+    SÍ está codificado (IEC 60445: L1 marrón, L2 negro, L3 gris, neutro
+    azul, tierra verde-amarillo). Decisión del usuario vía
+    `AskUserQuestion`: mostrar el color de fase NEC igual, pero
+    rotulado "(convención, no es cita normativa)".
+    - La cantidad de conductores de FASE es estructural según
+      Mono/Bi/Tri (1/2/3, `cantidadFasesDe`) — nunca ambiguo. Neutro y
+      tierra SÍ son ambiguos en la práctica real (ej. un 240V bifásico
+      típico no lleva neutro) — decisión del usuario vía
+      `AskUserQuestion`: nuevos campos EDITABLES `Circuito.
+      conductoresNeutro`/`conductoresTierra`, con una sugerencia al
+      crear el circuito (`sugerirConductoresRol` —
+      `modules/motor/cantidadConductores.ts`) que el instalador corrige
+      si su instalación real es distinta. undefined (circuito creado
+      antes de este campo) = esas 2 filas no aparecen en el desglose
+      nuevo, nunca se inventa un conteo.
+    - Nuevo `Normativa.coloresConductor` (contrato opcional, mismo
+      criterio que `canalizaciones`) con el esquema verificado de
+      NEC/CIEN (heredado por spread) e IEC_ES por separado. Nueva
+      `resumenMaterialesPorColor` (`modules/documento/memoriaTecnica.ts`)
+      separa cada conductor por ROL (fase L1/L2/L3, neutro, tierra) y
+      COLOR, multiplicando los metros reales. Nueva sección en Informe
+      técnico, con la nota de la fuente citada.
+    - Tests `test_materiales_color_puro.mjs` (cantidadFasesDe,
+      sugerirConductoresRol, el desglose real NEC vs. IEC_ES, un
+      circuito viejo sin el campo nuevo) + `test_materiales_color_ui.mjs`
+      (sugerencia en el formulario, el aviso de convención en el
+      informe, corregir el neutro a mano y verlo desaparecer).
 
 ### 7. Vincular equipos por ID (C1-E1, C1-E2) en Plano y Diagrama unifilar — RESUELTO (Parte A y B)
 - **De dónde salió:** usuario, 2026-12-06, probando en su PC —
