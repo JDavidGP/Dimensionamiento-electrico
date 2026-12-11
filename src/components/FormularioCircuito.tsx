@@ -186,53 +186,63 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         </div>
       </Campo>
 
-      {/* Curva de disparo (B/C/D) — usuario, 2026-12-06: faltaba este
-          dato del breaker/PIA (DEC ya calcula el amperaje, pero nunca
-          la curva). B = resistivo/iluminación, C = caso general/
-          motores chicos, D = motores grandes/transformadores. "" = sin
-          elegir, documental — dispara una advertencia si hay un motor
-          en este circuito y queda en "B" (ver validarCircuito), sin
-          importar la normativa (ese riesgo de "curva demasiado
-          sensible para el arranque de un motor" no es exclusivo de
-          IEC). Se mantiene visible para NEC/CIEN también — solo el
-          ✓/✗ automático de Icc mínima contra los multiplicadores IEC
-          60898 queda gateado a IEC (ver nota en
+      {/* Protección del circuito — usuario, 2026-12-11: "en circuito
+          aparece dos formularios pequeños... pido que sea uno solo y
+          que contenga las protecciones correspondientes de cada
+          normativa". Antes eran 2 Campo separados y apilados: "Curva
+          de disparo del breaker/PIA" (universal, pero con "PIA" en el
+          label — se leía como "el de REBT" aunque se mostrara para
+          todas las normativas) y "Protección contra falla del breaker"
+          (GFCI/AFCI/Dual, gateado a NEC/CIEN). Se unifican bajo un solo
+          Campo, mismo patrón de sub-etiquetas que "Conductores físicos"
+          más abajo — ninguno de los 2 datos cambia de significado,
+          solo la agrupación visual y el nombre (breaker vs PIA, ver
+          nota de PanelTableros.tsx para "IGA"/"breaker principal").
+          Curva: B = resistivo/iluminación, C = caso general/motores
+          chicos, D = motores grandes/transformadores. "" = sin elegir,
+          documental — dispara una advertencia si hay un motor en este
+          circuito y queda en "B" (ver validarCircuito), sin importar
+          la normativa. Se mantiene visible para NEC/CIEN también —
+          solo el ✓/✗ automático de Icc mínima contra los
+          multiplicadores IEC 60898 queda gateado a IEC (ver nota en
           TableroMediator.iccMinimaCircuito, 2026-12-09): los breakers
           NEC/CIEN que SÍ llevan curva (dual-listados UL 489/1077) usan
           rangos distintos, no verificados — pero el dato en sí sigue
-          siendo útil acá para la advertencia de motor. */}
-      <Campo label="Curva de disparo del breaker/PIA (opcional)">
+          siendo útil acá para la advertencia de motor.
+          GFCI/AFCI/Dual: es el equivalente NEC/CIEN de lo que en REBT
+          ya cubren curvaDisparo + el Tipo del Diferencial (AC/A/F/B),
+          sin selector propio — por eso solo aparece bajo esas 2
+          familias. GFCI protege falla a tierra (Art. 210.8), AFCI
+          protege falla de arco (Art. 210.12), Dual es un breaker
+          combinado que hace ambas. Dispara advertencia si algún equipo
+          de este circuito cae en un ambiente donde el NEC exige una u
+          otra y todavía no está elegida — ver advertenciasGFCI/AFCI en
+          useCircuitos.js. */}
+      <Campo label="Protección del circuito (opcional)">
+        <div style={{ fontSize: 10.5, color: colores.textDim, marginBottom: 2 }}>
+          Curva de disparo del {normativa?.familia === "IEC" ? "PIA" : "breaker"}
+        </div>
         <select style={inputStyle()} value={form.curvaDisparo || ""} onChange={(e) => setForm({ ...form, curvaDisparo: e.target.value })}>
           <option value="">— Sin elegir —</option>
           <option value="B">B — resistivo/iluminación (3-5×In)</option>
           <option value="C">C — caso general, motores chicos (5-10×In)</option>
           <option value="D">D — motores grandes, transformadores (10-20×In)</option>
         </select>
-      </Campo>
 
-      {/* Protección contra falla (GFCI/AFCI/Dual) — usuario, 2026-12-09,
-          "pequeño formulario" al ingresar el circuito. Gateado a
-          NEC/CIEN: es el equivalente de REBT a "curva" arriba — en REBT
-          esto ya se cubre con curvaDisparo + el Tipo del Diferencial
-          (AC/A/F/B), sin selector propio. Consolida 2 campos sueltos que
-          había antes (AFCI en el circuito, GFCI por equipo — ver
-          migración en modules/validacion/formularios.ts) en un solo
-          dato por circuito: GFCI protege falla a tierra (Art. 210.8),
-          AFCI protege falla de arco (Art. 210.12), Dual es un breaker
-          combinado que hace ambas. Dispara advertencia si algún equipo
-          de este circuito cae en un ambiente donde el NEC exige una u
-          otra y todavía no está elegida — ver advertenciasGFCI/AFCI en
-          useCircuitos.js. */}
-      {(normativa?.familia === "NEC" || normativa?.familia === "CIEN") && (
-        <Campo label="Protección contra falla del breaker (opcional)">
-          <select style={inputStyle()} value={form.proteccionFalla || ""} onChange={(e) => setForm({ ...form, proteccionFalla: e.target.value })}>
-            <option value="">— Sin elegir —</option>
-            <option value="GFCI">GFCI — falla a tierra (Art. 210.8)</option>
-            <option value="AFCI">AFCI — falla de arco (Art. 210.12)</option>
-            <option value="DUAL">Dual — GFCI + AFCI combinado</option>
-          </select>
-        </Campo>
-      )}
+        {(normativa?.familia === "NEC" || normativa?.familia === "CIEN") && (
+          <>
+            <div style={{ fontSize: 10.5, color: colores.textDim, marginTop: 8, marginBottom: 2 }}>
+              Protección contra falla
+            </div>
+            <select style={inputStyle()} value={form.proteccionFalla || ""} onChange={(e) => setForm({ ...form, proteccionFalla: e.target.value })}>
+              <option value="">— Sin elegir —</option>
+              <option value="GFCI">GFCI — falla a tierra (Art. 210.8)</option>
+              <option value="AFCI">AFCI — falla de arco (Art. 210.12)</option>
+              <option value="DUAL">Dual — GFCI + AFCI combinado</option>
+            </select>
+          </>
+        )}
+      </Campo>
 
       {/* Capacidad de interrupción (Icu, kA) del breaker de ESTE
           circuito — usuario, 2026-12-08, hueco de cortocircuito: la

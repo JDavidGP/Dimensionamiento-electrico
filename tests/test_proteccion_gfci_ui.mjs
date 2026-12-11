@@ -118,7 +118,7 @@ assert((await page.getByText(/Requiere protección GFCI/).count()) === 1, "La mi
 // --- 5. Elegir GFCI en el circuito -> desaparece en los 2 lados ---
 await page.getByRole("button", { name: "Editar circuito Circuito GFCI" }).click();
 await page.waitForTimeout(150);
-await page.locator("label", { hasText: "Protección contra falla" }).locator("xpath=following-sibling::select[1]").selectOption("GFCI");
+await page.locator("label", { hasText: "Protección del circuito" }).locator("..").locator("select").nth(1).selectOption("GFCI");
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 assert((await page.getByText(/Requiere protección GFCI/).count()) === 0, "Tras elegir GFCI en el circuito, la advertencia desaparece en Circuitos y resultados");
@@ -134,7 +134,7 @@ await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).
 await page.waitForTimeout(300);
 await page.getByRole("button", { name: "Editar circuito Circuito GFCI" }).click();
 await page.waitForTimeout(150);
-await page.locator("label", { hasText: "Protección contra falla" }).locator("xpath=following-sibling::select[1]").selectOption(""); // lo desmarca de nuevo
+await page.locator("label", { hasText: "Protección del circuito" }).locator("..").locator("select").nth(1).selectOption(""); // lo desmarca de nuevo
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 

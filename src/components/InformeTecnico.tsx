@@ -148,6 +148,11 @@ export default function InformeTecnico({
   // siempre abiertas.
   const [bucketAbierto, setBucketAbierto] = useState<"ok" | "advertencia" | "error" | null>(null);
 
+  // "IGA" es terminología IEC (REBT) — bajo NEC/CIEN se muestra "Breaker
+  // principal" (usuario, 2026-12-11: mismo criterio que PanelTableros.tsx).
+  const familiaActiva = App.normativa.obtener(normativaActiva)?.familia ?? null;
+  const etiquetaBreakerPrincipal = familiaActiva === "IEC" ? "Breaker (IGA)" : "Breaker principal";
+
   const informe = useMemo(
     () =>
       App.documento.memoriaTecnica({
@@ -313,7 +318,7 @@ export default function InformeTecnico({
                   <Th>Fases</Th>
                   <Th alinearDerecha>Potencia</Th>
                   <Th>Calibre</Th>
-                  <Th alinearDerecha>Breaker (IGA)</Th>
+                  <Th alinearDerecha>{etiquetaBreakerPrincipal}</Th>
                   <Th alinearDerecha>Caída</Th>
                 </tr>
               </thead>
@@ -486,7 +491,7 @@ export default function InformeTecnico({
                     conexionesDiagrama={conexionesDiagrama}
                     entidadesPorRef={{ tableros, equipos, fuentesEnergia, transformadores, circuitos, diferenciales }}
                     paleta={PALETA_IMPRESION}
-                    familiaNormativa={App.normativa.obtener(normativaActiva)?.familia ?? null}
+                    familiaNormativa={familiaActiva}
                   />
                 </svg>
               );

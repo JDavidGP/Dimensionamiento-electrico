@@ -65,7 +65,7 @@ async function crearCircuitoConCurva(nombre, curva, potenciaW) {
   await page.getByRole("button", { name: "Tri", exact: true }).first().click();
   await page.locator("label", { hasText: "Distancia (m)" }).locator("xpath=following-sibling::input[1]").fill("15");
   if (curva) {
-    await page.locator("label", { hasText: "Curva de disparo" }).locator("xpath=following-sibling::select[1]").selectOption(curva);
+    await page.locator("label", { hasText: "Protección del circuito" }).locator("..").locator("select").first().selectOption(curva);
   }
   await page.getByRole("button", { name: "+ Crear circuito" }).click();
   await page.waitForTimeout(200);

@@ -18,6 +18,18 @@ import type { useCircuitos } from "../hooks/useCircuitos.ts";
 
 type RetornoHook = ReturnType<typeof useCircuitos>;
 
+// "IGA" (Interruptor General Automático) es terminología de la familia
+// IEC (REBT/España) — mismo criterio ya usado en bibliotecaComponentes.ts
+// para "PIA" vs "Breaker" en el Diagrama unifilar (usuario, 2026-12-06).
+// Bajo NEC/CIEN se usa "breaker principal" en su lugar (usuario,
+// 2026-12-11: "en tablero cuando utilice normativa NEC no se mencione
+// nada referente a IGA") — el campo y su dato son universales (ya
+// alimentan la verificación de Icc/Icu para cualquier normativa, ver
+// BloqueCortocircuito), esto solo cambia el nombre mostrado.
+function etiquetaIGA(familia: string): string {
+  return familia === "IEC" ? "IGA" : "breaker principal";
+}
+
 const FASES = [
   { valor: "mono", label: "Mono" },
   { valor: "bi", label: "Bi" },
@@ -152,7 +164,7 @@ export function BotonPill({ activo, onClick, children, flex = 1 }: BotonPillProp
 // tal como lo devuelve TableroMediator.calcularAlimentador. Cubre los
 // tres estados posibles: pendiente (falta dato), error (no hay calibre
 // que cumpla) y ok (dimensionado).
-function BloqueAlimentador({ resultado }: { resultado: ReturnType<typeof App.tablero.calcularAlimentadorAgregado> | undefined }) {
+function BloqueAlimentador({ resultado, familia }: { resultado: ReturnType<typeof App.tablero.calcularAlimentadorAgregado> | undefined; familia: string }) {
   if (!resultado) return null;
 
   if (!resultado.ok) {
@@ -173,7 +185,7 @@ function BloqueAlimentador({ resultado }: { resultado: ReturnType<typeof App.tab
   return (
     <div style={{ fontFamily: fuentes.mono, fontSize: 11.5, color: colores.textMain, lineHeight: 1.6 }}>
       <div>
-        Calibre: <strong>{resultado.seccion} {resultado.unidadSeccion}</strong> ({resultado.areaMm2.toFixed(2)} mm²) · Breaker (IGA): <strong>{resultado.breaker}A</strong>
+        Calibre: <strong>{resultado.seccion} {resultado.unidadSeccion}</strong> ({resultado.areaMm2.toFixed(2)} mm²) · {familia === "IEC" ? "Breaker (IGA)" : "Breaker principal"}: <strong>{resultado.breaker}A</strong>
       </div>
       <div style={{ color: colores.textDim }}>
         {resultado.corrienteDiseno.toFixed(2)}A diseño · caída {resultado.caidaPct.toFixed(2)}% · {resultado.cantidadCircuitos} circuito(s) agregados
@@ -234,6 +246,7 @@ function BloqueCortocircuito({
     );
   }
 
+  const etiqueta = etiquetaIGA(App.normativa.obtener(normativaId).familia);
   const igaIcuKA = tablero.capacidadInterrupcionIGAKA;
   const chequeoIGA = igaIcuKA !== "" && igaIcuKA != null ? App.motor.verificarCapacidadInterrupcion(resultado.iccA, Number(igaIcuKA)) : null;
 
@@ -269,10 +282,10 @@ function BloqueCortocircuito({
 
       {chequeoIGA ? (
         <div style={{ color: chequeoIGA.cumple ? colores.textDim : colores.error, marginTop: 4 }}>
-          {chequeoIGA.cumple ? "✓" : "✗"} IGA (Icu {igaIcuKA} kA){chequeoIGA.cumple ? " cumple" : " NO alcanza la Icc de este tablero — subí de Icu o reducí la Icc aguas arriba"}.
+          {chequeoIGA.cumple ? "✓" : "✗"} {etiqueta} (Icu {igaIcuKA} kA){chequeoIGA.cumple ? " cumple" : " NO alcanza la Icc de este tablero — subí de Icu o reducí la Icc aguas arriba"}.
         </div>
       ) : (
-        <div style={{ color: colores.textDim, marginTop: 4 }}>⚠ Falta la Icu del IGA para verificar automáticamente — cargala en "Capacidad de interrupción del IGA".</div>
+        <div style={{ color: colores.textDim, marginTop: 4 }}>⚠ Falta la Icu del {etiqueta} para verificar automáticamente — cargala en "Capacidad de interrupción del {etiqueta}".</div>
       )}
 
       {circuitosEnRiesgo.length > 0 && (
@@ -1539,18 +1552,19 @@ export default function PanelTableros({
               step="0.01"
               value={form.capacidadKW}
               onChange={(e) => setForm({ ...form, capacidadKW: e.target.value })}
-              placeholder="Ej: 5.75 (básica REBT), 9.2 (elevada REBT)"
+              placeholder={normativaActiva === "IEC_ES" ? "Ej: 5.75 (básica), 9.2 (elevada)" : "Ej: 5, 7.5, 10..."}
             />
           </Campo>
 
-          {/* Polos del IGA — usuario, 2026-12-06: el amperaje del IGA de
-              este tablero YA se calcula solo (ver columna "Breaker
-              (IGA)" en la tabla de Tableros/Informe técnico) — faltaba
-              un dato propio para sus polos. Sugerencia según `fases`
+          {/* Polos del IGA/breaker principal — usuario, 2026-12-06: el
+              amperaje de este tablero YA se calcula solo (ver columna
+              "Breaker (IGA)"/"Breaker principal" en la tabla de
+              Tableros/Informe técnico) — faltaba un dato propio para
+              sus polos. Sugerencia según `fases`
               (2 para mono/bi, 3 para trifásico) solo como placeholder,
               nunca se fuerza — un 4 polos (neutro también cortado) es
               decisión del instalador. */}
-          <Campo label="Polos del IGA (opcional)">
+          <Campo label={`Polos del ${etiquetaIGA(normativa.familia)} (opcional)`}>
             <input
               style={inputStyle()}
               type="number"
@@ -1569,7 +1583,7 @@ export default function PanelTableros({
               un dato real del breaker — solo un recordatorio de
               texto. Documental (ficha técnica del IGA elegido), nunca
               se infiere ni se fuerza. */}
-          <Campo label="Capacidad de interrupción del IGA — Icu (kA, opcional)">
+          <Campo label={`Capacidad de interrupción del ${etiquetaIGA(normativa.familia)} — Icu (kA, opcional)`}>
             <input
               style={inputStyle()}
               type="number"
@@ -1577,7 +1591,7 @@ export default function PanelTableros({
               min="0"
               value={form.capacidadInterrupcionIGAKA}
               onChange={(e) => setForm({ ...form, capacidadInterrupcionIGAKA: e.target.value })}
-              placeholder="Ficha técnica del IGA — ej: 10"
+              placeholder={`Ficha técnica del ${etiquetaIGA(normativa.familia)} — ej: 10`}
             />
           </Campo>
 
@@ -2054,7 +2068,7 @@ export default function PanelTableros({
                       <SelectorGradoVivienda tablero={t} onEditarTablero={editarTablero} />
                     )}
 
-                    <BloqueAlimentador resultado={alimentadores?.[t.id]} />
+                    <BloqueAlimentador resultado={alimentadores?.[t.id]} familia={normativa.familia} />
 
                     <BloqueCortocircuito
                       resultado={App.tablero.cortocircuitoDesdeTablero(t.id, { tableros, circuitos, resultados, normativaId: normativaActiva, fuentesEnergia, transformadores })}

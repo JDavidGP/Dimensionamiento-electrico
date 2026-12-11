@@ -60,7 +60,7 @@ const idxNotas = labels.findIndex((l) => l === "Notas (opcional)");
 assert(idxDistancia >= 0 && idxNotas === idxDistancia + 2, `'Notas (opcional)' aparece justo después de la fila Distancia/Material (idx distancia=${idxDistancia}, idx notas=${idxNotas}, labels entre medio: ${JSON.stringify(labels.slice(idxDistancia, idxNotas + 1))})`);
 
 await page.locator("textarea").fill("Banco de baterías en el cuarto eléctrico, generador afuera.");
-await page.getByPlaceholder("Ej: 5.75 (básica REBT), 9.2 (elevada REBT)").fill("5.75");
+await page.getByPlaceholder("Ej: 5, 7.5, 10...").fill("5.75");
 
 await page.getByPlaceholder("Ej: Tablero principal, Subpanel cocina").fill("TD-Roles");
 await page.getByRole("button", { name: "+ Crear tablero" }).click();
@@ -74,7 +74,7 @@ assert((await page.getByText(/Red eléctrica local.*secundaria/).count()) >= 1, 
 await page.locator('button[aria-label^="Editar tablero"]').click();
 await page.waitForTimeout(200);
 assert((await page.locator("textarea").inputValue()) === "Banco de baterías en el cuarto eléctrico, generador afuera.", "Las notas persisten al reabrir edición");
-assert((await page.getByPlaceholder("Ej: 5.75 (básica REBT), 9.2 (elevada REBT)").inputValue()) === "5.75", "La capacidad (kW) persiste al reabrir edición");
+assert((await page.getByPlaceholder("Ej: 5, 7.5, 10...").inputValue()) === "5.75", "La capacidad (kW) persiste al reabrir edición");
 
 console.log("\nErrores de página:", errores);
 assert(errores.length === 0, "Sin errores de página en todo el flujo");

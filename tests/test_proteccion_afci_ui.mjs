@@ -123,7 +123,7 @@ assert((await page.getByText(/Requiere protección AFCI/).count()) === 1, "La ad
 // --- 5. Elegir AFCI en el selector del circuito -> desaparece en los 2 lados ---
 await page.getByRole("button", { name: "Editar circuito Circuito AFCI" }).click();
 await page.waitForTimeout(200);
-await page.locator("label", { hasText: "Protección contra falla" }).locator("xpath=following-sibling::select[1]").selectOption("AFCI");
+await page.locator("label", { hasText: "Protección del circuito" }).locator("..").locator("select").nth(1).selectOption("AFCI");
 await page.getByRole("button", { name: "Guardar cambios" }).click();
 await page.waitForTimeout(200);
 assert((await page.getByText(/Requiere protección AFCI/).count()) === 0, "Tras elegir AFCI en el circuito, la advertencia desaparece en Circuitos y resultados");
