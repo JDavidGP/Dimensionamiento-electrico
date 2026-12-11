@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.jdavidgp.dec",
+      "sha256_cert_fingerprints": [
+        "86:DF:F2:A4:B9:F5:F3:39:0B:7B:D7:87:B6:E9:CB:23:B3:30:28:C4:F7:EB:E0:E7:CD:81:67:54:AD:72:51:D9"
+      ]
+    }
+  }
+]

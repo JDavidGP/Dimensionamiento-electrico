@@ -104,6 +104,18 @@ construido** (seguir cazando huecos reales, arreglar los de seguridad),
 NO features nuevas — las que vayan saliendo se anotan en "Ideas
 futuras" para después de publicar, no se implementan en el camino.
 
+**Decisión confirmada (2026-12-11): sí, .apk — Android primero, solo
+instalación directa (sin Google Play por ahora).** Ver `APK.md` para el
+detalle completo. Resumen: Bubblewrap (la herramienta oficial) resultó
+interactiva y no se pudo automatizar en este entorno de nube — se
+eligió **PWABuilder** (pwabuilder.com) en su lugar, mismo mecanismo TWA
+por debajo pero sin necesitar terminal. Ya generada la clave de firma
+(keystore, fuera del repo — nunca se commitea) y publicado
+`public/.well-known/assetlinks.json` (para que abra en pantalla
+completa, sin barra de direcciones). Falta: que el usuario genere el
+.apk en PWABuilder con esos datos y lo pruebe en un Android real.
+Windows (.exe) queda pendiente, sin empezar.
+
 ---
 
 ## Pendientes activos (pedidos ya hechos, sin resolver)
