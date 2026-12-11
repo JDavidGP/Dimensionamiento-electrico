@@ -74,7 +74,10 @@ async function posicionesEquipos() {
       })
       .filter(Boolean)
   );
-  return grupos.filter((g) => g.texto === "Luz A" || g.texto === "Luz B");
+  // El nodo de equipo ahora antepone su ID corto ("C1-E1 Luz A" — ver
+  // DiagramaSvgContenido.tsx, usuario 2026-12-11), de ahí endsWith en
+  // vez de comparar texto exacto.
+  return grupos.filter((g) => g.texto.endsWith("Luz A") || g.texto.endsWith("Luz B"));
 }
 
 // --- 3. Vertical (default): los 2 equipos hermanos quedan en la MISMA fila (y igual), columnas distintas ---

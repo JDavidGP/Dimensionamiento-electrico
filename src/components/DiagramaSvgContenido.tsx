@@ -111,7 +111,24 @@ export function ContenidoSvgDiagrama({
       const etiqueta = (entidad as { etiqueta?: string } | null)?.etiqueta;
       return etiqueta?.trim() || entidad?.nombre?.trim() || nodo.nombre;
     }
-    return entidad?.nombre?.trim() || nodo.nombre;
+    const nombreBase = entidad?.nombre?.trim() || nodo.nombre;
+    // ID corto "C1-E1" como prefijo (usuario, 2026-12-11, proyecto real
+    // con varios equipos llamados "luminarias"/"contactos" repetidos en
+    // distintos circuitos: "pon un nombre o una etiqueta a los equipos
+    // mostrados en el diagrama unifilar por si hay una instalación que
+    // tenga una gran cantidad de equipos" — el nombre libre solo no
+    // alcanza para distinguirlos de un vistazo). Mismo idCortoEquipo ya
+    // usado en el selector rápido del Plano (modules/etiquetado) — se
+    // recalcula al vuelo a partir de la etiqueta ACTUAL del circuito,
+    // nunca se guarda. null si el circuito no existe o no tiene
+    // etiqueta (no se inventa un prefijo "C?"). Solo para nodos de tipo
+    // "equipo" (luminaria/contacto/motor/etc.) — un tablero o una
+    // fuente de energía no tienen este ID corto, quedan como estaban.
+    if (entidad && App.diagrama.obtenerComponente(nodo.tipo)?.entidadVinculada === "equipo") {
+      const idCorto = App.etiquetado.idCorto(entidad as { id: string; circuitoId?: string | null }, entidadesPorRef?.circuitos ?? [], entidadesPorRef?.equipos ?? []);
+      if (idCorto) return `${idCorto} ${nombreBase}`;
+    }
+    return nombreBase;
   }
 
   return (

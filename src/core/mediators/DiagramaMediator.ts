@@ -134,10 +134,24 @@ export const DiagramaMediator = {
    * vinculadas (relación 1 a 1 nodo↔entidad — evita dibujar el mismo
    * tablero/equipo/fuente dos veces). `nodoId` excluye al propio nodo
    * de esa exclusión cuando se está reeditando su vínculo.
+   *
+   * Equipo bajo un circuito ya conectado (usuario, 2026-12-11, proyecto
+   * real: "pude... mezclar equipos de distinto circuito"): sin esto, un
+   * nodo de equipo colgado del circuito "C1" en el árbol del diagrama
+   * podía vincularse a un equipo de CUALQUIER circuito del proyecto
+   * (candidatosEntidad solo miraba "¿está libre?", nunca "¿el padre
+   * real de este nodo es el circuito al que este equipo pertenece?") —
+   * el diagrama terminaba mintiendo sobre el modelo canónico (ver nota
+   * de cabecera de DiagramaUnifilar.tsx: "el diagrama es una VISTA,
+   * nunca una segunda fuente de verdad"). Si `conexiones` y `nodoId` se
+   * pasan y el nodo YA tiene un padre tipo "circuito" vinculado, se
+   * restringe a los equipos de ESE circuito. Sin padre aún (nodo recién
+   * creado, todavía sin conectar) sigue mostrando todos los libres —
+   * vincular es opcional y la topología puede completarse después.
    */
   candidatosEntidad(
     tipoNodo: string,
-    { tableros = [], equipos = [], fuentesEnergia = [], transformadores = [], circuitos = [], diferenciales = [], nodos = [], nodoId = null }: { tableros?: Tablero[]; equipos?: Equipo[]; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[]; circuitos?: Circuito[]; diferenciales?: Diferencial[]; nodos?: NodoDiagrama[]; nodoId?: string | null } = {}
+    { tableros = [], equipos = [], fuentesEnergia = [], transformadores = [], circuitos = [], diferenciales = [], nodos = [], nodoId = null, conexiones = [] }: { tableros?: Tablero[]; equipos?: Equipo[]; fuentesEnergia?: FuenteEnergia[]; transformadores?: Transformador[]; circuitos?: Circuito[]; diferenciales?: Diferencial[]; nodos?: NodoDiagrama[]; nodoId?: string | null; conexiones?: ConexionDiagrama[] } = {}
   ) {
     const comp = obtenerComponente(tipoNodo);
     if (!comp?.entidadVinculada) return [];
@@ -147,7 +161,12 @@ export const DiagramaMediator = {
       return tableros.filter((t) => !vinculados.has(t.id));
     }
     if (comp.entidadVinculada === "equipo") {
-      return equipos.filter((e) => !vinculados.has(e.id));
+      const disponibles = equipos.filter((e) => !vinculados.has(e.id));
+      const padre = nodoId ? nodos.find((n) => n.id === conexiones.find((cx) => cx.nodoDestinoId === nodoId)?.nodoOrigenId) : null;
+      if (padre?.tipo === "circuito" && padre.entidadId) {
+        return disponibles.filter((e) => e.circuitoId === padre.entidadId);
+      }
+      return disponibles;
     }
     if (comp.entidadVinculada === "fuenteEnergia") {
       const { GENERADOR, BATERIA } = OrigenMediator.TIPOS_FUENTE_ENERGIA;

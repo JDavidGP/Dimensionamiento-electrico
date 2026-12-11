@@ -563,6 +563,7 @@ export default function DiagramaUnifilar({
             diferenciales,
             nodos: nodosDiagrama,
             nodoId: nodo.id,
+            conexiones: conexionesDiagrama,
           });
           return (
             <div

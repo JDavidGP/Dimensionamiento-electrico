@@ -59,6 +59,45 @@ assert(
   "al reeditar el propio nodo, su entidad actual sigue apareciendo entre los candidatos"
 );
 
+// --- candidatosEntidad(equipo) restringido al circuito padre real (usuario,
+// 2026-12-11, proyecto real: "pude... mezclar equipos de distinto circuito")
+// — un nodo de equipo colgado de un circuito en el diagrama solo debería
+// poder vincularse a un equipo que REALMENTE pertenece a ESE circuito. ---
+const circuitoB = { id: "circ2", nombre: "Cocina", tableroId: tablero.id };
+const equipo3 = { id: "eq3", nombre: "Microondas", circuitoId: "circ2" };
+const circuitos2 = [circuito, circuitoB];
+const equipos2 = [equipo1, equipo2, equipo3];
+
+const nodoCircuitoA = App.diagrama.crearNodo({ tipo: "circuito", nombre: "Circuito (PIA)", posicion: { x: 0, y: 0 }, entidadId: circuito.id });
+const nodoCircuitoB = App.diagrama.crearNodo({ tipo: "circuito", nombre: "Circuito (PIA)", posicion: { x: 0, y: 0 }, entidadId: circuitoB.id });
+const nodoEquipoSuelto = App.diagrama.crearNodo({ tipo: "contacto", nombre: "Contacto", posicion: { x: 0, y: 0 } });
+const nodosConCircuitos = [nodoCircuitoA, nodoCircuitoB, nodoEquipoSuelto];
+const conexionAEquipo = App.diagrama.crearConexionValidada({ nodoOrigenId: nodoCircuitoA.id, nodoDestinoId: nodoEquipoSuelto.id }, nodosConCircuitos, []);
+assert(conexionAEquipo.ok, "la conexión circuito A → nodo de equipo se crea sin problemas");
+const conexiones = [conexionAEquipo.conexion];
+
+const candRestringidoACircuitoA = App.diagrama.candidatosEntidad("contacto", {
+  equipos: equipos2,
+  circuitos: circuitos2,
+  nodos: nodosConCircuitos,
+  nodoId: nodoEquipoSuelto.id,
+  conexiones,
+});
+assert(
+  candRestringidoACircuitoA.length === 2 && candRestringidoACircuitoA.every((e) => e.circuitoId === "circ1"),
+  `Nodo de equipo colgado del circuito A: solo ofrece equipos de circ1, nunca 'Microondas' de circ2 (real: ${JSON.stringify(candRestringidoACircuitoA.map((e) => e.id))})`
+);
+
+// Sin `conexiones` (como ya hacían todos los llamados de arriba) el
+// comportamiento previo se mantiene intacto: sin padre resuelto, no filtra.
+const candSinConexiones = App.diagrama.candidatosEntidad("contacto", {
+  equipos: equipos2,
+  circuitos: circuitos2,
+  nodos: nodosConCircuitos,
+  nodoId: nodoEquipoSuelto.id,
+});
+assert(candSinConexiones.length === 3, "Sin pasar 'conexiones', sigue mostrando todos los equipos libres (compatibilidad hacia atrás)");
+
 // --- resolverEntidad: nombre vivo ---
 const entidadResuelta = App.diagrama.resolverEntidad(nodoTablero, { tableros, equipos, fuentesEnergia });
 assert(entidadResuelta?.nombre === "TD-1", "resolverEntidad devuelve el tablero vinculado");
