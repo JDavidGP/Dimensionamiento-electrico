@@ -13,7 +13,17 @@ interface CampoProps {
 // haga crecer la fila y desplace verticalmente el resto del formulario.
 export default function Campo({ label, children }: CampoProps) {
   return (
-    <div style={{ marginBottom: 10 }}>
+    // minWidth:0 en AMBOS niveles — bug real encontrado en revisión de
+    // mobile (usuario, 2026-12-11): el label de abajo usa white-space:
+    // nowrap a propósito (para truncar con "..." en vez de crecer la
+    // fila), pero un descendiente con texto nowrap es, por defecto,
+    // "inencogible" (min-width:auto) para CUALQUIER ancestro flex/grid
+    // — un Campo con una etiqueta larga (ej. "Capacidad de interrupción
+    // del breaker — Icu (kA, opcional)") empujaba TODA la tarjeta del
+    // formulario más ancha que la pantalla en celular, aunque el label
+    // "se viera" truncado — la ellipsis solo recorta el TEXTO pintado,
+    // nunca la caja de layout que ya se había forzado ancha.
+    <div style={{ marginBottom: 10, minWidth: 0 }}>
       <label
         title={label}
         style={{
@@ -27,6 +37,7 @@ export default function Campo({ label, children }: CampoProps) {
           whiteSpace: "nowrap",
           overflow: "hidden",
           textOverflow: "ellipsis",
+          minWidth: 0,
         }}
       >
         {label}

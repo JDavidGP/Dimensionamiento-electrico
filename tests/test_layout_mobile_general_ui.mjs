@@ -48,6 +48,31 @@ await page.locator("label", { hasText: "P unitaria (W)" }).locator("xpath=follow
 await page.getByRole("button", { name: "+ Agregar equipo" }).click();
 await page.waitForTimeout(200);
 
+// --- 0b. Bug real encontrado en revisión de mobile (usuario, 2026-12-11):
+//     el <label> de Campo.tsx usa white-space:nowrap a propósito (para
+//     truncar con "..." en vez de crecer la fila) — pero un descendiente
+//     con texto nowrap es, por defecto, "inencogible" (min-width:auto)
+//     para CUALQUIER ancestro flex/grid. Una etiqueta larga (ej.
+//     "Capacidad de interrupción del breaker — Icu (kA, opcional)")
+//     empujaba TODA la tarjeta del formulario ~100px más ancha que la
+//     pantalla — "Tierra"/"cos φ"/"Sube desde el piso" quedaban
+//     recortados sin forma de llegar a ellos (no era scroll, era
+//     recorte silencioso del overflow:hidden de TabsViewPager). Esto NO
+//     generaba overflow de PÁGINA (nada nuevo que auditar ahí) — el bug
+//     está en que la tarjeta del formulario es más ancha que su propio
+//     envoltorio en este celular.
+const anchoFormularios = await page.evaluate(() => {
+  const label = [...document.querySelectorAll("label")].find((l) => l.textContent?.includes("Capacidad de interrupción"));
+  if (!label) return null;
+  // La tarjeta real es el ancestro con el fondo/borde del panel (ver
+  // SeccionFormulario) — subir hasta encontrar un padding propio.
+  let tarjeta = label;
+  for (let i = 0; i < 6 && tarjeta.parentElement; i++) tarjeta = tarjeta.parentElement;
+  return { labelWidth: label.getBoundingClientRect().width, tarjetaWidth: tarjeta.getBoundingClientRect().width, viewport: window.innerWidth };
+});
+assert(!!anchoFormularios, "Se encontró la etiqueta larga ('Capacidad de interrupción...') en el formulario de circuito");
+assert(anchoFormularios.tarjetaWidth <= anchoFormularios.viewport + 2, `La tarjeta del formulario de circuito entra en el ancho del celular (tarjeta=${anchoFormularios.tarjetaWidth}px, viewport=${anchoFormularios.viewport}px) — antes del fix se iba a ~460-500px`);
+
 // --- 1. Las 2 tablas de Informe técnico son genuinamente scrolleables (no solo recortadas) ---
 await page.getByRole("button", { name: "Esquemas", exact: true }).click();
 await page.waitForTimeout(150);
