@@ -23,11 +23,21 @@ evaluaron 2 caminos y se eligió explícitamente este:
     (~1.1MB, incluido el worker de pdf.js) para que la app completa funcione
     sin señal después de la primera visita.
 - Íconos en `public/` (`icon-192.png`, `icon-512.png` + variantes `maskable`
-  para Android, `apple-touch-icon.png` para iOS) — un rayo eléctrico simple en
-  los colores propios de la app (`src/styles/colores.js`: fondo `#171512`,
-  cobre `#C9793D`). Es un diseño provisorio, genérico — cuando se defina el
-  nombre/identidad final del programa (ver README, "Ideas futuras") conviene
-  rehacerlos.
+  para Android, `apple-touch-icon.png` para iOS) — rediseñados con el usuario
+  (2026-12-12, varias rondas vía AskUserQuestion/capturas) sobre fondo
+  `--bg` de "musgo": las letras D-E-C funcionan como 3 bornes, cada una en
+  el color de SU circuito, con el cable bajando a su símbolo — contacto
+  (ámbar), interruptor+luminaria (amarillo, con el propio trazo CORTADO en
+  el interruptor para leerse "circuito abierto", no un adorno aparte) y
+  motor (verde azulado). Probado explícitamente a 48px (tamaño real de
+  ícono en pantalla) antes de aprobarse — una versión anterior con 3
+  símbolos sin diferenciar por color y "DEC" vertical se volvía una mancha
+  ilegible a ese tamaño; el color por símbolo fue lo que lo salvó.
+  Las variantes `maskable` NO son el mismo PNG recortado: llevan el dibujo
+  escaleado a 80% y centrado (`generar_iconos.html`/`renderizar_iconos.mjs`,
+  descartables tras usarse) para que ningún trazo caiga en el 10% de borde
+  que Android puede recortar con su propia máscara (círculo/squircle/gota)
+  — ver la "safe zone" del spec de maskable icons.
 - `pdf-lib` (usado para guardar/abrir el proyecto, ver el commit de guardado en
   PDF) se carga con `import()` dinámico, no estático — queda en su propio chunk,
   afuera del bundle inicial, para no pesarle a la primera carga en un celular.
