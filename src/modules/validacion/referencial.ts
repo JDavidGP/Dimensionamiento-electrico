@@ -309,15 +309,35 @@ function validarTablero(
   }
 
   // Esquema de conmutación (DOCUMENTAL, ver modules/origen/conmutacion.js)
-  // — mismo chequeo que tableroPadreId: "acometida" y "" (ninguna) son
-  // siempre válidos; cualquier otro valor debe ser una fuente real.
+  // — "acometida" y "" (ninguna) son siempre válidos.
+  //
+  // fuentePrincipalId SIEMPRE espeja tableroPadreId (ver PanelTableros.tsx,
+  // alGuardar: "la principal SIEMPRE espeja tableroPadreId, nunca se guarda
+  // un valor independiente que se pueda desincronizar") — por lo tanto
+  // acepta los MISMOS 3 catálogos que el chequeo de tableroPadreId arriba
+  // (tablero / fuente de energía / transformador), no solo fuentesEnergia.
+  //
+  // fuenteSecundariaId/fuenteAuxiliarId sí están restringidos por diseño de
+  // UI a solo fuentesEnergia (opcionesSecundariaAuxiliar en PanelTableros.tsx:
+  // "Secundaria y auxiliar NO ofrecen tableros ni transformador") — para
+  // esos dos el chequeo contra fuentesEnergia solamente es correcto.
   if (tablero.conmutacion?.activa) {
-    const camposFuente: [string, string | null | undefined][] = [
-      ["fuentePrincipalId", tablero.conmutacion.fuentePrincipalId],
-      ["fuenteSecundariaId", tablero.conmutacion.fuenteSecundariaId],
-      ["fuenteAuxiliarId", tablero.conmutacion.fuenteAuxiliarId],
+    const { fuentePrincipalId, fuenteSecundariaId, fuenteAuxiliarId } = tablero.conmutacion;
+    if (
+      fuentePrincipalId &&
+      fuentePrincipalId !== "acometida" &&
+      !tableros.some((t) => t.id === fuentePrincipalId) &&
+      !fuentesEnergia.some((f) => f.id === fuentePrincipalId) &&
+      !transformadores.some((tr) => tr.id === fuentePrincipalId)
+    ) {
+      problemas.push(`Conmutación: fuentePrincipalId referencia un tablero, fuente de energía o transformador inexistente (${fuentePrincipalId})`);
+      estado = ESTADOS.ERROR;
+    }
+    const camposFuenteEnergia: [string, string | null | undefined][] = [
+      ["fuenteSecundariaId", fuenteSecundariaId],
+      ["fuenteAuxiliarId", fuenteAuxiliarId],
     ];
-    for (const [campo, valor] of camposFuente) {
+    for (const [campo, valor] of camposFuenteEnergia) {
       if (valor && valor !== "acometida" && !fuentesEnergia.some((f) => f.id === valor)) {
         problemas.push(`Conmutación: ${campo} referencia una fuente de energía inexistente (${valor})`);
         estado = ESTADOS.ERROR;

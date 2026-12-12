@@ -84,4 +84,43 @@ delete sinTransformadores.transformadores;
 const deserializadoViejo = App.persistencia.deserializar(sinTransformadores);
 assert(Array.isArray(deserializadoViejo.transformadores) && deserializadoViejo.transformadores.length === 0, "archivo sin transformadores (formato anterior) cae a [] sin error");
 
+// --- 7. validarTablero: conmutacion.fuentePrincipalId = transformador real NO es un error ---
+// fuentePrincipalId SIEMPRE espeja tableroPadreId (PanelTableros.tsx, alGuardar) —
+// si tableroPadreId puede ser un transformador real, fuentePrincipalId con ese
+// mismo id tampoco debe marcarse como "fuente de energía inexistente".
+const tableroConConmutacionTransformador = App.tablero.crear({
+  nombre: "TD-4",
+  tableroPadreId: transformador.id,
+  conmutacion: {
+    activa: true,
+    modo: "falla_automatica",
+    fuentePrincipalId: transformador.id,
+    fuenteSecundariaId: "",
+    fuenteAuxiliarId: "",
+  },
+});
+const lista3 = App.validacion.listaIntegridad({ id: "p1" }, [], [], [tableroConConmutacionTransformador], [], [], [transformador]);
+const entradaTablero3 = lista3.find((e) => e.tipo === "tablero" && e.id === tableroConConmutacionTransformador.id);
+assert(
+  !entradaTablero3.problemas.some((p) => p.includes("Conmutación")),
+  `conmutacion.fuentePrincipalId = transformador real NO se marca como referencia inexistente (problemas: ${JSON.stringify(entradaTablero3.problemas)})`
+);
+
+const tableroConConmutacionMuerta = App.tablero.crear({
+  nombre: "TD-5",
+  conmutacion: {
+    activa: true,
+    modo: "falla_automatica",
+    fuentePrincipalId: "id-que-no-existe",
+    fuenteSecundariaId: "",
+    fuenteAuxiliarId: "",
+  },
+});
+const lista4 = App.validacion.listaIntegridad({ id: "p1" }, [], [], [tableroConConmutacionMuerta], [], [], [transformador]);
+const entradaTablero4 = lista4.find((e) => e.tipo === "tablero" && e.id === tableroConConmutacionMuerta.id);
+assert(
+  entradaTablero4.problemas.some((p) => p.includes("Conmutación") && p.includes("fuentePrincipalId")),
+  "conmutacion.fuentePrincipalId inexistente en NINGÚN catálogo SÍ se marca como error"
+);
+
 console.log("\nTodas las pruebas completadas.");
