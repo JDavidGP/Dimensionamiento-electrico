@@ -2091,7 +2091,7 @@ export default function PanelTableros({
                     <BloqueLlenadoConducto circuitosDelTablero={circuitosDelTablero} resultados={resultados} normativaActiva={normativaActiva} />
                     <BloqueCanalizacionREBT circuitosDelTablero={circuitosDelTablero} resultados={resultados} normativaActiva={normativaActiva} />
 
-                    {normativaActiva === "IEC_ES" && sincronizarCadenaProteccionREBT && (
+                    {sincronizarCadenaProteccionREBT && (
                       <div style={{ marginTop: 10 }}>
                         <button
                           type="button"
@@ -2099,14 +2099,14 @@ export default function PanelTableros({
                             const nodosNuevos = sincronizarCadenaProteccionREBT(t.id);
                             setAvisoCadenaProteccion(
                               nodosNuevos > 0
-                                ? `Diagrama unifilar actualizado: se agregó/completó la cadena IGA${t.llevaDPS ? " → DPS" : ""} → diferencial(es)/circuito(s) de "${t.nombre}" (${nodosNuevos} nodo(s) nuevo(s)).`
-                                : `"${t.nombre}" ya tenía su cadena de protección REBT al día en el Diagrama unifilar, o todavía no tiene un nodo propio ahí (agregalo primero desde "Esquemas → Diagrama unifilar").`
+                                ? `Diagrama unifilar actualizado: se agregó/completó la cadena ${etiquetaIGA(normativa.familia)}${t.llevaDPS ? " → DPS" : ""} → diferencial(es)/circuito(s) de "${t.nombre}" (${nodosNuevos} nodo(s) nuevo(s)).`
+                                : `"${t.nombre}" ya tenía su cadena de protección al día en el Diagrama unifilar, o todavía no tiene un nodo propio ahí (agregalo primero desde "Esquemas → Diagrama unifilar").`
                             );
                           }}
                           style={{ padding: "4px 10px", borderRadius: 3, border: `1px solid ${colores.border}`, background: "transparent", color: colores.copper, fontWeight: 700, fontSize: 11, cursor: "pointer" }}
-                          title="Agrega/actualiza en el Diagrama unifilar el IGA, el DPS (si lo marcaste arriba) y un nodo por cada Diferencial que agrupe circuitos de este tablero — ITC-BT-17/23/25. Requiere que el tablero ya tenga su propio nodo en el Diagrama unifilar."
+                          title={`Agrega/actualiza en el Diagrama unifilar el ${etiquetaIGA(normativa.familia)}, el DPS (si lo marcaste arriba, solo IEC) y un nodo por cada Diferencial (solo IEC) y Circuito que cuelguen de este tablero. Requiere que el tablero ya tenga su propio nodo en el Diagrama unifilar.`}
                         >
-                          ↻ Cadena de protección REBT en el diagrama
+                          ↻ Armar/actualizar diagrama desde este tablero
                         </button>
                         {avisoCadenaProteccion && <div style={{ marginTop: 6, fontSize: 11, color: colores.textDim }}>{avisoCadenaProteccion}</div>}
                       </div>

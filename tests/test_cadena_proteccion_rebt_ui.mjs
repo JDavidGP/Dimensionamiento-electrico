@@ -1,14 +1,17 @@
-// Cadena de protección REBT en el Diagrama unifilar — usuario,
-// 2026-11-28: "quiero que también se vea reflejado esa jerarquía en el
-// diagrama unifilar" (IGA → DPS → ID → circuitos, ITC-BT-17/23/25),
-// discutido junto al bug de importación de PDF que confundía estos
-// mismos dispositivos con circuitos. Botón explícito en "Tableros"
-// ("↻ Cadena de protección REBT en el diagrama") — NO automático en
-// cada edición, ver nota larga en hooks/useCircuitos.ts
+// Cadena de protección en el Diagrama unifilar (bajo IEC_ES/REBT) —
+// usuario, 2026-11-28: "quiero que también se vea reflejado esa
+// jerarquía en el diagrama unifilar" (IGA → DPS → ID → circuitos,
+// ITC-BT-17/23/25), discutido junto al bug de importación de PDF que
+// confundía estos mismos dispositivos con circuitos. Botón explícito
+// en "Tableros" ("↻ Armar/actualizar diagrama desde este tablero") —
+// NO automático en cada edición, ver nota larga en hooks/useCircuitos.ts
 // (sincronizarCadenaProteccionREBT). Cubre: creación de la cadena
 // (IGA/Barra/DPS/diferencial), que reconecta los equipos que colgaban
 // directo del tablero (uno con diferencial asignado, otro sin), y que
-// correrlo de nuevo es idempotente (no duplica nada).
+// correrlo de nuevo es idempotente (no duplica nada). Extendido a
+// NEC/CIEN (usuario, 2026-12-12) — ver test_cadena_proteccion_nec_ui.mjs
+// para esa variante (DPS/Diferencial se saltan solos, nodo "Breaker
+// principal" en vez de "IGA").
 import { chromium } from "playwright";
 import { fileURLToPath } from "url";
 const DIR = fileURLToPath(new URL(".", import.meta.url));
@@ -84,7 +87,7 @@ await page.waitForTimeout(300);
 // --- 5. Botón de sincronización, en Tableros ---
 await page.getByRole("button", { name: "Tableros", exact: true }).click();
 await page.waitForTimeout(300);
-const botonCadena = page.getByRole("button", { name: "↻ Cadena de protección REBT en el diagrama", exact: true });
+const botonCadena = page.getByRole("button", { name: "↻ Armar/actualizar diagrama desde este tablero", exact: true });
 // El tablero puede quedar abierto o cerrado al volver a esta pestaña
 // (quedó abierto automáticamente al crearlo, ver setTableroActivoId en
 // PanelTableros.tsx) — un solo click SIEMPRE lo cerraría si ya estaba
@@ -132,7 +135,7 @@ if ((await botonCadena.count()) === 0) {
 await botonCadena.click();
 await page.waitForTimeout(300);
 assert(
-  (await page.getByText(/ya tenía su cadena de protección REBT al día/).count()) === 1,
+  (await page.getByText(/ya tenía su cadena de protección al día/).count()) === 1,
   "La 2da corrida avisa que ya estaba al día (no reporta nodos nuevos)"
 );
 

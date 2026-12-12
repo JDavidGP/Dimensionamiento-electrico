@@ -1076,16 +1076,25 @@ export function useCircuitos() {
   // conexión existente, no por entidadId suelto) y crea uno nuevo en
   // vez de reusar el huérfano — queda un nodo duplicado sin cablear.
   //
-  // Solo REBT (IEC_ES) — usuario, 2026-11-28: "en américa también se
-  // utiliza dispositivos como los Mainbreaker [pero] aplicalo solo en
-  // REBT". La cadena IGA→DPS→ID como exigencia conjunta es un concepto
-  // de esa normativa (ver nota de diferencial/index.ts) — el nodo
-  // decorativo "interruptor_principal" ya existe en el catálogo sin
-  // normativa asociada (lo puede usar cualquiera a mano), así que extender
-  // esto a NEC/otras normativas el día de mañana es ensanchar el gateo de
-  // acá, no inventar un concepto nuevo.
+  // Extendido a NEC/CIEN — usuario, 2026-12-12: "sigue siendo un poco
+  // molesto estar ingresando los datos en diagrama unifilar". Al
+  // armarlo originalmente (2026-11-28) se gateó solo a REBT (IEC_ES)
+  // porque DPS/Diferencial eran conceptos de esa normativa — pero la
+  // función YA los trataba como pasos OPCIONALES (DPS solo si
+  // tablero.llevaDPS, Diferencial solo si circuito.diferencialId),
+  // ambos campos a su vez ya gateados a IEC_ES en su propia UI — así
+  // que bajo NEC/CIEN esos 2 pasos ya se saltaban solos de por sí, sin
+  // cambiar nada acá. Lo único que de verdad dependía de la normativa
+  // era el nombre del nodo "IGA" — ver `etiquetaInterruptorPrincipal`
+  // abajo, mismo criterio ya usado para "breaker principal" en
+  // PanelTableros.tsx (usuario, 2026-12-11).
+  // "Breaker ppal." (no "Breaker principal" completo): el nodo del
+  // diagrama trunca a 16 caracteres con "…" (ver DiagramaSvgContenido.tsx)
+  // y "Breaker principal" mide 17 — se abrevia para que entre entero.
+  function etiquetaInterruptorPrincipal(): string {
+    return App.normativa.obtener(normativaActiva)?.familia === "IEC" ? "IGA" : "Breaker ppal.";
+  }
   function sincronizarCadenaProteccionREBT(tableroId: string): number {
-    if (normativaActiva !== "IEC_ES") return 0;
     const tablero = tableros.find((t) => t.id === tableroId);
     const nodoTablero = nodosDiagrama.find((n) => n.tipo === "tablero_electrico" && n.entidadId === tableroId);
     if (!tablero || !nodoTablero) return 0;
@@ -1120,7 +1129,7 @@ export function useCircuitos() {
     // tablero ahí solo lo haría más ilegible, no más claro.
     let nodoIGA = salidaExistente(nodoTablero.id!, "interruptor_principal");
     if (!nodoIGA) {
-      nodoIGA = agregarNodo({ tipo: "interruptor_principal", nombre: "IGA" });
+      nodoIGA = agregarNodo({ tipo: "interruptor_principal", nombre: etiquetaInterruptorPrincipal() });
       conectar(nodoTablero.id!, nodoIGA.id!);
     }
 
