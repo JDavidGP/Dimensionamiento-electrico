@@ -921,11 +921,53 @@ export function useCircuitos() {
       if (!tablero) return null;
       const nodo = App.diagrama.crearNodo({ tipo: "tablero_electrico", nombre: tablero.nombre, entidadId: tablero.id });
       nodosAcumulados.push(nodo);
-      const nodoAcometida = App.diagrama.crearNodo({ tipo: "acometida", nombre: "Red eléctrica local" });
-      nodosAcumulados.push(nodoAcometida);
+
+      // El origen del nodo auto-creado sigue tableroPadreId (mismo catálogo
+      // de 3 que usa el resto de la app, ver OrigenMediator.resolver) en vez
+      // de asumir siempre Acometida — un sub-tablero industrial alimentado
+      // por un Transformador o por un Generador/Batería quedaba mostrado
+      // como si colgara directo de la red pública (encontrado 2026-12-12
+      // armando a mano un ejemplo industrial completo: "Importar equipos
+      // por texto" creaba el nodo del tablero ANTES de llegar al Diagrama
+      // unifilar, siempre con Acometida como origen).
+      // Un TABLERO como padre (encadenamiento tablero→tablero) queda fuera
+      // de este alcance — cae al mismo fallback de Acometida que ya tenía
+      // antes, igual que un origen desconocido/roto.
+      const origenResuelto = App.origen.resolver(tablero.tableroPadreId, tableros, fuentesEnergia, transformadores);
+      const { BATERIA, GENERADOR } = App.origen.TIPOS_FUENTE_ENERGIA;
+
+      if (origenResuelto.tipo === "transformador" && origenResuelto.transformador) {
+        const tr = origenResuelto.transformador;
+        const nodoOrigen =
+          nodosAcumulados.find((n) => n.tipo === "transformador" && n.entidadId === tr.id) ??
+          (() => {
+            const n = App.diagrama.crearNodo({ tipo: "transformador", nombre: tr.nombre, entidadId: tr.id });
+            nodosAcumulados.push(n);
+            return n;
+          })();
+        conectar(nodoOrigen.id!, nodo.id!);
+        return nodo;
+      }
+
+      if ((origenResuelto.tipo === GENERADOR || origenResuelto.tipo === BATERIA) && "fuente" in origenResuelto && origenResuelto.fuente) {
+        const fuente = origenResuelto.fuente;
+        const tipoNodoFuente = origenResuelto.tipo === GENERADOR ? "generador" : "banco_baterias";
+        const nodoOrigen =
+          nodosAcumulados.find((n) => n.tipo === tipoNodoFuente && n.entidadId === fuente.id) ??
+          (() => {
+            const n = App.diagrama.crearNodo({ tipo: tipoNodoFuente, nombre: fuente.nombre, entidadId: fuente.id });
+            nodosAcumulados.push(n);
+            return n;
+          })();
+        conectar(nodoOrigen.id!, nodo.id!);
+        return nodo;
+      }
+
       // `.id` no-null: NodoDiagrama.id es opcional en el tipo (también describe
       // datos PRE-creación, ver modules/diagrama/tipos.ts) pero crearNodo() lo
       // asigna siempre vía generarId() — estos dos nodos recién creados sí lo tienen.
+      const nodoAcometida = App.diagrama.crearNodo({ tipo: "acometida", nombre: "Red eléctrica local" });
+      nodosAcumulados.push(nodoAcometida);
       conectar(nodoAcometida.id!, nodo.id!);
       return nodo;
     }
