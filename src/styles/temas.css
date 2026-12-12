@@ -42,6 +42,37 @@
  *     como fondo de botón.
  *   - `--copper-a14` regenerado con el nuevo hex de `--copper` (mismo
  *     sufijo de alpha de siempre).
+ *
+ * Nota resuelta 2 (usuario, 2026-12-12, "la paleta de colores de los
+ * símbolos en el tema oscuro no se ve bien... un color claro... que
+ * no fatigue la vista y que no entre en conflicto con los demás
+ * colores"): el techo de 2,88:1 de arriba seguía sin alcanzar para que
+ * los símbolos de "distribucion"/"control" (tablero, circuito, barra,
+ * PLC, relé, etc. — las categorías MÁS usadas en cualquier diagrama)
+ * se vieran con claridad en "musgo", precisamente porque `--copper`/
+ * `--copper-dim` siguen atadas al fondo de ~40 botones de toda la app
+ * (ver `colores.ts`), así que no se podían aclarar más sin perder el
+ * contraste de texto blanco encima. Se separan en 2 variables NUEVAS,
+ * usadas solo por el color-por-categoría de
+ * DiagramaSvgContenido/PlanoCanvas/PlanoInteligente — nunca por un
+ * botón — así quedan libres para aclararse sin ese límite:
+ *   - `--simbolo-distribucion` (#c79bc7 en "musgo"): mismo tono violeta
+ *     de siempre (hue 300°, familia de `--copper`) pero más claro y
+ *     saturado — 6,1:1 sobre `--bg`, de sobra legible sin ser un
+ *     violeta "neón" que fatigue (28% de saturación, no 80%+).
+ *   - `--simbolo-control` (#a883a8 en "musgo"): mismo hue, más oscuro/
+ *     desaturado (17% sat.) — 4,4:1 sobre `--bg` — mantiene la
+ *     relación "control es la variante apagada de distribución" de
+ *     siempre, sin confundirse entre sí.
+ *   - Ninguno de los 2 se acerca al hue de `--ok` (~96°), `--warn`
+ *     (~17°), `--error` (~357°) ni de los 8 `--ambiente-N` (que van de
+ *     20° a 330°, pasando cerca de este violeta solo en
+ *     `--ambiente-7`, #9887ef, hue 250° — 50° de distancia, y ese es
+ *     un color de FONDO de ambiente a baja opacidad en Plano, nunca un
+ *     trazo de símbolo, así que no compiten en el mismo plano visual).
+ *   - En "claro" se dejan IGUAL a `--copper`/`--copper-dim` de ese
+ *     tema (el usuario confirmó que ahí no hay problema) — es solo un
+ *     alias, no cambia nada visualmente.
  */
 
 /* Sombreado por ambiente (usuario, 2026-11-27, "concepto abierto...
@@ -61,6 +92,8 @@
   --border: #46515c;
   --copper: #8c628c;
   --copper-dim: #6a526c;
+  --simbolo-distribucion: #c79bc7;
+  --simbolo-control: #a883a8;
   --text-main: #eff6f2;
   --text-dim: #bfc7c3;
   --ok: #5bba2c;
@@ -86,6 +119,8 @@
   --border: #cbd5d8;
   --copper: #6c4b6c;
   --copper-dim: #9b86a0;
+  --simbolo-distribucion: #6c4b6c;
+  --simbolo-control: #9b86a0;
   --text-main: #2d3741;
   --text-dim: #64717a;
   --ok: #5bba2c;
@@ -112,6 +147,8 @@
     --border: #cbd5d8;
     --copper: #6c4b6c;
     --copper-dim: #9b86a0;
+    --simbolo-distribucion: #6c4b6c;
+    --simbolo-control: #9b86a0;
     --text-main: #2d3741;
     --text-dim: #64717a;
     --ok: #5bba2c;

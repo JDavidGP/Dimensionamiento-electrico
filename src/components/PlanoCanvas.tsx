@@ -21,8 +21,8 @@ import type { TransformVista } from "../modules/geometria/vistaZoomPan.ts";
 const COLOR_POR_CATEGORIA: Record<string, string> = {
   fuente: colores.ok,
   medicion_proteccion: colores.warn,
-  distribucion: colores.copper,
-  control: colores.copperDim,
+  distribucion: colores.simboloDistribucion,
+  control: colores.simboloControl,
   carga: colores.textDim,
 };
 

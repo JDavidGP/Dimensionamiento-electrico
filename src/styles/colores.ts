@@ -13,6 +13,14 @@ export const colores: Record<string, string> = {
   border: "var(--border)",
   copper: "var(--copper)",
   copperDim: "var(--copper-dim)",
+  // Color de símbolo de diagrama/plano para las categorías "distribucion"/
+  // "control" — separado de copper/copperDim (usuario, 2026-12-12, "la
+  // paleta... en el tema oscuro no se ve bien"): esas 2 variables siguen
+  // siendo el fondo de botones de toda la app, así que no se podían
+  // aclarar para el símbolo sin perder contraste de texto blanco encima
+  // (ver temas.css). En "claro" son un alias idéntico a copper/copperDim.
+  simboloDistribucion: "var(--simbolo-distribucion)",
+  simboloControl: "var(--simbolo-control)",
   textMain: "var(--text-main)",
   textDim: "var(--text-dim)",
   ok: "var(--ok)",

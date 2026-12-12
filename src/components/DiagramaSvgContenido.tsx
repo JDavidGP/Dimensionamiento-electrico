@@ -21,8 +21,8 @@ export const TAMANO_SIMBOLO = 30;
 const COLOR_POR_CATEGORIA: Record<string, string> = {
   fuente: colores.ok,
   medicion_proteccion: colores.warn,
-  distribucion: colores.copper,
-  control: colores.copperDim,
+  distribucion: colores.simboloDistribucion,
+  control: colores.simboloControl,
   carga: colores.textDim,
 };
 
