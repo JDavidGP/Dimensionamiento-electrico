@@ -43,6 +43,10 @@ const ESENCIALES = [
   "calefactor",
   "termotanque",
   "aire_acondicionado",
+  // Puerta/ventana (usuario, 2026-12-12) — referencia arquitectónica
+  // puramente visual, mismo criterio que caja_empalme/fuente_agua.
+  "puerta",
+  "ventana",
 ];
 for (const id of ESENCIALES) {
   assert(idsPlano.includes(id), `'${id}' está en el selector del Plano`);
@@ -73,6 +77,7 @@ assert(idsDiagrama.includes("puesta_tierra"), "'Puesta a tierra' SÍ aparece en 
 assert(idsDiagrama.includes("circuito"), "'Circuito (PIA)' aparece en el selector del Diagrama unifilar (mudado del Plano)");
 assert(idsDiagrama.includes("diferencial"), "'Diferencial (ID)' aparece en el selector del Diagrama unifilar (mudado del Plano)");
 assert(!idsDiagrama.includes("caja_empalme") && !idsDiagrama.includes("fuente_agua"), "'Caja de empalme'/'Fuente de agua' siguen sin aparecer en el Diagrama unifilar (puramente de Plano)");
+assert(!idsDiagrama.includes("puerta") && !idsDiagrama.includes("ventana"), "'Puerta'/'Ventana' tampoco aparecen en el Diagrama unifilar (puramente de Plano, sin provecho en la topología eléctrica)");
 assert(idsDiagrama.includes("transformador") && idsDiagrama.includes("medidor"), "El Diagrama unifilar SIGUE teniendo sus propios tipos de topología (sin tocar)");
 assert(
   idsDiagrama.includes("calefactor") && idsDiagrama.includes("termotanque") && idsDiagrama.includes("aire_acondicionado"),

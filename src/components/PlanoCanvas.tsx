@@ -24,6 +24,7 @@ const COLOR_POR_CATEGORIA: Record<string, string> = {
   distribucion: colores.simboloDistribucion,
   control: colores.simboloControl,
   carga: colores.textDim,
+  arquitectura: colores.textDim,
 };
 
 function colorDeEquipo(tipo: string): string {

@@ -126,7 +126,7 @@ const CATEGORIAS_MODOS = [...new Set(MODOS.map((m) => m.grupo))];
 
 // Mismo mapa categoría->color que usa PlanoCanvas.jsx — para el punto
 // de color junto a cada opción del <select> de tipo de equipo.
-const COLOR_POR_CATEGORIA = { fuente: colores.ok, medicion_proteccion: colores.warn, distribucion: colores.simboloDistribucion, control: colores.simboloControl, carga: colores.textDim };
+const COLOR_POR_CATEGORIA = { fuente: colores.ok, medicion_proteccion: colores.warn, distribucion: colores.simboloDistribucion, control: colores.simboloControl, carga: colores.textDim, arquitectura: colores.textDim };
 
 export default function PlanoInteligente({
   planoImagen,

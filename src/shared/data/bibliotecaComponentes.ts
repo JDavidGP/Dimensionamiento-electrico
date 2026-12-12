@@ -41,6 +41,7 @@ export const CATEGORIAS_COMPONENTE = {
   DISTRIBUCION: "distribucion",
   CARGA: "carga",
   CONTROL: "control",
+  ARQUITECTURA: "arquitectura",
 } as const;
 
 export const CATALOGO_COMPONENTES: Componente[] = [
@@ -113,6 +114,18 @@ export const CATALOGO_COMPONENTES: Componente[] = [
   // editado directo sobre el marcador. `soloPlano` a propósito: no
   // aporta nada a la topología eléctrica del Diagrama unifilar.
   { id: "fuente_agua", nombre: "Fuente de agua (bañera/ducha)", categoria: "distribucion", puntosConexion: { entradas: 0, salidas: 0 }, entidadVinculada: null, soloPlano: true },
+
+  // --- Arquitectura (puramente visual) ---
+  // Puerta/ventana — usuario, 2026-12-12: referencia arquitectónica para
+  // que el Plano se vea como un plano real, sin ningún vínculo a una
+  // entidad ni efecto en ningún cálculo (mismo criterio documental que
+  // "Caja de empalme"/"Fuente de agua" arriba — `entidadVinculada: null`,
+  // `soloPlano: true`: no aportan nada a la topología eléctrica del
+  // Diagrama unifilar). Sin puntos de conexión (no participan de ninguna
+  // red de conductores).
+  { id: "puerta", nombre: "Puerta", categoria: "arquitectura", puntosConexion: { entradas: 0, salidas: 0 }, entidadVinculada: null, soloPlano: true },
+  { id: "ventana", nombre: "Ventana", categoria: "arquitectura", puntosConexion: { entradas: 0, salidas: 0 }, entidadVinculada: null, soloPlano: true },
+
   // Circuito (PIA) — usuario, 2026-11-25: "la representación de los
   // circuitos en sí... no [están] los circuitos individuales que
   // realmente quiero mover en el plano". Vinculado por `entidadId`
@@ -271,6 +284,8 @@ const IDS_PLANO_EQUIPO: Set<string> = new Set([
   "puesta_tierra",
   "caja_empalme",
   "fuente_agua",
+  "puerta",
+  "ventana",
   "contacto",
   "interruptor",
   "interruptor_doble",
