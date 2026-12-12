@@ -11,6 +11,12 @@ interface Gesto {
 
 interface TabsViewPagerProps {
   paneles: Panel[];
+  // Para que quien use esto (App.jsx) sepa qué pestaña está activa SIN
+  // meterse adentro — necesario para el botón flotante de "Circuitos y
+  // resultados" (usuario, 2026-12-12), que solo debe existir en ESA
+  // pestaña. No se puede leer `activo` desde afuera porque vive como
+  // estado privado acá.
+  onCambiarPanel?: (id: string) => void;
 }
 
 // Tab layout + "ViewPager2" (pedido del usuario, 2026-11-20/2026-11-19:
@@ -41,7 +47,7 @@ const UMBRAL_DECISION_PX = 10;
 const UMBRAL_CAMBIO_FRACCION = 0.22; // arrastrar > 22% del ancho del panel cambia de pestaña al soltar
 const UMBRAL_CAMBIO_PX_MIN = 50; // o al menos este tanto en píxeles (paneles muy anchos)
 
-export default function TabsViewPager({ paneles }: TabsViewPagerProps) {
+export default function TabsViewPager({ paneles, onCambiarPanel }: TabsViewPagerProps) {
   const [activo, setActivo] = useState(0);
   const [deltaArrastre, setDeltaArrastre] = useState(0);
   const [arrastrando, setArrastrando] = useState(false);
@@ -58,7 +64,9 @@ export default function TabsViewPager({ paneles }: TabsViewPagerProps) {
   const gesto = useRef<Gesto | null>(null);
 
   function irA(indice: number): void {
-    setActivo(Math.max(0, Math.min(paneles.length - 1, indice)));
+    const siguiente = Math.max(0, Math.min(paneles.length - 1, indice));
+    setActivo(siguiente);
+    onCambiarPanel?.(paneles[siguiente].id);
   }
 
   function alTocarInicio(e: TouchEvent<HTMLDivElement>): void {

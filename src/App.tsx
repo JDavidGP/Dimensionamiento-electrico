@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, useRef, type ReactNode, type RefObject } from "react";
 import Header from "./components/Header.tsx";
 import BarraProyecto from "./components/BarraProyecto.tsx";
 import FormularioCircuito from "./components/FormularioCircuito.tsx";
@@ -52,10 +52,15 @@ interface SeccionFormularioProps {
   abierto: boolean;
   onToggle: () => void;
   children: ReactNode;
+  // Para el botón flotante de abajo ("+ Circuito"/"+ Equipo", usuario
+  // 2026-12-12: "tedioso bajar... y volver a subir") — le da al botón
+  // flotante un punto concreto adónde hacer scroll, sin que esta
+  // sección necesite saber nada de quién la llama.
+  contenedorRef?: RefObject<HTMLDivElement>;
 }
-function SeccionFormulario({ titulo, abierto, onToggle, children }: SeccionFormularioProps) {
+function SeccionFormulario({ titulo, abierto, onToggle, children, contenedorRef }: SeccionFormularioProps) {
   return (
-    <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: abierto ? 18 : "10px 18px" }}>
+    <div ref={contenedorRef} style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: abierto ? 18 : "10px 18px" }}>
       <button
         type="button"
         onClick={onToggle}
@@ -287,6 +292,18 @@ export default function App() {
   const [mostrarFormCircuito, setMostrarFormCircuito] = useState(true);
   const [mostrarFormEquipo, setMostrarFormEquipo] = useState(true);
 
+  // Botón flotante "+ Circuito"/"+ Equipo" (usuario, 2026-12-12: "tedioso
+  // bajar hasta abajo y volver a subir... botones que despliegue los
+  // formularios... para no estar bajando y subiendo"): necesita (1) saber
+  // si la pestaña activa es "circuitos" — ningún otro lugar lo necesita
+  // ("normativa" es el primer panel, igual que el estado inicial de
+  // TabsViewPager.jsx, así que arrancan de acuerdo sin hacer falta un
+  // efecto) — y (2) un punto concreto adónde hacer scroll en cada
+  // formulario, sin que ninguno de los 2 necesite saber que existe.
+  const [pestanaActiva, setPestanaActiva] = useState("normativa");
+  const refFormCircuito = useRef<HTMLDivElement>(null);
+  const refFormEquipo = useRef<HTMLDivElement>(null);
+
   return (
     <div id="dec-app-raiz" style={{ background: colores.bg, minHeight: "100vh", color: colores.textMain, fontFamily: fuentes.display, overflowX: "hidden" }}>
       <style>{`
@@ -454,6 +471,7 @@ export default function App() {
       </div>
 
       <TabsViewPager
+        onCambiarPanel={setPestanaActiva}
         paneles={[
           {
             id: "normativa",
@@ -557,6 +575,7 @@ export default function App() {
                     titulo={editandoCircuitoId ? "Editando circuito" : "Datos del circuito"}
                     abierto={mostrarFormCircuito}
                     onToggle={() => setMostrarFormCircuito(!mostrarFormCircuito)}
+                    contenedorRef={refFormCircuito}
                   >
                     <FormularioCircuito
                       form={formCircuito}
@@ -575,6 +594,7 @@ export default function App() {
                     titulo={editandoEquipoId ? "Editando equipo" : "Datos del equipo"}
                     abierto={mostrarFormEquipo}
                     onToggle={() => setMostrarFormEquipo(!mostrarFormEquipo)}
+                    contenedorRef={refFormEquipo}
                   >
                     <FormularioEquipo
                       form={formEquipo}
@@ -613,16 +633,25 @@ export default function App() {
                       // Elegir un circuito para agregarle equipo auto-abre
                       // ese formulario (ver nota de mostrarFormEquipo arriba)
                       // — nunca al DEScolapsar (id === null), eso no lo pidió nadie.
-                      if (id) setMostrarFormEquipo(true);
+                      // El auto-scroll (usuario, 2026-12-12: "bajar... y
+                      // volver a subir") completa el gesto: antes el
+                      // formulario se abría arriba pero había que ir a
+                      // buscarlo a mano después de elegir el circuito acá abajo.
+                      if (id) {
+                        setMostrarFormEquipo(true);
+                        refFormEquipo.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }
                     }}
                     onEditarCircuito={(id) => {
                       iniciarEdicionCircuito(id);
                       setMostrarFormCircuito(true);
+                      refFormCircuito.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
                     onEliminarCircuito={eliminarCircuito}
                     onEditarEquipo={(id) => {
                       iniciarEdicionEquipo(id);
                       setMostrarFormEquipo(true);
+                      refFormEquipo.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
                     onEliminarEquipo={eliminarEquipo}
                     tableros={tableros}
@@ -842,6 +871,42 @@ export default function App() {
           },
         ]}
       />
+
+      {/* Botón flotante de "Circuitos y resultados" (usuario, 2026-12-12:
+          "tedioso bajar hasta abajo y volver a subir... botones que
+          despliegue los formularios"). Se renderiza FUERA de
+          TabsViewPager a propósito: el strip interno de esa pestaña
+          tiene un transform permanente (ver su propia nota sobre el
+          swipe) que convierte a cualquier descendiente en
+          position:fixed en un elemento posicionado relativo a ESE
+          transform, no a la ventana — acá afuera sí queda fijo de
+          verdad. position:fixed (no sticky) porque tiene que seguir
+          alcanzable sin importar cuánto se haya bajado en una lista
+          larga de circuitos. */}
+      {pestanaActiva === "circuitos" && (
+        <div style={{ position: "fixed", bottom: 20, right: 20, display: "flex", flexDirection: "column", gap: 10, zIndex: 40 }}>
+          <button
+            type="button"
+            onClick={() => {
+              setMostrarFormEquipo(true);
+              refFormEquipo.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            style={{ padding: "10px 16px", borderRadius: 24, border: "none", background: colores.copper, color: colores.textSobreAcento, fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.3)" }}
+          >
+            + Equipo
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMostrarFormCircuito(true);
+              refFormCircuito.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            style={{ padding: "10px 16px", borderRadius: 24, border: `1px solid ${colores.copper}`, background: colores.panel, color: colores.copper, fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.3)" }}
+          >
+            + Circuito
+          </button>
+        </div>
+      )}
 
       <PiePagina />
     </div>
