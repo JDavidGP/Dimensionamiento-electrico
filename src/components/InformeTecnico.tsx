@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { colores } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import { TIPOS_FUENTE_UI } from "./PanelTableros";
@@ -11,6 +11,32 @@ import type { Entrada } from "../modules/validacion/index.ts";
 import type { AlimentadorResultado, TipoInstalacionResuelto, DatosMemoriaTecnica } from "../modules/documento/tipos.ts";
 import type { NodoDiagrama, ConexionDiagrama } from "../modules/diagrama/tipos.ts";
 import type { RutaConductorPlano } from "../modules/plano/tipos.ts";
+import type { ProfesionalResponsable } from "../modules/persistencia/tipos.ts";
+
+// "Profesional responsable" (usuario, 2026-12-13) — se recuerda como
+// default de un proyecto a otro (mismo criterio que ImportarProyectoPDF.tsx:
+// localStorage puede fallar en modo privado/cuota llena, no es crítico
+// acá, se cae al default sin romper nada).
+const CLAVE_PROFESIONAL_DEFAULT = "dec-profesional-responsable-default";
+
+function leerProfesionalDefault(): ProfesionalResponsable | null {
+  try {
+    const crudo = localStorage.getItem(CLAVE_PROFESIONAL_DEFAULT);
+    if (!crudo) return null;
+    const parsed = JSON.parse(crudo);
+    return typeof parsed?.nombre === "string" && typeof parsed?.licencia === "string" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarProfesionalDefault(valor: ProfesionalResponsable): void {
+  try {
+    localStorage.setItem(CLAVE_PROFESIONAL_DEFAULT, JSON.stringify(valor));
+  } catch {
+    // localStorage puede fallar (modo privado, cuota) — no es crítico acá
+  }
+}
 
 // Memoria técnica / informe — 5ta pestaña, el lugar que ya estaba
 // anotado como pendiente en App.jsx desde que se armó el layout por
@@ -100,6 +126,7 @@ function Seccion({ titulo, children }: SeccionProps) {
 
 interface InformeTecnicoProps {
   proyecto: ProyectoMeta;
+  setProyecto: (proyecto: ProyectoMeta) => void;
   normativaActiva: string;
   tipoInstalacion: TipoInstalacionResuelto | null;
   circuitos: Circuito[];
@@ -120,6 +147,7 @@ interface InformeTecnicoProps {
 
 export default function InformeTecnico({
   proyecto,
+  setProyecto,
   normativaActiva,
   tipoInstalacion,
   circuitos,
@@ -147,6 +175,27 @@ export default function InformeTecnico({
   // papel no hay click, así que ahí se listan las 3 categorías
   // siempre abiertas.
   const [bucketAbierto, setBucketAbierto] = useState<"ok" | "advertencia" | "error" | null>(null);
+
+  // Precarga el profesional responsable del último proyecto donde se
+  // completó, SOLO si este proyecto nunca lo tuvo (undefined) — un
+  // proyecto donde el usuario lo borró a propósito queda en {nombre:"",
+  // licencia:""}, definido pero vacío, y NO se vuelve a pisar acá.
+  useEffect(() => {
+    if (proyecto.profesionalResponsable !== undefined) return;
+    const porDefecto = leerProfesionalDefault();
+    if (porDefecto) setProyecto({ ...proyecto, profesionalResponsable: porDefecto });
+    // Solo al montar/cuando cambia de proyecto — correrlo en cada
+    // render de setProyecto sería un loop (setProyecto no es estable
+    // entre renders del padre, distinto de proyecto.id).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proyecto.id]);
+
+  function actualizarProfesional(campo: keyof ProfesionalResponsable, valor: string) {
+    const actual: ProfesionalResponsable = proyecto.profesionalResponsable ?? { nombre: "", licencia: "" };
+    const nuevo = { ...actual, [campo]: valor };
+    setProyecto({ ...proyecto, profesionalResponsable: nuevo });
+    guardarProfesionalDefault(nuevo);
+  }
 
   // "IGA" es terminología IEC (REBT) — bajo NEC/CIEN se muestra "Breaker
   // principal" (usuario, 2026-12-11: mismo criterio que PanelTableros.tsx).
@@ -191,6 +240,30 @@ export default function InformeTecnico({
 
   return (
     <div>
+      {/* Edición del profesional responsable — fuera de #informe-memoria-tecnica
+          a propósito, nunca se imprime (los <input> no tienen sentido en
+          papel); lo que SÍ se imprime es el bloque de firma de más abajo,
+          texto plano armado a partir de estos mismos valores. */}
+      <div style={{ marginBottom: 14, padding: 10, border: `1px solid ${colores.border}`, borderRadius: 3 }}>
+        <div style={{ fontSize: 11, color: colores.textDim, marginBottom: 6 }}>
+          Profesional responsable (firma el informe — se recuerda para el próximo proyecto nuevo):
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input
+            value={proyecto.profesionalResponsable?.nombre ?? ""}
+            onChange={(e) => actualizarProfesional("nombre", e.target.value)}
+            placeholder="Nombre completo"
+            style={{ flex: "1 1 200px", padding: "6px 8px", borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.bg, color: colores.textMain, fontSize: 12.5 }}
+          />
+          <input
+            value={proyecto.profesionalResponsable?.licencia ?? ""}
+            onChange={(e) => actualizarProfesional("licencia", e.target.value)}
+            placeholder="N° de licencia / colegiado (opcional)"
+            style={{ flex: "1 1 200px", padding: "6px 8px", borderRadius: 3, border: `1px solid ${colores.border}`, background: colores.bg, color: colores.textMain, fontSize: 12.5 }}
+          />
+        </div>
+      </div>
+
       <div
         id="informe-memoria-tecnica-boton-imprimir"
         style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}
@@ -599,6 +672,22 @@ export default function InformeTecnico({
             })}
           </div>
         </Seccion>
+
+        {/* Firma del profesional responsable — SOLO si se completó el nombre
+            (nunca se inventa/fuerza un firmante). Sin firma dibujada: línea
+            en blanco para firmar a mano sobre el PDF ya impreso, decisión
+            del usuario vía AskUserQuestion (2026-12-13). */}
+        {proyecto.profesionalResponsable?.nombre?.trim() && (
+          <div style={{ marginTop: 28, paddingTop: 14, borderTop: `1px solid ${COLOR_BORDE}` }}>
+            <div style={{ fontSize: 12 }}>
+              <strong>{proyecto.profesionalResponsable.nombre}</strong>
+              {proyecto.profesionalResponsable.licencia?.trim() && ` — N° de licencia/colegiado: ${proyecto.profesionalResponsable.licencia}`}
+            </div>
+            <div style={{ marginTop: 32, width: 260, borderTop: `1px solid ${COLOR_TEXTO}`, fontSize: 10, color: COLOR_TEXTO_DIM, paddingTop: 4 }}>
+              Firma del profesional responsable
+            </div>
+          </div>
+        )}
 
         <div style={{ marginTop: 24, paddingTop: 10, borderTop: `1px solid ${COLOR_BORDE}`, fontSize: 10, color: COLOR_TEXTO_DIM }}>
           Generado con Dimensionamiento Eléctrico Completo — cálculos realizados localmente, sin enviar datos del

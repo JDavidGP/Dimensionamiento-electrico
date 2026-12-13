@@ -11,11 +11,32 @@
 
 import type { Circuito, Equipo, Tablero, FuenteEnergia, Transformador, Diferencial } from "../validacion/tipos.ts";
 
+/**
+ * Quién firma el Informe técnico — usuario, 2026-12-13: "que separe de
+ * un apunte técnico a un documento profesional que puedo entregar".
+ * Puramente documental (nunca alimenta ningún cálculo). `licencia` es
+ * el número de licencia/colegiado — opcional a propósito, no todas las
+ * jurisdicciones lo exigen ni todos los electricistas lo tienen. Sin
+ * firma dibujada: el Informe técnico deja una línea en blanco para
+ * firmar a mano sobre el PDF ya impreso (decisión del usuario vía
+ * AskUserQuestion, 2026-12-13 — más simple que un canvas de firma
+ * digital, y suficiente para el caso real).
+ */
+export interface ProfesionalResponsable {
+  nombre: string;
+  licencia: string;
+}
+
 export interface ProyectoMeta {
   id?: string;
   nombre: string;
   fechaCreacion: string;
   fechaModificacion: string;
+  /** undefined = nunca se completó en ESTE proyecto (se precarga desde el
+   * último usado, ver InformeTecnico.tsx) — distinto de {nombre:"",
+   * licencia:""}, que es el usuario borrándolo a propósito (no se vuelve
+   * a precargar solo encima de una limpieza explícita). */
+  profesionalResponsable?: ProfesionalResponsable;
 }
 
 export interface PlanoProyecto {

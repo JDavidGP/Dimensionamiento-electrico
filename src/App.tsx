@@ -813,6 +813,7 @@ export default function App() {
               <div style={{ padding: "20px 24px" }}>
                 <InformeTecnico
                   proyecto={proyecto}
+                  setProyecto={setProyecto}
                   normativaActiva={normativaActiva}
                   tipoInstalacion={opcionTipoInstalacionActiva
                     ? { id: tipoInstalacion, label: opcionTipoInstalacionActiva.label }
