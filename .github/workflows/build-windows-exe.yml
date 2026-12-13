@@ -1,0 +1,54 @@
+name: Compilar instalador de Windows (Tauri)
+
+# Usuario, 2026-12-13: "convertirlo nativamente a .exe" — mismo
+# criterio que ya usa deploy-pages.yml (GitHub Actions para lo que este
+# entorno de nube no puede compilar directo) y el mismo motivo por el
+# que el .apk usa PWABuilder en vez de Bubblewrap: automatizar esto acá
+# no es viable sin un runner Windows real.
+#
+# Tauri (no Electron): la app no necesita Node/backend empaquetado, así
+# que usa el WebView2 que YA viene instalado en Windows 10/11 en vez de
+# empaquetar Chromium entero — el instalador final pesa unos MB, no
+# cientos. Reusa el 100% del build web existente (`npm run build`),
+# nunca duplica código — `src-tauri/` es solo el empaque nativo.
+#
+# NO crea ni toca ningún GitHub Release solo — el .msi/.exe quedan como
+# artifact de esta corrida (pestaña "Actions" → esta corrida → abajo de
+# todo), para que el usuario los baje y los suba a mano al Release que
+# ya arma manualmente (mismo criterio que ya sigue con el .apk de
+# PWABuilder: nunca se publica nada en su nombre sin que él lo revise).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Ver la nota larga en deploy-pages.yml/tests.yml — pnpm en vez de
+      # npm, por el bug de npm ("Exit handler never called!") reproducido
+      # 10/10 veces en este tipo de runner.
+      - name: Habilitar pnpm
+        run: corepack enable; corepack prepare pnpm@latest --activate
+      - name: Instalar dependencias con pnpm
+        run: pnpm install --no-frozen-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cachear dependencias de Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+      - name: Compilar el instalador (.exe NSIS + .msi)
+        run: pnpm exec tauri build
+      - name: Subir instaladores como artifact de esta corrida
+        uses: actions/upload-artifact@v4
+        with:
+          name: DEC-windows-installers
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
