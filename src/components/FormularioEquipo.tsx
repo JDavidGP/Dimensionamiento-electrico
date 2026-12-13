@@ -1,10 +1,58 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Campo, { inputStyle } from "./Campo.tsx";
 import { colores, fuentes } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import type { FormularioEquipo as FormularioEquipoTipo } from "../modules/validacion/formularios.ts";
 import type { Circuito } from "../modules/validacion/tipos.ts";
 import { LISTA_TIPOS_EQUIPO_NEC } from "../shared/data/tiposEquipoNEC.ts";
+import { generarId } from "../shared/utils/id.ts";
+
+// "Equipos frecuentes" (usuario, 2026-12-13) — biblioteca PERSONAL del
+// electricista, compartida entre TODOS sus proyectos (localStorage, no
+// viaja dentro del .json del proyecto — es sobre el DISPOSITIVO, no
+// sobre esta instalación puntual). Decisión vía AskUserQuestion: guarda
+// solo lo que identifica al dispositivo (nombre/consumo/cos φ/flags
+// técnicos) — NUNCA cantidad, etiqueta ni circuito, que cambian cada
+// vez que se usa el mismo equipo. Mismo patrón try/catch de localStorage
+// que ImportarProyectoPDF.tsx/InformeTecnico.tsx: puede fallar en modo
+// privado/cuota llena, no es crítico, se cae a lista vacía sin romper nada.
+export interface EquipoFrecuente {
+  id: string;
+  nombre: string;
+  modoEntrada: "corriente" | "potencia";
+  valor: string | number;
+  cosPhi: string | number;
+  esCargaContinua?: boolean;
+  cargaNoLineal?: boolean;
+  tipoEquipoNEC?: string;
+  corrienteRotorBloqueado?: string | number | null;
+}
+
+const CLAVE_EQUIPOS_FRECUENTES = "dec-equipos-frecuentes";
+
+function leerEquiposFrecuentes(): EquipoFrecuente[] {
+  try {
+    const crudo = localStorage.getItem(CLAVE_EQUIPOS_FRECUENTES);
+    const parsed = crudo ? JSON.parse(crudo) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function guardarEquiposFrecuentes(lista: EquipoFrecuente[]): void {
+  try {
+    localStorage.setItem(CLAVE_EQUIPOS_FRECUENTES, JSON.stringify(lista));
+  } catch {
+    // localStorage puede fallar (modo privado, cuota) — no es crítico acá
+  }
+}
+
+function resumenConsumo(e: EquipoFrecuente): string {
+  const valor = parseFloat(String(e.valor));
+  if (!(valor > 0)) return "";
+  return e.modoEntrada === "corriente" ? `${valor}A` : `${valor}W`;
+}
 
 interface BotonPillProps {
   activo: boolean;
@@ -50,6 +98,53 @@ interface FormularioEquipoProps {
 export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar, error, editando, circuitoActivo, normativaActiva }: FormularioEquipoProps) {
   const familia = App.normativa.obtener(normativaActiva)?.familia;
 
+  // Panel de "Equipos frecuentes" — antes del return condicional de abajo
+  // a propósito: los Hooks de React no pueden ser condicionales.
+  const [panelFrecuentesAbierto, setPanelFrecuentesAbierto] = useState(false);
+  const [equiposFrecuentes, setEquiposFrecuentes] = useState<EquipoFrecuente[]>(() => leerEquiposFrecuentes());
+
+  function usarEquipoFrecuente(e: EquipoFrecuente) {
+    setForm({
+      ...form,
+      nombre: e.nombre,
+      modoEntrada: e.modoEntrada,
+      valor: e.valor,
+      cosPhi: e.cosPhi,
+      esCargaContinua: e.esCargaContinua,
+      cargaNoLineal: e.cargaNoLineal,
+      tipoEquipoNEC: e.tipoEquipoNEC,
+      corrienteRotorBloqueado: e.corrienteRotorBloqueado,
+    });
+    setPanelFrecuentesAbierto(false);
+  }
+
+  function guardarComoFrecuente() {
+    if (!form.nombre.trim()) return;
+    const nuevo: EquipoFrecuente = {
+      id: generarId(),
+      nombre: form.nombre.trim(),
+      modoEntrada: form.modoEntrada,
+      valor: form.valor,
+      cosPhi: form.cosPhi,
+      esCargaContinua: form.esCargaContinua,
+      cargaNoLineal: form.cargaNoLineal,
+      tipoEquipoNEC: form.tipoEquipoNEC,
+      corrienteRotorBloqueado: form.corrienteRotorBloqueado,
+    };
+    // Upsert por nombre EXACTO — guardar de nuevo el mismo equipo (ej.
+    // corrigiendo el cos φ) actualiza su entrada en vez de duplicarla.
+    const sinDuplicado = equiposFrecuentes.filter((e) => e.nombre !== nuevo.nombre);
+    const actualizada = [...sinDuplicado, nuevo];
+    setEquiposFrecuentes(actualizada);
+    guardarEquiposFrecuentes(actualizada);
+  }
+
+  function eliminarFrecuente(id: string) {
+    const actualizada = equiposFrecuentes.filter((e) => e.id !== id);
+    setEquiposFrecuentes(actualizada);
+    guardarEquiposFrecuentes(actualizada);
+  }
+
   if (!circuitoActivo) {
     return (
       <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: 18, color: colores.textDim, fontSize: 13 }}>
@@ -81,6 +176,51 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
         {editando ? "Editar equipo" : "Agregar equipo"}
       </h2>
       <div style={{ fontSize: 12, color: colores.copper, marginBottom: 14 }}>en: {circuitoActivo.nombre || "(sin nombre)"}</div>
+
+      {/* "Equipos frecuentes" — biblioteca personal del electricista,
+          compartida entre proyectos (ver nota larga arriba del archivo). */}
+      <button
+        type="button"
+        onClick={() => setPanelFrecuentesAbierto((v) => !v)}
+        style={{ display: "block", marginBottom: panelFrecuentesAbierto ? 8 : 14, padding: "6px 10px", background: "transparent", color: colores.copper, border: `1px solid ${colores.border}`, borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+      >
+        📋 Equipos frecuentes ({equiposFrecuentes.length})
+      </button>
+
+      {panelFrecuentesAbierto && (
+        <div style={{ marginBottom: 14, border: `1px solid ${colores.border}`, borderRadius: 3, padding: 10, maxHeight: 220, overflowY: "auto" }}>
+          {equiposFrecuentes.length === 0 ? (
+            <div style={{ fontSize: 12, color: colores.textDim }}>
+              Todavía no guardaste ningún equipo frecuente — completá el formulario de abajo y usá "☆ Guardar como
+              frecuente" para empezar tu lista.
+            </div>
+          ) : (
+            equiposFrecuentes.map((e) => (
+              <div key={e.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: `1px solid ${colores.border}` }}>
+                <div style={{ flex: 1, fontSize: 12.5, color: colores.textMain }}>
+                  {e.nombre}
+                  {resumenConsumo(e) && <span style={{ color: colores.textDim }}> — {resumenConsumo(e)}</span>}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => usarEquipoFrecuente(e)}
+                  style={{ padding: "4px 10px", background: colores.copper, color: colores.textSobreAcento, border: "none", borderRadius: 3, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}
+                >
+                  Usar
+                </button>
+                <button
+                  type="button"
+                  title={`Eliminar "${e.nombre}" de equipos frecuentes`}
+                  onClick={() => eliminarFrecuente(e.id)}
+                  style={{ background: "none", border: "none", color: colores.textDim, cursor: "pointer", fontSize: 15, padding: "0 4px", lineHeight: 1 }}
+                >
+                  ×
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      )}
 
       <Campo label="Nombre">
         <input style={inputStyle()} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Refrigerador" />
@@ -276,6 +416,27 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
       )}
 
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
+
+      <button
+        type="button"
+        onClick={guardarComoFrecuente}
+        disabled={!form.nombre.trim()}
+        title={form.nombre.trim() ? `Guarda "${form.nombre}" (nombre/consumo/cos φ) en tu lista de equipos frecuentes` : "Completá el nombre primero"}
+        style={{
+          display: "block",
+          marginBottom: 10,
+          padding: "6px 10px",
+          background: "transparent",
+          color: form.nombre.trim() ? colores.copper : colores.textDim,
+          border: `1px solid ${colores.border}`,
+          borderRadius: 3,
+          fontSize: 12,
+          fontWeight: 600,
+          cursor: form.nombre.trim() ? "pointer" : "not-allowed",
+        }}
+      >
+        ☆ Guardar como equipo frecuente
+      </button>
 
       <div style={{ display: "flex", gap: 8 }}>
         <button
