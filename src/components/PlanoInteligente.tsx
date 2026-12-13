@@ -60,6 +60,7 @@ type PlanoInteligenteProps = Pick<
   | "editarMarcadorEquipoPlano"
   | "eliminarMarcadorEquipoPlano"
   | "moverMarcadorEquipoPlano"
+  | "moverNodoPlano"
   | "generarGrupoMarcadoresEquipoPlano"
   | "generarCircuitoMarcadoresEquipoPlano"
   | "corregirPerspectivaPlano"
@@ -107,6 +108,7 @@ const MODOS = [
   { valor: "espesor", label: "Medir espesor", grupo: "Paredes y conductores", ayuda: "Marcá 2 puntos a los dos lados de una pared ya trazada — se mide el espesor real y se guarda en la pared más cercana." },
   { valor: "conductor", label: "Trazar conductor", grupo: "Paredes y conductores", ayuda: "Click para ir agregando el recorrido de un conductor. No hace falta cerrarlo — terminalo con el botón." },
   { valor: "area_paredes", label: "Reconocer paredes (área)", grupo: "Paredes y conductores", ayuda: "Arrastrá un rectángulo sobre la zona que querés analizar — se buscan líneas candidatas SOLO ahí, con menos ruido que sobre el plano completo." },
+  { valor: "mover-vertice", label: "Mover vértice", grupo: "Paredes y conductores", ayuda: "Arrastrá un nodo (punto) de una pared o conductor ya trazado para ajustar por dónde dobla — si ese nodo es compartido con otra pared/ruta, se mueve todo junto." },
   { valor: "ambiente", label: "Generar ambiente", grupo: "Ambientes", ayuda: "Completá el nombre y la medida abajo, y hacé click en el plano donde va el CENTRO del ambiente." },
   { valor: "rectangulo", label: "Trazar rectángulo", grupo: "Ambientes", ayuda: "Hacé click en una esquina del ambiente y arrastrá hasta la esquina opuesta — soltá para crearlo con la medida real." },
   { valor: "mover-ambiente", label: "Mover ambiente", grupo: "Ambientes", ayuda: "Arrastrá un ambiente ya trazado (manual o generado) para reposicionarlo, manteniendo su forma y medida exactas." },
@@ -175,6 +177,7 @@ export default function PlanoInteligente({
   editarMarcadorEquipoPlano,
   eliminarMarcadorEquipoPlano,
   moverMarcadorEquipoPlano,
+  moverNodoPlano,
   generarGrupoMarcadoresEquipoPlano,
   generarCircuitoMarcadoresEquipoPlano,
   corregirPerspectivaPlano,
@@ -1728,6 +1731,7 @@ export default function PlanoInteligente({
           onArrastrarHabitacion={(habitacionId, deltaM, radioEngancheM) => moverHabitacionPlano(habitacionId, deltaM, engancheAutomatico, radioEngancheM)}
           onIniciarArrastre={iniciarArrastrePlano}
           onArrastrarMarcador={moverMarcadorEquipoPlano}
+          onArrastrarNodo={moverNodoPlano}
           onTrazarRectangulo={alTrazarRectangulo}
           asistenciaBordes={asistenciaBordes}
           onClickImagen={alClickImagen}

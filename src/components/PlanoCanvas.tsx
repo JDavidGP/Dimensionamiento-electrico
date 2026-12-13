@@ -123,6 +123,7 @@ interface PlanoCanvasProps {
   onClickMarcador?: (marcador: MarcadorEquipoPlano) => void;
   onArrastrarHabitacion?: (habitacionId: string, deltaModelo: Punto, radioEngancheM: number) => void;
   onArrastrarMarcador?: (marcadorId: string, deltaModelo: Punto) => void;
+  onArrastrarNodo?: (nodoId: string, deltaModelo: Punto) => void;
   onIniciarArrastre?: () => void;
   onClickParedCandidata?: (candidata: LineaCandidata) => void;
   onTrazarRectangulo?: (inicio: Punto, actual: Punto) => void;
@@ -146,6 +147,17 @@ interface ArrastreAmbiente {
 
 interface ArrastreMarcador {
   marcadorId: string;
+  x: number;
+  y: number;
+  seMovio: boolean;
+}
+
+// BACKLOG.md item 18 — arrastre de UN vértice/nodo individual de una
+// pared/ruta ya trazada, modo "mover-vertice". Mismo contrato que
+// ArrastreMarcador (arranca en el onPointerDown del propio nodo, no
+// en un hit-test de polígono como "mover-ambiente").
+interface ArrastreVertice {
+  nodoId: string;
   x: number;
   y: number;
   seMovio: boolean;
@@ -181,6 +193,7 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
     onClickMarcador,
     onArrastrarHabitacion,
     onArrastrarMarcador,
+    onArrastrarNodo,
     onIniciarArrastre,
     onClickParedCandidata,
     onTrazarRectangulo,
@@ -206,6 +219,10 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
   // acertarle al ícono, no "cualquier punto del ambiente" como una
   // habitación) en vez del contenedor entero.
   const arrastreMarcadorRef = useRef<ArrastreMarcador | null>(null);
+  // Arrastre de un vértice/nodo suelto — modo "mover-vertice" (BACKLOG.md
+  // item 18). Mismo contrato que arrastreMarcadorRef: arranca en el
+  // onPointerDown del propio círculo del nodo.
+  const arrastreVerticeRef = useRef<ArrastreVertice | null>(null);
   // Pellizco de 2 dedos (zoom + pan táctil) — usuario, 2026-11-26,
   // "continuemos con el mobile táctil". Antes de esto, el único zoom
   // era la rueda del mouse (alWheel); en un teléfono no hay rueda, y
@@ -236,6 +253,10 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
   // SIEMPRE las de todos los ambientes en este modo (ver mostrarMedida
   // más abajo), que es justo lo que generaba el amontonamiento.
   const [habitacionArrastrandoId, setHabitacionArrastrandoId] = useState<string | null>(null);
+  // Nodo que se está arrastrando ahora mismo (modo "mover-vertice") —
+  // mismo propósito que habitacionArrastrandoId: resaltar visualmente
+  // CUÁL nodo es el que se está moviendo.
+  const [nodoArrastrandoId, setNodoArrastrandoId] = useState<string | null>(null);
   // Leyenda: abierta por defecto (todo el sentido de "fija en el
   // lienzo" es que se vea sin tocar nada) — colapsable para cuando
   // estorba en pantallas chicas o con muchos símbolos distintos.
@@ -449,8 +470,8 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
   }
 
   function alClick(e: ReactMouseEvent<SVGSVGElement>): void {
-    if (!imagen || !onClickImagen || arrastreRef.current?.seMovio || arrastreAmbienteRef.current?.seMovio || arrastreMarcadorRef.current?.seMovio) return;
-    if (modo === "mover-ambiente" || modo === "mover-equipo" || esModoArrastreRectangulo(modo)) return; // esos modos son solo para arrastrar, un click sin arrastre no hace nada
+    if (!imagen || !onClickImagen || arrastreRef.current?.seMovio || arrastreAmbienteRef.current?.seMovio || arrastreMarcadorRef.current?.seMovio || arrastreVerticeRef.current?.seMovio) return;
+    if (modo === "mover-ambiente" || modo === "mover-equipo" || modo === "mover-vertice" || esModoArrastreRectangulo(modo)) return; // esos modos son solo para arrastrar, un click sin arrastre no hace nada
     let puntoImagen = App.plano.aModelo(puntoPantallaDesdeEvento(e), transformVista);
     if (asistenciaBordes && (modo === "pared" || modo === "conductor" || modo === "calibrar-perimetro" || modo === "espesor")) puntoImagen = ajustarABorde(puntoImagen);
     onClickImagen(puntoImagen);
@@ -489,6 +510,7 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
       arrastreRef.current = null;
       arrastreAmbienteRef.current = null;
       arrastreMarcadorRef.current = null;
+      arrastreVerticeRef.current = null;
       setRectanguloArrastre(null);
       const [p1, p2] = [...punterosRef.current.values()];
       pinchRef.current = { distancia: distanciaEntreClientes(p1, p2), medio: puntoMedioDeClientes(p1, p2) };
@@ -573,6 +595,18 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
         arrastreMarcadorRef.current.y = e.clientY;
       }
     }
+    if (arrastreVerticeRef.current && modo === "mover-vertice" && escalaMetrosPorPixel) {
+      const dx = e.clientX - arrastreVerticeRef.current.x;
+      const dy = e.clientY - arrastreVerticeRef.current.y;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        arrastreVerticeRef.current.seMovio = true;
+        const deltaImagen = { x: dx / transformVista.zoom, y: dy / transformVista.zoom };
+        const deltaModelo = App.plano.imagenAModelo(deltaImagen, escalaMetrosPorPixel);
+        onArrastrarNodo?.(arrastreVerticeRef.current.nodoId, deltaModelo);
+        arrastreVerticeRef.current.x = e.clientX;
+        arrastreVerticeRef.current.y = e.clientY;
+      }
+    }
     if (rectanguloArrastre && esModoArrastreRectangulo(modo)) {
       const puntoImagen = App.plano.aModelo(puntoPantallaDesdeEvento(e), transformVista);
       setRectanguloArrastre({ inicio: rectanguloArrastre.inicio, actual: puntoImagen });
@@ -585,7 +619,9 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
     arrastreRef.current = null;
     arrastreMarcadorRef.current = null;
     arrastreAmbienteRef.current = null;
+    arrastreVerticeRef.current = null;
     setHabitacionArrastrandoId(null);
+    setNodoArrastrandoId(null);
     if (rectanguloArrastre && esModoArrastreRectangulo(modo) && onTrazarRectangulo) {
       onTrazarRectangulo(rectanguloArrastre.inicio, rectanguloArrastre.actual);
     }
@@ -1044,7 +1080,29 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
               {nodos.map((nodo) => {
                 const p = px(nodo.punto);
                 const enTrazo = nodoIdsTrazoActual.includes(nodo.id);
-                return <circle key={nodo.id} cx={p.x} cy={p.y} r={enTrazo ? radioNodo * 1.4 : radioNodo} fill={enTrazo ? colores.copper : colores.ok} />;
+                // "Mover vértice" (BACKLOG.md item 18) — mismo criterio que
+                // marcadorArrastrable: el onPointerDown vive en el propio
+                // círculo del nodo (ya se dibuja siempre, acá solo se le
+                // agrega interactividad cuando el modo activo lo permite).
+                const nodoArrastrable = modo === "mover-vertice" && onArrastrarNodo;
+                const arrastrandoEsteNodo = nodo.id === nodoArrastrandoId;
+                return (
+                  <circle
+                    key={nodo.id}
+                    cx={p.x}
+                    cy={p.y}
+                    r={enTrazo || arrastrandoEsteNodo ? radioNodo * 1.4 : radioNodo}
+                    fill={enTrazo || arrastrandoEsteNodo ? colores.copper : colores.ok}
+                    style={{ cursor: nodoArrastrable ? "grab" : undefined }}
+                    onPointerDown={(e) => {
+                      if (!nodoArrastrable) return;
+                      e.stopPropagation();
+                      onIniciarArrastre?.();
+                      arrastreVerticeRef.current = { nodoId: nodo.id, x: e.clientX, y: e.clientY, seMovio: false };
+                      setNodoArrastrandoId(nodo.id);
+                    }}
+                  />
+                );
               })}
 
               {/* Puntos guía pendientes — mismo dibujo para la calibración (2 puntos)

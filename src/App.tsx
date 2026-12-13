@@ -211,6 +211,7 @@ export default function App() {
     editarMarcadorEquipoPlano,
     eliminarMarcadorEquipoPlano,
     moverMarcadorEquipoPlano,
+    moverNodoPlano,
     generarGrupoMarcadoresEquipoPlano,
     generarCircuitoMarcadoresEquipoPlano,
     corregirPerspectivaPlano,
@@ -758,6 +759,7 @@ export default function App() {
                           editarMarcadorEquipoPlano={editarMarcadorEquipoPlano}
                           eliminarMarcadorEquipoPlano={eliminarMarcadorEquipoPlano}
                           moverMarcadorEquipoPlano={moverMarcadorEquipoPlano}
+                          moverNodoPlano={moverNodoPlano}
                           generarGrupoMarcadoresEquipoPlano={generarGrupoMarcadoresEquipoPlano}
                           generarCircuitoMarcadoresEquipoPlano={generarCircuitoMarcadoresEquipoPlano}
                           corregirPerspectivaPlano={corregirPerspectivaPlano}

@@ -2130,6 +2130,17 @@ export function useCircuitos() {
     );
   }
 
+  // BACKLOG.md item 18 (usuario, 2026-12-13: "se mueve TODO lo que
+  // comparte ese nodo") — arrastrar UN vértice individual de una
+  // pared/ruta de conductor ya trazada. No hace falta ninguna lógica
+  // especial de "nodo compartido": los segmentos (pared/conductor)
+  // guardan IDs de nodo, no coordenadas copiadas, así que mover el
+  // nodo con moverNodos ya mueve automáticamente todo lo que lo
+  // referencia. Mismo contrato en metros que moverMarcadorEquipoPlano.
+  function moverNodoPlano(nodoId: string, deltaM: Punto): void {
+    setNodosPlano(App.plano.moverNodos([nodoId], deltaM, nodosPlano));
+  }
+
   // "Generar grupo" (usuario, 2026-11-24: "elegí la cantidad de
   // interruptores y luces que quiere, genera un grupo con esa cantidad
   // de equipo que puedes mover a placer, además se puede numerar y
@@ -2600,6 +2611,7 @@ export function useCircuitos() {
     editarMarcadorEquipoPlano,
     eliminarMarcadorEquipoPlano,
     moverMarcadorEquipoPlano,
+    moverNodoPlano,
     generarGrupoMarcadoresEquipoPlano,
     generarCircuitoMarcadoresEquipoPlano,
     corregirPerspectivaPlano,

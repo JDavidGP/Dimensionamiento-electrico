@@ -1033,7 +1033,7 @@ Windows (.exe) queda pendiente, sin empezar.
   pero necesitan algo del usuario (una fuente que sigue buscando, un
   PDF reproducible) — no son candidatos para arrancar solos.
 
-### 18. Editar el camino de una ruta de conductor ya trazada moviendo sus vértices
+### 18. Editar el camino de una ruta de conductor ya trazada moviendo sus vértices — RESUELTO (2026-12-13)
 - **De dónde salió:** usuario, 2026-12-10, mismo mensaje donde se diseñó
   el item 4 (etiquetado de conductores) — una idea adicional, separada
   a propósito ("eso da más exactitud topográfica de la instalación").
@@ -1041,15 +1041,22 @@ Windows (.exe) queda pendiente, sin empezar.
   UN vértice/nodo individual del camino (no el grupo completo) para
   ajustar por dónde dobla el ducto — como mover la esquina de un
   polígono.
-- **Qué ya existe (confirmado por código, no hace falta reconstruirlo):**
-  `moverNodos` solo mueve TODOS los nodos de una HABITACIÓN a la vez
-  (arrastre de grupo) — no hay ningún mecanismo para arrastrar un nodo
-  suelto de una ruta/pared de manera individual.
-- **Qué falta:** diseñar la interacción (¿arrastrar directo el punto en
-  el SVG? ¿seleccionar + flechas?) y decidir qué pasa con los segmentos
-  que comparten ese nodo con OTRAS rutas/paredes (¿se mueven juntos, se
-  separan?). No programado todavía — alcance propio, no se mezcló con
-  el item 4.
+- **Decisión de diseño (usuario, vía AskUserQuestion, 2026-12-13):** si
+  el nodo arrastrado es compartido con otra pared/ruta, se mueve TODO
+  lo que lo comparte (opción recomendada, elegida sobre "separarlo en
+  un nodo nuevo").
+- **Resuelto:** nuevo modo "Mover vértice" (grupo "Paredes y
+  conductores") en el Plano. No hizo falta ninguna lógica especial de
+  "nodo compartido" — los segmentos ya guardan IDs de nodo, no
+  coordenadas copiadas, así que `App.plano.moverNodos([nodoId], deltaM,
+  nodos)` (ya genérico, pensado desde antes para esto) mueve
+  automáticamente todo lo que referencia ese nodo. Mecánica de arrastre
+  calcada de "Mover equipo" (`onPointerDown` en el propio nodo, no un
+  hit-test de polígono como "Mover ambiente") — los nodos ya se
+  dibujaban siempre como círculos, solo les faltaba interactividad.
+  Ver `tests/test_mover_vertice_ui.mjs` (traza 2 rutas que comparten un
+  nodo en la esquina, arrastra el nodo compartido, confirma que la
+  medida en vivo de AMBAS rutas cambia a la vez).
 
 ### 19. Backend para uso empresarial — escalón planeado, sin empezar
 - **De dónde salió:** usuario, 2026-12-13, el mismo día que publicó
