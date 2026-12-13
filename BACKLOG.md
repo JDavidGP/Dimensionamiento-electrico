@@ -1051,3 +1051,32 @@ Windows (.exe) queda pendiente, sin empezar.
   separan?). No programado todavía — alcance propio, no se mezcló con
   el item 4.
 
+### 19. Backend para uso empresarial — escalón planeado, sin empezar
+- **De dónde salió:** usuario, 2026-12-13, el mismo día que publicó
+  v1.0.0 y armó el .exe (Tauri) y el APK nativo (Capacitor) — pensando
+  ya en el paso que sigue si la app agarra tracción.
+- **La idea, en 3 escalones (palabras del propio usuario):**
+  1. **Ahora:** nada — DEC sigue 100% local/sin servidor, como está hoy.
+  2. **Si hay más demanda:** armar un backend apoyándose en **servicios
+     externos** (no se nombró cuál todavía — tipo Supabase/Firebase/
+     similar, a decidir cuando llegue el momento), para no gastar
+     esfuerzo en infraestructura propia sin necesidad comprobada.
+  3. **Más adelante, en paralelo:** evaluar **VPS** como escalón
+     intermedio mientras monta **su propia infraestructura** (servidores
+     y hardware propios) — la meta de largo plazo es ser dueño de la
+     infraestructura, no depender de terceros para siempre.
+- **Por qué esto es más que "agregar un backend"**: hoy el README y el
+  pie de la propia app prometen explícitamente "no usa cookies ni
+  servidor, los proyectos se guardan solo en tu equipo" — un backend
+  (aunque sea opcional/para empresas) choca de frente con esa promesa
+  si no se diseña con cuidado. Antes de programar nada de esto hace
+  falta decidir, como mínimo: ¿opt-in explícito, nunca por defecto?
+  ¿"modo local" (como hoy) y "modo con cuenta" conviven como 2 caminos
+  separados, o se fusionan? ¿qué datos viajarían y cuáles seguirían
+  siendo 100% locales? Nada de esto se decidió todavía — es,
+  literalmente, la primera pregunta a responder el día que se retome.
+- **Qué falta:** todo — no hay alcance definido, ningún proveedor
+  elegido, ningún diseño de qué sincroniza y qué no. Queda anotado acá
+  para no perderlo de vista, se retoma el día que haya demanda real
+  (criterio explícito del propio usuario: no construir esto a ciegas).
+
