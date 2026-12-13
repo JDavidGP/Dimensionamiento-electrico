@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DEC</string>
+    <string name="title_activity_main">DEC</string>
+    <string name="package_name">com.jdavidgp.dec.app</string>
+    <string name="custom_url_scheme">com.jdavidgp.dec.app</string>
+</resources>

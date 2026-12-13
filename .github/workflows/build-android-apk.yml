@@ -1,0 +1,62 @@
+name: Compilar APK nativo de Android (Capacitor)
+
+# Usuario, 2026-12-13: "quiero APK nativo con Capacitor" — a diferencia
+# del .apk actual (PWABuilder/TWA: abre la PWA ya publicada dentro de
+# un WebView, necesita red salvo lo que el service worker cachea), este
+# es un proyecto Android REAL (capacitor.config.ts + android/) con los
+# assets web EMPAQUETADOS adentro del propio APK — funciona offline
+# desde la primera instalación, sin depender de la URL de GitHub Pages.
+# Reusa el 100% del build web existente (`npm run build` → `npx cap
+# sync android` copia dist/ adentro de android/app/.../assets/public) —
+# cero código duplicado, android/ es solo el empaque nativo.
+#
+# Mismo criterio que build-windows-exe.yml/deploy-pages.yml: este
+# entorno de nube no tiene el SDK de Android instalado (no es viable
+# bajarlo acá), GitHub Actions sí lo resuelve con un runner Linux normal
+# + android-actions/setup-android.
+#
+# Build de DEBUG (firmado con la clave de debug automática de Android,
+# sin secretos que configurar) — instalable igual que cualquier .apk de
+# fuera de Play Store. Si más adelante se quiere publicar ESTE app en
+# Play Store hace falta un build de RELEASE con una clave propia nueva
+# (distinto del keystore que ya existe para el .apk de PWABuilder — son
+# 2 apps con 2 package id distintos, ver capacitor.config.ts) — no
+# armado todavía, a propósito, hasta que haga falta de verdad.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Ver la nota larga en deploy-pages.yml/tests.yml — pnpm en vez de
+      # npm, por el bug de npm ("Exit handler never called!") reproducido
+      # 10/10 veces en este tipo de runner.
+      - name: Habilitar pnpm
+        run: corepack enable; corepack prepare pnpm@latest --activate
+      - name: Instalar dependencias con pnpm
+        run: pnpm install --no-frozen-lockfile
+      - name: Compilar el build web
+        run: pnpm run build
+      - name: Sincronizar assets web al proyecto Android
+        run: npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Compilar APK de debug
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Subir el APK como artifact de esta corrida
+        uses: actions/upload-artifact@v4
+        with:
+          name: DEC-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
