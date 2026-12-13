@@ -1,16 +1,65 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Campo, { inputStyle } from "./Campo.tsx";
 import { colores, fuentes } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import { TIPOS_INSTALACION, OPCIONES_REPRESENTACION_CIRCUITO } from "../shared/constants/constantes.ts";
 import type { FormularioCircuito as FormularioCircuitoTipo } from "../modules/validacion/formularios.ts";
 import type { Fases } from "../modules/normativa/tipos.ts";
+import { generarId } from "../shared/utils/id.ts";
 
 const FASES = [
   { valor: "mono", label: "Mono" },
   { valor: "bi", label: "Bi" },
   { valor: "tri", label: "Tri" },
 ] as const;
+
+// "Circuitos frecuentes" (usuario, 2026-12-13, mismo patrón que
+// "Equipos frecuentes" en FormularioEquipo.tsx) — biblioteca PERSONAL
+// del electricista en localStorage, compartida entre TODOS sus
+// proyectos. Guarda solo lo que describe el TIPO de circuito (cómo se
+// arma eléctricamente) — NUNCA nombre, etiqueta, distancia, tablero ni
+// diferencial, que son propios de CADA instalación puntual y cambian
+// cada vez que se usa la misma configuración.
+export interface CircuitoFrecuente {
+  id: string;
+  nombre: string; // nombre de la PLANTILLA en la lista (ej. "Dedicado trifásico 240V"), no del circuito que se crea
+  tipo: string;
+  fases: string;
+  voltaje: string;
+  voltajeManual?: boolean;
+  material: string;
+  temp: string;
+  proteccionFalla?: string;
+  curvaDisparo?: string;
+  capacidadInterrupcionKA?: string;
+  conductoresNeutro?: string;
+  conductoresTierra?: string;
+}
+
+const CLAVE_CIRCUITOS_FRECUENTES = "dec-circuitos-frecuentes";
+
+function leerCircuitosFrecuentes(): CircuitoFrecuente[] {
+  try {
+    const crudo = localStorage.getItem(CLAVE_CIRCUITOS_FRECUENTES);
+    const parsed = crudo ? JSON.parse(crudo) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function guardarCircuitosFrecuentes(lista: CircuitoFrecuente[]): void {
+  try {
+    localStorage.setItem(CLAVE_CIRCUITOS_FRECUENTES, JSON.stringify(lista));
+  } catch {
+    // localStorage puede fallar (modo privado, cuota) — no es crítico acá
+  }
+}
+
+function resumenCircuito(c: CircuitoFrecuente): string {
+  const partes = [c.tipo === "dedicado" ? "Dedicado" : "Mixto", c.fases ? c.fases.toUpperCase() : null, c.voltaje ? `${c.voltaje}V` : null, c.material ? c.material : null];
+  return partes.filter(Boolean).join(" · ");
+}
 
 interface BotonPillProps {
   activo: boolean;
@@ -56,6 +105,58 @@ interface FormularioCircuitoProps {
 }
 
 export default function FormularioCircuito({ form, setForm, onGuardar, onCancelar, error, editando, normativaActiva, onCambiarFases, tipoInstalacion }: FormularioCircuitoProps) {
+  const [panelFrecuentesAbierto, setPanelFrecuentesAbierto] = useState(false);
+  const [circuitosFrecuentes, setCircuitosFrecuentes] = useState<CircuitoFrecuente[]>(() => leerCircuitosFrecuentes());
+
+  function usarCircuitoFrecuente(c: CircuitoFrecuente) {
+    setForm({
+      ...form,
+      tipo: c.tipo,
+      fases: c.fases,
+      voltaje: c.voltaje,
+      voltajeManual: c.voltajeManual,
+      material: c.material,
+      temp: c.temp,
+      proteccionFalla: c.proteccionFalla,
+      curvaDisparo: c.curvaDisparo,
+      capacidadInterrupcionKA: c.capacidadInterrupcionKA,
+      conductoresNeutro: c.conductoresNeutro,
+      conductoresTierra: c.conductoresTierra,
+    });
+    setPanelFrecuentesAbierto(false);
+  }
+
+  function guardarComoFrecuente() {
+    const nombrePlantilla = `${form.tipo === "dedicado" ? "Dedicado" : "Mixto"} ${form.fases} ${form.voltaje}V`.trim();
+    const nuevo: CircuitoFrecuente = {
+      id: generarId(),
+      nombre: nombrePlantilla,
+      tipo: form.tipo,
+      fases: form.fases,
+      voltaje: form.voltaje,
+      voltajeManual: form.voltajeManual,
+      material: form.material,
+      temp: form.temp,
+      proteccionFalla: form.proteccionFalla,
+      curvaDisparo: form.curvaDisparo,
+      capacidadInterrupcionKA: form.capacidadInterrupcionKA,
+      conductoresNeutro: form.conductoresNeutro,
+      conductoresTierra: form.conductoresTierra,
+    };
+    // Upsert por nombre de plantilla EXACTO (tipo+fases+voltaje) — guardar
+    // la misma combinación de nuevo actualiza en vez de duplicar.
+    const sinDuplicado = circuitosFrecuentes.filter((c) => c.nombre !== nuevo.nombre);
+    const actualizada = [...sinDuplicado, nuevo];
+    setCircuitosFrecuentes(actualizada);
+    guardarCircuitosFrecuentes(actualizada);
+  }
+
+  function eliminarFrecuente(id: string) {
+    const actualizada = circuitosFrecuentes.filter((c) => c.id !== id);
+    setCircuitosFrecuentes(actualizada);
+    guardarCircuitosFrecuentes(actualizada);
+  }
+
   const normativa = App.normativa.obtener(normativaActiva);
   const voltajesEstandar = normativa.voltajesPorFase[form.fases as Fases] ?? [];
   // Residencial básico oculta "Tri" (pedido explícito del usuario, ver la
@@ -92,6 +193,51 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
       >
         {editando ? "Editar circuito" : "Nuevo circuito"}
       </h2>
+
+      {/* "Circuitos frecuentes" — biblioteca personal del electricista,
+          compartida entre proyectos (ver nota larga arriba del archivo). */}
+      <button
+        type="button"
+        onClick={() => setPanelFrecuentesAbierto((v) => !v)}
+        style={{ display: "block", marginBottom: panelFrecuentesAbierto ? 8 : 14, padding: "6px 10px", background: "transparent", color: colores.copper, border: `1px solid ${colores.border}`, borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+      >
+        📋 Circuitos frecuentes ({circuitosFrecuentes.length})
+      </button>
+
+      {panelFrecuentesAbierto && (
+        <div style={{ marginBottom: 14, border: `1px solid ${colores.border}`, borderRadius: 3, padding: 10, maxHeight: 220, overflowY: "auto" }}>
+          {circuitosFrecuentes.length === 0 ? (
+            <div style={{ fontSize: 12, color: colores.textDim }}>
+              Todavía no guardaste ningún circuito frecuente — completá tipo/fases/voltaje/protección abajo y usá "☆
+              Guardar como circuito frecuente" para empezar tu lista.
+            </div>
+          ) : (
+            circuitosFrecuentes.map((c) => (
+              <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", borderBottom: `1px solid ${colores.border}` }}>
+                <div style={{ flex: 1, fontSize: 12.5, color: colores.textMain }}>
+                  {c.nombre}
+                  {resumenCircuito(c) && <span style={{ color: colores.textDim }}> — {resumenCircuito(c)}</span>}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => usarCircuitoFrecuente(c)}
+                  style={{ padding: "4px 10px", background: colores.copper, color: colores.textSobreAcento, border: "none", borderRadius: 3, fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}
+                >
+                  Usar
+                </button>
+                <button
+                  type="button"
+                  title={`Eliminar "${c.nombre}" de circuitos frecuentes`}
+                  onClick={() => eliminarFrecuente(c.id)}
+                  style={{ background: "none", border: "none", color: colores.textDim, cursor: "pointer", fontSize: 15, padding: "0 4px", lineHeight: 1 }}
+                >
+                  ×
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      )}
 
       <Campo label="Nombre del circuito">
         <input style={inputStyle()} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Iluminación cocina" />
@@ -319,6 +465,15 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
       </Campo>
 
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
+
+      <button
+        type="button"
+        onClick={guardarComoFrecuente}
+        title={`Guarda tipo/fases/voltaje/material/protección (no el nombre, etiqueta ni distancia) en tu lista de circuitos frecuentes`}
+        style={{ display: "block", marginBottom: 10, padding: "6px 10px", background: "transparent", color: colores.copper, border: `1px solid ${colores.border}`, borderRadius: 3, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+      >
+        ☆ Guardar como circuito frecuente
+      </button>
 
       <div style={{ display: "flex", gap: 8 }}>
         <button
