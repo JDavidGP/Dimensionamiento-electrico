@@ -50,7 +50,16 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
+      # El paquete "tools" por defecto de esta acción ya no existe en el
+      # repositorio de Google (deprecado hace años, solo queda
+      # cmdline-tools) — se pide la lista explícita que hace falta de
+      # verdad, sin ese paquete inválido. compileSdk/targetSdk = 36
+      # (android/variables.gradle) — build-tools se resuelve solo si
+      # hace falta una versión más nueva, Gradle la baja sola con las
+      # licencias ya aceptadas por esta misma acción.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36"
       - name: Compilar APK de debug
         working-directory: android
         run: ./gradlew assembleDebug
