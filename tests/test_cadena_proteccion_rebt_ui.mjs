@@ -50,7 +50,7 @@ await page.getByRole("button", { name: "+ Crear tablero" }).click();
 await page.waitForTimeout(300);
 
 // --- 2. Diferencial ID-1 ---
-assert((await page.getByText("Diferenciales (ID)", { exact: true }).count()) === 1, "El panel de Diferenciales aparece bajo IEC_ES");
+assert((await page.getByRole("button", { name: "Diferenciales (ID)" }).count()) === 1, "El panel de Diferenciales aparece bajo IEC_ES");
 await page.getByRole("button", { name: "+ Nuevo diferencial" }).click();
 await page.getByPlaceholder("Ej: ID planta baja").fill("ID-1");
 await page.getByRole("button", { name: "+ Crear diferencial" }).click();

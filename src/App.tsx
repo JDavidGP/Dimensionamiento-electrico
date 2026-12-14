@@ -292,6 +292,21 @@ export default function App() {
   const [mostrarFormCircuito, setMostrarFormCircuito] = useState(true);
   const [mostrarFormEquipo, setMostrarFormEquipo] = useState(true);
 
+  // Pestaña "Tableros" (usuario, 2026-12-14: "estéticamente no se ve
+  // bien que se baje hasta abajo... llenando datos") — mismo problema
+  // ya resuelto en Circuitos (ver mostrarFormCircuito/mostrarFormEquipo
+  // arriba) reaparece acá: 4 bloques independientes (Tablero/Fuentes de
+  // energía/Transformadores/Diferenciales) apilados sin parar. Mismo
+  // SeccionFormulario de siempre, un booleano por bloque. Los 4
+  // arrancan ABIERTOS (igual que se veían siempre hasta ahora — nunca
+  // escondido algo que antes estaba a la vista) — lo nuevo es que
+  // ahora SE PUEDEN colapsar los que no se estén usando, en vez de
+  // quedar obligatoriamente apilados los 4 a la vez.
+  const [mostrarTablero, setMostrarTablero] = useState(true);
+  const [mostrarFuentesEnergia, setMostrarFuentesEnergia] = useState(true);
+  const [mostrarTransformadores, setMostrarTransformadores] = useState(true);
+  const [mostrarDiferenciales, setMostrarDiferenciales] = useState(true);
+
   // Botón flotante "+ Circuito"/"+ Equipo" (usuario, 2026-12-12: "tedioso
   // bajar hasta abajo y volver a subir... botones que despliegue los
   // formularios... para no estar bajando y subiendo"): necesita (1) saber
@@ -493,35 +508,39 @@ export default function App() {
             label: "Tableros",
             contenido: (
               <div style={{ padding: "20px 24px", maxWidth: 640 }}>
-                <PanelTableros
-                  tableros={tableros}
-                  circuitos={circuitos}
-                  resultados={resultadosParaTabla}
-                  circuitosDeTablero={circuitosDeTablero}
-                  circuitosSinTablero={circuitosSinTablero}
-                  alimentadores={alimentadores}
-                  balancesFases={balancesFases}
-                  listaIntegridad={listaIntegridad}
-                  desincronizacionRutas={desincronizacionRutas}
-                  crearTablero={crearTablero}
-                  editarTablero={editarTablero}
-                  eliminarTablero={eliminarTablero}
-                  sincronizarCadenaProteccionREBT={sincronizarCadenaProteccionREBT}
-                  normativaActiva={normativaActiva}
-                  tipoInstalacion={tipoInstalacion}
-                  fuentesEnergia={fuentesEnergia}
-                  transformadores={transformadores}
-                  crearTransformador={crearTransformador}
-                />
-
-                <div style={{ marginTop: 16 }}>
-                  <PanelFuentesEnergia
-                    fuentesEnergia={fuentesEnergia}
-                    crearFuenteEnergia={crearFuenteEnergia}
-                    editarFuenteEnergia={editarFuenteEnergia}
-                    eliminarFuenteEnergia={eliminarFuenteEnergia}
+                <SeccionFormulario titulo="Tableros" abierto={mostrarTablero} onToggle={() => setMostrarTablero(!mostrarTablero)}>
+                  <PanelTableros
+                    tableros={tableros}
+                    circuitos={circuitos}
+                    resultados={resultadosParaTabla}
+                    circuitosDeTablero={circuitosDeTablero}
+                    circuitosSinTablero={circuitosSinTablero}
+                    alimentadores={alimentadores}
+                    balancesFases={balancesFases}
                     listaIntegridad={listaIntegridad}
+                    desincronizacionRutas={desincronizacionRutas}
+                    crearTablero={crearTablero}
+                    editarTablero={editarTablero}
+                    eliminarTablero={eliminarTablero}
+                    sincronizarCadenaProteccionREBT={sincronizarCadenaProteccionREBT}
+                    normativaActiva={normativaActiva}
+                    tipoInstalacion={tipoInstalacion}
+                    fuentesEnergia={fuentesEnergia}
+                    transformadores={transformadores}
+                    crearTransformador={crearTransformador}
                   />
+                </SeccionFormulario>
+
+                <div style={{ marginTop: 12 }}>
+                  <SeccionFormulario titulo="Fuentes de energía" abierto={mostrarFuentesEnergia} onToggle={() => setMostrarFuentesEnergia(!mostrarFuentesEnergia)}>
+                    <PanelFuentesEnergia
+                      fuentesEnergia={fuentesEnergia}
+                      crearFuenteEnergia={crearFuenteEnergia}
+                      editarFuenteEnergia={editarFuenteEnergia}
+                      eliminarFuenteEnergia={eliminarFuenteEnergia}
+                      listaIntegridad={listaIntegridad}
+                    />
+                  </SeccionFormulario>
                 </div>
 
                 {MOSTRAR_IMPORTAR_PDF_IA && (
@@ -535,15 +554,17 @@ export default function App() {
                     modules/origen/index.js) — su lista propia sigue el
                     mismo gateo. */}
                 {tipoInstalacion === TIPOS_INSTALACION.COMERCIAL_INDUSTRIAL && (
-                  <div style={{ marginTop: 16 }}>
-                    <PanelTransformadores
-                      transformadores={transformadores}
-                      crearTransformador={crearTransformador}
-                      editarTransformador={editarTransformador}
-                      eliminarTransformador={eliminarTransformador}
-                      listaIntegridad={listaIntegridad}
-                      normativaActiva={normativaActiva}
-                    />
+                  <div style={{ marginTop: 12 }}>
+                    <SeccionFormulario titulo="Transformadores" abierto={mostrarTransformadores} onToggle={() => setMostrarTransformadores(!mostrarTransformadores)}>
+                      <PanelTransformadores
+                        transformadores={transformadores}
+                        crearTransformador={crearTransformador}
+                        editarTransformador={editarTransformador}
+                        eliminarTransformador={eliminarTransformador}
+                        listaIntegridad={listaIntegridad}
+                        normativaActiva={normativaActiva}
+                      />
+                    </SeccionFormulario>
                   </div>
                 )}
 
@@ -552,14 +573,16 @@ export default function App() {
                     por circuito, no por bloque de 5 PIA), mismo gateo que
                     el resto de los bloques REBT (BloqueSimultaneidadREBT, etc.). */}
                 {normativaActiva === "IEC_ES" && (
-                  <div style={{ marginTop: 16 }}>
-                    <PanelDiferenciales
-                      diferenciales={diferenciales}
-                      crearDiferencial={crearDiferencial}
-                      editarDiferencial={editarDiferencial}
-                      eliminarDiferencial={eliminarDiferencial}
-                      listaIntegridad={listaIntegridad}
-                    />
+                  <div style={{ marginTop: 12 }}>
+                    <SeccionFormulario titulo="Diferenciales (ID)" abierto={mostrarDiferenciales} onToggle={() => setMostrarDiferenciales(!mostrarDiferenciales)}>
+                      <PanelDiferenciales
+                        diferenciales={diferenciales}
+                        crearDiferencial={crearDiferencial}
+                        editarDiferencial={editarDiferencial}
+                        eliminarDiferencial={eliminarDiferencial}
+                        listaIntegridad={listaIntegridad}
+                      />
+                    </SeccionFormulario>
                   </div>
                 )}
               </div>

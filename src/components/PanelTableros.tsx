@@ -1448,10 +1448,10 @@ export default function PanelTableros({
 
   return (
     <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: 14 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-        <div style={{ fontSize: 11, color: colores.textDim, letterSpacing: "0.06em", textTransform: "uppercase" }}>
-          Tableros
-        </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", marginBottom: 10 }}>
+        {/* Sin label propio acá (antes "Tableros") — el SeccionFormulario
+            que envuelve este panel en App.tsx ya muestra ese mismo
+            título en su encabezado desplegable, quedaría duplicado. */}
         {!formAbierto && (
           <button
             onClick={abrirCreacion}

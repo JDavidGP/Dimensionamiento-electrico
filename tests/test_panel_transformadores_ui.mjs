@@ -26,7 +26,7 @@ await page.waitForTimeout(150);
 await page.getByRole("button", { name: "Tableros", exact: true }).click();
 await page.waitForTimeout(350);
 
-assert(await page.getByText("Transformadores", { exact: true }).isVisible(), "El panel propio de Transformadores aparece en instalación comercial/industrial");
+assert(await page.getByRole("button", { name: "Transformadores" }).isVisible(), "El panel propio de Transformadores aparece en instalación comercial/industrial");
 
 // --- 1. Crear desde el panel propio (no desde el atajo inline del tablero) ---
 await page.getByRole("button", { name: "+ Nuevo transformador" }).click();
@@ -82,7 +82,7 @@ await page.getByRole("button", { name: "Residencial básico", exact: true }).cli
 await page.waitForTimeout(150);
 await page.getByRole("button", { name: "Tableros", exact: true }).click();
 await page.waitForTimeout(350);
-assert((await page.getByText("Transformadores", { exact: true }).count()) === 0, "(residencial básico) El panel de Transformadores vuelve a ocultarse");
+assert((await page.getByRole("button", { name: "Transformadores" }).count()) === 0, "(residencial básico) El panel de Transformadores vuelve a ocultarse");
 
 console.log("\nErrores de página:", errores);
 assert(errores.length === 0, "Sin errores de página durante todo el flujo");

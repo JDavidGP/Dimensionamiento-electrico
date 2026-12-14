@@ -45,7 +45,7 @@ if (await botonContinuar.count()) {
 // --- 1. Tableros: PanelDiferenciales visible bajo IEC_ES, crear 1 ---
 await page.getByRole("button", { name: "Tableros", exact: true }).click();
 await page.waitForTimeout(300);
-assert((await page.getByText("Diferenciales (ID)", { exact: true }).count()) === 1, "El panel de Diferenciales aparece bajo IEC_ES");
+assert((await page.getByRole("button", { name: "Diferenciales (ID)" }).count()) === 1, "El panel de Diferenciales aparece bajo IEC_ES");
 
 await page.getByRole("button", { name: "+ Nuevo diferencial" }).click();
 await page.getByPlaceholder("Ej: ID planta baja").fill("ID-1");
@@ -82,7 +82,10 @@ for (let i = 1; i <= 6; i++) {
 // --- 3. La advertencia de ITC-BT-25 aparece con 6 (> 5) ---
 await page.getByRole("button", { name: "Tableros", exact: true }).click();
 await page.waitForTimeout(250);
-const panelDiferenciales = page.getByText("Diferenciales (ID)", { exact: true }).locator("xpath=../..");
+// Acotado al SeccionFormulario que envuelve PanelDiferenciales
+// (App.tsx) — "Diferenciales (ID)" ahora es el título de ese
+// desplegable, no un <div> propio dentro del panel.
+const panelDiferenciales = page.getByRole("button", { name: "Diferenciales (ID)" }).locator("xpath=..");
 await panelDiferenciales.getByText("ID-1", { exact: true }).click();
 await page.waitForTimeout(150);
 assert(
