@@ -328,7 +328,28 @@ export default function App() {
   const refFormEquipo = useRef<HTMLDivElement>(null);
 
   return (
-    <div id="dec-app-raiz" style={{ background: colores.bg, minHeight: "100vh", color: colores.textMain, fontFamily: fuentes.display, overflowX: "hidden" }}>
+    <div
+      id="dec-app-raiz"
+      style={{
+        background: colores.bg,
+        minHeight: "100vh",
+        color: colores.textMain,
+        fontFamily: fuentes.display,
+        overflowX: "hidden",
+        // Zonas seguras (usuario, 2026-12-14, APK: "que se vea bien
+        // centrado") — viewport-fit=cover (index.html) ya le pide al
+        // WebView que dibuje de borde a borde, pero sin esto el
+        // contenido quedaba pegado DEBAJO de la barra de estado/notch
+        // arriba y de la barra de gestos abajo, en vez de respetarlas.
+        // env(safe-area-inset-*) resuelve a 0 en navegadores/pantallas
+        // sin esas zonas (desktop, celulares sin notch) — no hace
+        // falta ninguna detección de plataforma.
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+        paddingLeft: "env(safe-area-inset-left)",
+        paddingRight: "env(safe-area-inset-right)",
+      }}
+    >
       <style>{`
         input, select { font-family: inherit; }
         input:focus, select:focus, button:focus { outline: 2px solid ${colores.copper}; outline-offset: 1px; }
@@ -398,14 +419,18 @@ export default function App() {
            con la página real desplazándose en la ventana (no en ese
            div), sticky nunca llegaba a engancharse. top:176px mide el
            alto real de header+barra+pestañas en celular (medido con
-           Playwright) — si esa franja cambia de alto hay que
-           remedirlo acá. */
+           Playwright, SIN zona segura) — si esa franja cambia de alto
+           hay que remedirlo acá. Se le suma env(safe-area-inset-top)
+           (APK, notch/barra de estado) porque #dec-app-raiz ahora
+           empuja el header hacia abajo esa misma distancia en celulares
+           con zona segura arriba — sin sumarlo, la barra quedaría más
+           arriba que el header real en esos equipos. */
         .circuitos-resumen-sticky { display: none; }
         @media (max-width: 680px) {
           .circuitos-resumen-sticky {
             display: flex;
             position: fixed;
-            top: 176px;
+            top: calc(176px + env(safe-area-inset-top));
             left: 0;
             right: 0;
             z-index: 15;
@@ -992,7 +1017,7 @@ export default function App() {
           alcanzable sin importar cuánto se haya bajado en una lista
           larga de circuitos. */}
       {pestanaActiva === "circuitos" && (
-        <div style={{ position: "fixed", bottom: 20, right: 20, display: "flex", flexDirection: "column", gap: 10, zIndex: 40 }}>
+        <div style={{ position: "fixed", bottom: "calc(20px + env(safe-area-inset-bottom))", right: "calc(20px + env(safe-area-inset-right))", display: "flex", flexDirection: "column", gap: 10, zIndex: 40 }}>
           <button
             type="button"
             onClick={() => {
