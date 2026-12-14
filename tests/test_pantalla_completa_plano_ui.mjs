@@ -153,7 +153,7 @@ assert(!(await chipParedes.isVisible()), "Al tocar el FAB, hasta las categorías
 let p = await puntoPantallaDesdeImagen({ x: 150, y: 250 });
 await page.mouse.click(p.x, p.y);
 await page.waitForTimeout(150);
-const circulosTrasClick = await page.locator("svg > g circle").count();
+const circulosTrasClick = await page.locator("svg").last().locator("g circle").count();
 assert(circulosTrasClick >= 1, "Con el drawer retraído, el lienzo sigue funcionando — el click en modo 'Trazar pared' (elegido antes) creó un nodo igual");
 
 // --- 9. Reabrir el FAB vuelve a mostrar las categorías (recuerda cuál estaba abierta: 'Paredes y conductores') ---

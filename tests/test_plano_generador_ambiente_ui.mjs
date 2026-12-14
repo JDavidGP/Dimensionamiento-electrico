@@ -68,7 +68,10 @@ assert(Math.abs(parseFloat(match1[2]) - 32) < 0.01, `Perímetro EXACTO 2×(10+6)
 // nodo de la esquina superior-izquierda debería estar a medio ancho/
 // alto (5m, 3m = 400px, 240px de imagen a esta escala) de distancia.
 const cxEsperadoAprox = centroImagen.x - 400; // 400px de imagen = 5m a esta escala (0.0125 m/px)
-const circulos = await page.locator("svg > g circle").evaluateAll((els) =>
+// Acotado al <svg> del Plano — el header tiene su propio <svg> con
+// círculos (símbolos reales, ver Header.tsx) que "svg > g circle" sin
+// acotar también agarraba.
+const circulos = await page.locator("svg").last().locator("g circle").evaluateAll((els) =>
   els.map((e) => ({ cx: parseFloat(e.getAttribute("cx")), cy: parseFloat(e.getAttribute("cy")) }))
 );
 const hayEsquinaCercana = circulos.some((c) => Math.abs(c.cx - cxEsperadoAprox) < 3);
@@ -89,7 +92,7 @@ await page.mouse.move(pHasta.x, pHasta.y, { steps: 5 });
 await page.mouse.up();
 await page.waitForTimeout(250);
 
-const circulosTrasArrastre = await page.locator("svg > g circle").evaluateAll((els) =>
+const circulosTrasArrastre = await page.locator("svg").last().locator("g circle").evaluateAll((els) =>
   els.map((e) => ({ cx: parseFloat(e.getAttribute("cx")), cy: parseFloat(e.getAttribute("cy")) }))
 );
 const mismaEsquinaSigueAhi = circulosTrasArrastre.some((c) => Math.abs(c.cx - cxEsperadoAprox) < 3 && Math.abs(c.cy - (300 - 240)) < 3);

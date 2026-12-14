@@ -104,7 +104,10 @@ await page.waitForTimeout(200);
 
 await btnDeshacer.click();
 await page.waitForTimeout(200);
-const circulos = await page.locator("svg > g circle").evaluateAll((els) => els.map((e) => ({ cx: parseFloat(e.getAttribute("cx")), cy: parseFloat(e.getAttribute("cy")) })));
+// Acotado al <svg> del Plano — el header tiene su propio <svg> con
+// círculos (símbolos reales, ver Header.tsx) que "svg > g circle" sin
+// acotar también agarraba.
+const circulos = await page.locator("svg").last().locator("g circle").evaluateAll((els) => els.map((e) => ({ cx: parseFloat(e.getAttribute("cx")), cy: parseFloat(e.getAttribute("cy")) })));
 // Esquina superior-izquierda original de "Sala" (3x3 centrada en (2,2) en metros = esquina en (0.5,0.5) × 120 px/m): image (60,60)
 const volvioAlOrigen = circulos.some((c) => Math.abs(c.cx - 60) < 3 && Math.abs(c.cy - 60) < 3);
 assert(volvioAlOrigen, "Un solo 'Deshacer' revierte TODO el arrastre (no solo el último pixel movido del gesto)");

@@ -31,8 +31,12 @@ async function puntoPantallaDesdeImagen(puntoImagen) {
   return { x: box.x + puntoImagen.x * zoom + panX, y: box.y + puntoImagen.y * zoom + panY };
 }
 
+// Acotado al <svg> del Plano (page.locator("svg").last(), mismo
+// criterio que puntoPantallaDesdeImagen arriba) — desde que el header
+// tiene su propio <svg> con símbolos reales (círculos incluidos, ver
+// Header.tsx), "svg > g circle" sin acotar también agarraba esos.
 async function circulos() {
-  return page.locator("svg > g circle").evaluateAll((els) => els.map((e) => ({ cx: parseFloat(e.getAttribute("cx")), cy: parseFloat(e.getAttribute("cy")) })));
+  return page.locator("svg").last().locator("g circle").evaluateAll((els) => els.map((e) => ({ cx: parseFloat(e.getAttribute("cx")), cy: parseFloat(e.getAttribute("cy")) })));
 }
 
 function esquinasCoincidentes(lista, puntoImagen) {

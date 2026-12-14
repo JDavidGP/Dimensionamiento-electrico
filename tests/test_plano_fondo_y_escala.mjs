@@ -77,7 +77,12 @@ await page.waitForTimeout(300);
 // del mismo <g> — algunos símbolos (ej. "Contacto") traen sus PROPIOS
 // círculos internos, que quedarían DESPUÉS en el documento y por eso
 // "último" dejó de ser confiable al cambiar de tipo de marcador.
-const circuloMarcador = page.locator("svg circle").first();
+// Acotado al <svg> del Plano (page.locator("svg").last(), mismo
+// criterio que puntoPantallaDesdeImagen arriba) — desde que el header
+// tiene su propio <svg> con símbolos reales (círculos incluidos, ver
+// Header.tsx), un selector sin acotar como "svg circle" sin más podía
+// agarrar un círculo del logo en vez del marcador del Plano.
+const circuloMarcador = page.locator("svg").last().locator("circle").first();
 const boxInicial = await circuloMarcador.boundingBox();
 assert(boxInicial.width > 14 && boxInicial.width < 48, `El tamaño cae en el rango de presentación esperado (real: ${boxInicial.width.toFixed(1)}px)`);
 
