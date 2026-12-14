@@ -1102,14 +1102,30 @@ Windows (.exe) queda pendiente, sin empezar.
   dentro del Plano" (el editor de conexión interna nivel 2 del item 6,
   hoy pospuesto — ver más arriba: "qué conductor de cada ducto entrante
   continúa hacia cuál saliente").
-- **Qué NO existe todavía y hay que diseñar antes de tocar código:**
-  - **"Diagrama multifilar" es un concepto nuevo, no construido.** Hoy
-    solo existe el Diagrama **unifilar** (una línea por circuito,
-    documental — ARCHITECTURE.md §9). Qué es exactamente un diagrama
-    "multifilar" en DEC (¿una línea POR CONDUCTOR real — fases, neutro,
-    tierra — en vez de una sola por circuito?), qué dibuja, de dónde
-    saca esos datos y cómo se relaciona con el modelo canónico
-    (circuitos/equipos/tableros) — nada de esto está definido.
+- **"Diagrama multifilar", aclarado por el usuario (2026-12-14, con 2
+  imágenes de referencia tipo "Mega Tips"/"Mundo da Elétrica" — infografías
+  sueltas de redes sociales, NUNCA una fuente normativa, solo ilustran la
+  idea):** confirma la sospecha de abajo — sí es una línea POR CONDUCTOR
+  real (fase/neutro/tierra por separado, con sus colores), no una línea
+  por circuito. Las 2 referencias mostraban: (1) un breaker alimentando 3
+  tomacorrientes en cadena, con el conductor de fase/neutro/tierra
+  corriendo de uno a otro (no un "home run" individual por toma); (2) un
+  interruptor de pared cableado a una lámpara, con fase/neutro/retorno de
+  interruptor como 3 conductores distintos y su "ligação interna" (cómo
+  se conectan los 2 contactos del interruptor por dentro). En palabras del
+  usuario: "se representa el panel eléctrico con todas sus protecciones
+  como están conectado y de ahí como se conecta los circuitos con sus
+  equipos" — es decir, parte del PANEL (barras, breakers, cómo está
+  conectado cada uno) y de ahí sigue el cableado real circuito por
+  circuito hasta cada equipo, con cada conductor dibujado por separado.
+- **Qué NO existe todavía y hay que diseñar antes de tocar código**
+  (la aclaración de arriba responde QUÉ es, pero no estas preguntas):
+  - Hoy solo existe el Diagrama **unifilar** (una línea por circuito,
+    documental — ARCHITECTURE.md §9). De dónde sale el dato de qué
+    terminal/borne de qué breaker conecta a qué conductor (el modelo
+    canónico hoy no guarda ese nivel de detalle de conexión física
+    interna del tablero) y cómo se relaciona esto con circuitos/equipos/
+    tableros ya existentes — nada de esto está definido.
   - **Qué significa "validar el Plano" desde los diagramas** tampoco
     está definido: ¿validar qué, contra qué regla, con qué resultado
     visible para el instalador? Sin esto concretado no se puede ni
