@@ -186,6 +186,8 @@ lineasConector = await page.locator('svg line[stroke-dasharray]').count();
 assert(lineasConector >= 3, `Tras quitar un vínculo quedan al menos 3 líneas punteadas (real: ${lineasConector})`);
 
 // --- 9. Persistencia: guardar y reabrir conserva los vínculos restantes ---
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [descarga] = await Promise.all([
   page.waitForEvent("download"),
   page.getByRole("button", { name: "↓ Guardar (.pdf)" }).click(),
@@ -195,6 +197,7 @@ await descarga.saveAs(rutaDescargada);
 await page.waitForTimeout(200);
 
 await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.locator("label", { hasText: "Abrir" }).locator('input[type="file"]').setInputFiles(rutaDescargada);
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Esquemas", exact: true }).click();

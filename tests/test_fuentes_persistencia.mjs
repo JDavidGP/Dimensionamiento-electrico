@@ -31,9 +31,11 @@ await page
 await page.getByRole("button", { name: "+ Crear tablero" }).click();
 await page.waitForTimeout(300);
 
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [download] = await Promise.all([
   page.waitForEvent("download"),
-  page.getByRole("button", { name: ".json", exact: true }).click(),
+  page.getByRole("button", { name: "↓ Guardar (.json)", exact: true }).click(),
 ]);
 const ruta = await download.path();
 const fs = await import("fs");
@@ -43,6 +45,7 @@ console.log("tableroPadreId del tablero 'Casa' apunta a la fuente:", json.tabler
 
 // Recargar y abrir el archivo
 await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.getByLabel("↑ Abrir").setInputFiles(ruta);
 await page.waitForTimeout(400);
 

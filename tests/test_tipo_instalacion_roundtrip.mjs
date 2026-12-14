@@ -18,9 +18,11 @@ await page.waitForTimeout(150);
 // Click "Comercial / Industrial", guardar como .json
 await page.getByRole("button", { name: "Comercial / Industrial", exact: true }).click();
 await page.waitForTimeout(100);
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [download] = await Promise.all([
   page.waitForEvent("download"),
-  page.getByRole("button", { name: ".json", exact: true }).click(),
+  page.getByRole("button", { name: "↓ Guardar (.json)", exact: true }).click(),
 ]);
 const ruta = await download.path();
 
@@ -35,6 +37,7 @@ const colorIndustrialFresco = await comercialIndustrialFresco.evaluate(el => get
 assert(colorBasicoFresco !== colorIndustrialFresco, "Tras recargar (sin abrir archivo), 'Residencial básico' vuelve a ser el activo por defecto");
 
 // Abrir el archivo guardado como "Comercial / Industrial"
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.getByLabel("↑ Abrir").setInputFiles(ruta);
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Normativa", exact: true }).click();

@@ -134,6 +134,8 @@ assert(Math.abs(areaNum - 18.75) < 0.1, `Área calculada ≈ 5m × 3.75m = 18.75
 assert(Math.abs(perimNum - 17.5) < 0.1, `Perímetro calculado ≈ 2×(5+3.75) = 17.50 m (real: ${perimNum})`);
 
 // --- 5. Guardar y volver a abrir el proyecto — la calibración/medidas no deben cambiar ---
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [descarga] = await Promise.all([
   page.waitForEvent("download"),
   page.getByRole("button", { name: "↓ Guardar (.pdf)" }).click(),
@@ -149,6 +151,7 @@ await page.getByRole("button", { name: "Plano", exact: true }).click();
 await page.waitForTimeout(200);
 assert((await page.getByText("Cargá un plano para empezar.").count()) === 1, "Tras recargar la página (proyecto nuevo), el plano vuelve a estar vacío");
 
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.locator("label", { hasText: "Abrir" }).locator('input[type="file"]').setInputFiles(rutaDescargada);
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Plano", exact: true }).click();

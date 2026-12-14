@@ -36,9 +36,11 @@ assert(colorIndustrialTrasClick === colorBasicoInicial, "Tras click, 'Comercial 
 assert(colorBasicoTrasClick === colorIndustrialInicial, "Tras click, 'Residencial básico' pasa a 'inactivo'");
 
 // 3. Guardar proyecto (.json) y verificar que incluye tipoInstalacion correcto
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [download] = await Promise.all([
   page.waitForEvent("download"),
-  page.getByRole("button", { name: ".json", exact: true }).click(),
+  page.getByRole("button", { name: "↓ Guardar (.json)", exact: true }).click(),
 ]);
 const rutaDescarga = await download.path();
 const fs = await import("fs");

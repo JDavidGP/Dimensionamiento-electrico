@@ -66,6 +66,7 @@ const archivoViejo = {
 const rutaArchivo = DIR + "tmp/proyecto_formato_viejo.json";
 fs.writeFileSync(rutaArchivo, JSON.stringify(archivoViejo));
 
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.getByLabel("↑ Abrir").setInputFiles(rutaArchivo);
 await page.waitForTimeout(300);
 

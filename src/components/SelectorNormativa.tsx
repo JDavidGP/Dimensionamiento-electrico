@@ -138,7 +138,7 @@ export default function SelectorNormativa({ normativaActiva, setNormativaActiva,
   }
 
   return (
-    <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: 14 }}>
+    <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderLeft: `3px solid ${colores.copper}`, borderRadius: 4, padding: 12 }}>
       <div style={{ fontSize: 11, color: colores.textDim, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 8 }}>
         Normativa
       </div>

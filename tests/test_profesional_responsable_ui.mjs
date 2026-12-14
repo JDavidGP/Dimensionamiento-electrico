@@ -43,12 +43,15 @@ assert((await panelInforme.getByText(/N° de licencia/).count()) === 0, "Sin lic
 // --- 4. Se recuerda como default para el PRÓXIMO proyecto nuevo ---
 await page.getByPlaceholder("N° de licencia / colegiado (opcional)").fill("EL-12345");
 await page.waitForTimeout(200);
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.getByRole("button", { name: "+ Nuevo", exact: true }).click();
 await page.waitForTimeout(300);
 assert((await page.getByPlaceholder("Nombre completo").inputValue()) === "Josué David Gibson Pérez", "Un proyecto NUEVO precarga el nombre del último profesional usado");
 assert((await page.getByPlaceholder("N° de licencia / colegiado (opcional)").inputValue()) === "EL-12345", "Un proyecto NUEVO precarga también la licencia");
 
 // --- 5. Persistencia: guardar y reabrir conserva los datos del profesional ---
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [descarga] = await Promise.all([
   page.waitForEvent("download"),
   page.getByRole("button", { name: "↓ Guardar (.pdf)" }).click(),
@@ -62,6 +65,7 @@ await page.reload({ waitUntil: "networkidle" });
 // assert de abajo pasaría igual por el default recordado, sin probar
 // de verdad que el archivo .pdf/.json cargó su propio dato.
 await page.evaluate(() => localStorage.clear());
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.locator("label", { hasText: "Abrir" }).locator('input[type="file"]').setInputFiles(rutaDescargada);
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Informe técnico", exact: true }).click();

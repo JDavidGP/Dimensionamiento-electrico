@@ -93,6 +93,8 @@ assert((await panelDirectorio.locator("span").filter({ hasText: /^Ventana$/ }).c
 assert((await panelDirectorio.getByText(/Tableros, circuitos y equipos \(0\)/).count()) === 1, "Puerta/Ventana NO crean ningún circuito/equipo eléctrico (siguen en 0)");
 
 // --- 5. Persistencia: guardar y reabrir conserva ambas marcas ---
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [descarga] = await Promise.all([
   page.waitForEvent("download"),
   page.getByRole("button", { name: "↓ Guardar (.pdf)" }).click(),
@@ -102,6 +104,7 @@ await descarga.saveAs(rutaDescargada);
 await page.waitForTimeout(200);
 
 await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.locator("label", { hasText: "Abrir" }).locator('input[type="file"]').setInputFiles(rutaDescargada);
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Directorio", exact: true }).click();

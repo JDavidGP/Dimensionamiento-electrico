@@ -21,7 +21,6 @@ import PlanoInteligente from "./components/PlanoInteligente.tsx";
 import VistaCombinadaEsquemas from "./components/VistaCombinadaEsquemas.tsx";
 import TabsViewPager from "./components/TabsViewPager.tsx";
 import SubTabs from "./components/SubTabs.tsx";
-import PiePagina from "./components/PiePagina.tsx";
 import { useCircuitos } from "./hooks/useCircuitos.ts";
 import { useCuenta } from "./hooks/useCuenta.ts";
 import { colores, fuentes } from "./styles/colores.ts";
@@ -459,7 +458,7 @@ export default function App() {
         onGuardarEnNube={(nombre) => guardarProyectoEnNube(nombre, armarDatosProyecto())}
         onAbrirDesdeNube={abrirDesdeNube}
       />
-      <div style={{ padding: "0 24px 20px 24px", borderBottom: `1px solid ${colores.border}` }}>
+      <div style={{ padding: "0 24px 12px 24px", borderBottom: `1px solid ${colores.border}` }}>
         <BarraProyecto
           proyecto={proyecto}
           setProyecto={setProyecto}
@@ -910,8 +909,6 @@ export default function App() {
           </button>
         </div>
       )}
-
-      <PiePagina />
     </div>
   );
 }

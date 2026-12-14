@@ -17,7 +17,7 @@ console.log("Botón de menú visible: OK");
 await boton.click();
 const ajustesItem = page.getByRole("button", { name: "Ajustes", exact: true });
 const ayudaItem = page.getByRole("button", { name: "Ayuda", exact: true });
-const privItem = page.getByRole("button", { name: "Privacidad y responsabilidad" });
+const privItem = page.getByRole("button", { name: "Acerca de", exact: true });
 await ajustesItem.waitFor({ state: "visible" });
 await ayudaItem.waitFor({ state: "visible" });
 await privItem.waitFor({ state: "visible" });
@@ -53,15 +53,17 @@ await page.mouse.click(5, 5);
 await dialogAyuda.waitFor({ state: "hidden" });
 console.log("Cierre de panel Ayuda por click fuera: OK");
 
-// 5. Reabrir menú, click en Privacidad -> scroll a pie de página
+// 5. Reabrir menú, click en "Acerca de" -> modal con aviso de responsabilidad/privacidad
 await boton.click();
 await privItem.waitFor({ state: "visible" });
 await privItem.click();
-await page.waitForTimeout(600);
-const footerVisible = await page.locator("#pie-pagina").isVisible();
-const footerBox = await page.locator("#pie-pagina").boundingBox();
-const viewport = page.viewportSize();
-console.log("Footer visible:", footerVisible, "boundingBox top:", footerBox?.y, "viewport height:", viewport?.height);
+const dialogAcerca = page.getByRole("dialog", { name: "Acerca de" });
+await dialogAcerca.waitFor({ state: "visible" });
+const contenidoVisible = await dialogAcerca.getByText("Aviso de responsabilidad").isVisible();
+console.log("Modal 'Acerca de' visible con el aviso de responsabilidad:", contenidoVisible);
+await dialogAcerca.getByRole("button", { name: "Cerrar" }).click();
+await dialogAcerca.waitFor({ state: "hidden" });
+console.log("Cierre de panel Acerca de: OK");
 
 // 6. Verificar que el valor del umbral persiste tras cerrar/reabrir (estado de React)
 await boton.click();

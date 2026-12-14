@@ -1,8 +1,12 @@
 import type { CSSProperties } from "react";
 import { colores, fuentes } from "../styles/colores.ts";
 
-// Pie de página con el aviso de responsabilidad, la nota de privacidad
-// y los datos de autoría. Se muestra siempre, en todas las vistas.
+// Aviso de responsabilidad, nota de privacidad y datos de autoría —
+// usuario, 2026-12-14: "el mensaje de uso quiero que esté guardado en
+// un botón de acerca" (antes era un <footer> SIEMPRE visible al fondo
+// de cada pantalla, agregando altura a toda página — ahora vive solo
+// dentro del modal "Acerca de" de MenuOpciones.tsx, sin wrapper propio
+// de página porque el modal ya pone su propio fondo/padding).
 export default function PiePagina() {
   const titulo: CSSProperties = {
     fontFamily: fuentes.condensada,
@@ -13,13 +17,10 @@ export default function PiePagina() {
     color: colores.warn,
     margin: "0 0 6px 0",
   };
-  const parrafo: CSSProperties = { color: colores.textDim, fontSize: 12.5, lineHeight: 1.55, margin: "0 0 14px 0", maxWidth: 900 };
+  const parrafo: CSSProperties = { color: colores.textDim, fontSize: 12.5, lineHeight: 1.55, margin: "0 0 14px 0" };
 
   return (
-    <footer
-      id="pie-pagina"
-      style={{ borderTop: `1px solid ${colores.border}`, padding: "20px 24px 28px 24px", background: colores.panel }}
-    >
+    <div>
       <section aria-labelledby="aviso-responsabilidad">
         <h2 id="aviso-responsabilidad" style={titulo}>
           Aviso de responsabilidad
@@ -50,6 +51,6 @@ export default function PiePagina() {
         © 2026 Josué David Gibson Pérez · Técnico electricista y en energías renovables · Nicaragua · Todos los
         derechos reservados.
       </p>
-    </footer>
+    </div>
   );
 }

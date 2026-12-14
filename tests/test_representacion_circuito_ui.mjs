@@ -58,6 +58,8 @@ assert((await page.getByText(/sin representar en el diagrama unifilar/).count())
 assert((await page.getByText(/sin representar en el plano/).count()) === 0, "Con 'Ninguno', no advierte sobre el plano");
 
 // --- 4. La preferencia persiste al guardar y reabrir el proyecto ---
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [descarga] = await Promise.all([
   page.waitForEvent("download"),
   page.getByRole("button", { name: "↓ Guardar (.pdf)" }).click(),
@@ -67,6 +69,7 @@ await descarga.saveAs(rutaDescargada);
 await page.waitForTimeout(200);
 
 await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.locator("label", { hasText: "Abrir" }).locator('input[type="file"]').setInputFiles(rutaDescargada);
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();

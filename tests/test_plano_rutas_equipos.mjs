@@ -120,6 +120,8 @@ await page.waitForTimeout(200);
 assert((await selectVinculo.locator("option:checked").textContent()).includes("TD-PRUEBA-PLANO"), "El marcador quedó vinculado al tablero real creado al inicio");
 
 // =========== PARTE 3: persistencia (guardar + reabrir) ===========
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [descarga] = await Promise.all([
   page.waitForEvent("download"),
   page.getByRole("button", { name: "↓ Guardar (.pdf)" }).click(),
@@ -129,6 +131,7 @@ await descarga.saveAs(rutaDescargada);
 await page.waitForTimeout(200);
 
 await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.locator("label", { hasText: "Abrir" }).locator('input[type="file"]').setInputFiles(rutaDescargada);
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Esquemas", exact: true }).click();

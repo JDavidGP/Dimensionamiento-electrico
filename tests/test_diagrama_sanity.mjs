@@ -10,9 +10,11 @@ await page.getByPlaceholder("Ej: Tablero principal, Subpanel cocina").fill("T1")
 await page.getByRole("button", { name: "+ Crear tablero" }).click();
 await page.waitForTimeout(200);
 
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [download] = await Promise.all([
   page.waitForEvent("download"),
-  page.getByRole("button", { name: ".json", exact: true }).click(),
+  page.getByRole("button", { name: "↓ Guardar (.json)", exact: true }).click(),
 ]);
 const ruta = await download.path();
 const fs = await import("fs");

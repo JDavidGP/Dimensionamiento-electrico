@@ -81,9 +81,11 @@ const cajaDespues = await nodoRed.boundingBox();
 console.log("Nodo RED se movió:", cajaAntes.x !== cajaDespues.x || cajaAntes.y !== cajaDespues.y, `(${cajaAntes.x},${cajaAntes.y}) -> (${cajaDespues.x},${cajaDespues.y})`);
 
 // Guardar proyecto y verificar que el diagrama persiste
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [download] = await Promise.all([
   page.waitForEvent("download"),
-  page.getByRole("button", { name: ".json", exact: true }).click(),
+  page.getByRole("button", { name: "↓ Guardar (.json)", exact: true }).click(),
 ]);
 const ruta = await download.path();
 const fs = await import("fs");

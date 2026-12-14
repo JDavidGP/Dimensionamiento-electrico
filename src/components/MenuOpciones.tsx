@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { colores, fuentes } from "../styles/colores.ts";
 import ToggleTema from "./ToggleTema.tsx";
 import PanelCuenta from "./PanelCuenta.tsx";
+import PiePagina from "./PiePagina.tsx";
 import type { useCuenta } from "../hooks/useCuenta.ts";
 
 // Decisión de producto (usuario, 2026-12-07): para la primera versión
@@ -53,12 +54,7 @@ interface MenuOpcionesProps extends PropsCuenta {
  */
 export default function MenuOpciones({ umbralDesbalanceFasesPct, setUmbralDesbalanceFasesPct, ...propsCuenta }: MenuOpcionesProps) {
   const [abierto, setAbierto] = useState(false);
-  const [panel, setPanel] = useState<"ajustes" | "cuenta" | "ayuda" | null>(null);
-
-  function irAPiePagina() {
-    setAbierto(false);
-    document.getElementById("pie-pagina")?.scrollIntoView({ behavior: "smooth" });
-  }
+  const [panel, setPanel] = useState<"ajustes" | "cuenta" | "ayuda" | "acerca" | null>(null);
 
   const botonMenu: CSSProperties = {
     width: 32,
@@ -124,14 +120,17 @@ export default function MenuOpciones({ umbralDesbalanceFasesPct, setUmbralDesbal
           <button type="button" style={itemMenu} onClick={() => { setPanel("ayuda"); setAbierto(false); }}>
             Ayuda
           </button>
-          <button type="button" style={itemMenu} onClick={irAPiePagina}>
-            Privacidad y responsabilidad
+          <button type="button" style={itemMenu} onClick={() => { setPanel("acerca"); setAbierto(false); }}>
+            Acerca de
           </button>
         </div>
       )}
 
       {panel && (
-        <PanelModal titulo={panel === "ajustes" ? "Ajustes" : panel === "cuenta" ? "Cuenta" : "Ayuda"} onCerrar={() => setPanel(null)}>
+        <PanelModal
+          titulo={panel === "ajustes" ? "Ajustes" : panel === "cuenta" ? "Cuenta" : panel === "ayuda" ? "Ayuda" : "Acerca de"}
+          onCerrar={() => setPanel(null)}
+        >
           {panel === "ajustes" ? (
             <PanelAjustes
               umbralDesbalanceFasesPct={umbralDesbalanceFasesPct}
@@ -139,8 +138,10 @@ export default function MenuOpciones({ umbralDesbalanceFasesPct, setUmbralDesbal
             />
           ) : panel === "cuenta" ? (
             <PanelCuenta {...propsCuenta} />
-          ) : (
+          ) : panel === "ayuda" ? (
             <PanelAyuda />
+          ) : (
+            <PiePagina />
           )}
         </PanelModal>
       )}
@@ -260,8 +261,7 @@ function PanelAyuda() {
         advertencia (revisar) · <span style={{ color: colores.error }}>●</span> error (dato faltante o inválido).
       </p>
       <p style={parrafo}>
-        Para el aviso de responsabilidad legal y la nota de privacidad, ver el pie de página de la aplicación (menú
-        → "Privacidad y responsabilidad").
+        Para el aviso de responsabilidad legal y la nota de privacidad, ver el menú → "Acerca de".
       </p>
     </div>
   );

@@ -109,6 +109,8 @@ const textoAreaTrasClickVacio = await panelPlano.locator("div", { hasText: /m² 
 assert(textoAreaTrasClickVacio === textoArea1, "Arrastrar desde un punto FUERA de cualquier ambiente no mueve nada");
 
 // --- 5. Persistencia: guardar y reabrir conserva el ambiente generado+movido ---
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
+await page.waitForTimeout(100);
 const [descarga] = await Promise.all([
   page.waitForEvent("download"),
   page.getByRole("button", { name: "↓ Guardar (.pdf)" }).click(),
@@ -118,6 +120,7 @@ await descarga.saveAs(rutaDescargada);
 await page.waitForTimeout(200);
 
 await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Archivo ▾", exact: true }).click();
 await page.locator("label", { hasText: "Abrir" }).locator('input[type="file"]').setInputFiles(rutaDescargada);
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Esquemas", exact: true }).click();
