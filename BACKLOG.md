@@ -1087,3 +1087,49 @@ Windows (.exe) queda pendiente, sin empezar.
   para no perderlo de vista, se retoma el día que haya demanda real
   (criterio explícito del propio usuario: no construir esto a ciegas).
 
+### 20. Repensar el flujo Diagrama/Plano — eliminar "Diagrama sobre plano", agregar "Diagrama multifilar" — IDEA SIN DESARROLLAR
+- **De dónde salió:** usuario, 2026-12-14, idea suelta mientras se
+  trabajaba en otra cosa (el rediseño visual del header/barra) — "se me
+  ocurrió una idea interesante", explícitamente pedido solo ANOTAR acá
+  antes de seguir con lo que estaba en curso, no implementar todavía.
+- **La idea, tal como la planteó:** eliminar la sub-pestaña "Diagrama
+  sobre plano" (hoy existe, `VistaCombinadaEsquemas.tsx` — vista de solo
+  lectura que superpone el Plano con sus conexiones de diagrama). El
+  flujo de trabajo pasaría a ser, en este orden: **Diagrama unifilar →
+  Diagrama multifilar → Plano**. Trabajando desde el Diagrama unifilar
+  (más el multifilar nuevo) se podría "validar de una vez" el Plano —
+  y con eso ya no haría falta la idea pendiente de "conexión de empalme
+  dentro del Plano" (el editor de conexión interna nivel 2 del item 6,
+  hoy pospuesto — ver más arriba: "qué conductor de cada ducto entrante
+  continúa hacia cuál saliente").
+- **Qué NO existe todavía y hay que diseñar antes de tocar código:**
+  - **"Diagrama multifilar" es un concepto nuevo, no construido.** Hoy
+    solo existe el Diagrama **unifilar** (una línea por circuito,
+    documental — ARCHITECTURE.md §9). Qué es exactamente un diagrama
+    "multifilar" en DEC (¿una línea POR CONDUCTOR real — fases, neutro,
+    tierra — en vez de una sola por circuito?), qué dibuja, de dónde
+    saca esos datos y cómo se relaciona con el modelo canónico
+    (circuitos/equipos/tableros) — nada de esto está definido.
+  - **Qué significa "validar el Plano" desde los diagramas** tampoco
+    está definido: ¿validar qué, contra qué regla, con qué resultado
+    visible para el instalador? Sin esto concretado no se puede ni
+    estimar el tamaño del trabajo.
+  - **Por qué dejaría de hacer falta la conexión de empalme interna**
+    — la conexión entre la validación por diagrama y por qué eso
+    reemplaza específicamente esa idea (y no otra cosa del Plano)
+    tampoco se explicó todavía; a confirmar con el usuario cuando se
+    retome.
+  - Eliminar "Diagrama sobre plano" es borrar una función YA
+    construida y en producción (no un pendiente) — antes de tocarla
+    hace falta una confirmación explícita aparte, no alcanza con esta
+    nota.
+- **Regla de arquitectura que cualquier diseño de esto tiene que
+  respetar** (ARCHITECTURE.md, "anti-bucle tabla ↔ diagrama"): el
+  Diagrama y el Plano son VISTAS sobre el modelo canónico, nunca una
+  copia paralela de datos eléctricos — un "Diagrama multifilar" nuevo
+  no puede ser la excepción.
+- **Qué falta:** todo — esto es una idea de producto recién anotada,
+  sin AskUserQuestion todavía sobre ninguno de los puntos de arriba. No
+  arrancar a programar nada de esto sin pasar primero por esas
+  preguntas.
+
