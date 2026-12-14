@@ -56,8 +56,16 @@ interface SeccionFormularioProps {
   // flotante un punto concreto adónde hacer scroll, sin que esta
   // sección necesite saber nada de quién la llama.
   contenedorRef?: RefObject<HTMLDivElement>;
+  // className opcional para el contenido (usuario, 2026-12-14:
+  // ".circuitos-form-scroll", scroll propio en celular) — se aplica
+  // AL MISMO div que ya existía acá, nunca agregando un nivel nuevo:
+  // un <div> extra alrededor de los children corrió 1 nivel el "6
+  // ancestros arriba" que test_layout_mobile_general_ui.mjs ya daba
+  // por hecho para encontrar la tarjeta (bug real encontrado así,
+  // 2026-12-14 — ver REGISTRO_DE_CAMBIOS.md).
+  claseContenido?: string;
 }
-function SeccionFormulario({ titulo, abierto, onToggle, children, contenedorRef }: SeccionFormularioProps) {
+function SeccionFormulario({ titulo, abierto, onToggle, children, contenedorRef, claseContenido }: SeccionFormularioProps) {
   return (
     <div ref={contenedorRef} style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: abierto ? 18 : "10px 18px" }}>
       <button
@@ -68,7 +76,7 @@ function SeccionFormulario({ titulo, abierto, onToggle, children, contenedorRef 
         <span style={{ fontSize: 10 }}>{abierto ? "▾" : "▸"}</span>
         {titulo}
       </button>
-      {abierto && <div style={{ marginTop: 12 }}>{children}</div>}
+      {abierto && <div className={claseContenido} style={{ marginTop: 12 }}>{children}</div>}
     </div>
   );
 }
@@ -339,7 +347,7 @@ export default function App() {
            adicional: ningún contenido debería poder "escaparse"
            horizontalmente de la app, pase lo que pase adentro. */
         @media (max-width: 680px) {
-          .circuitos-grid { grid-template-columns: 1fr !important; }
+          .circuitos-grid { grid-template-columns: 1fr !important; padding-top: 56px !important; }
         }
 
         /* Lista de circuitos con su propio scroll acotado en celular
@@ -353,6 +361,59 @@ export default function App() {
            vertical y no hace falta. */
         @media (max-width: 680px) {
           .circuitos-lista-scroll { max-height: 60vh; overflow-y: auto; }
+        }
+
+        /* "Datos del circuito"/"Datos del equipo" con su propio scroll
+           acotado en celular (usuario, 2026-12-14: "una vez llenado x
+           dato tengo que volver a subir hasta arriba... arruina el
+           ritmo de trabajo", eligió "pantalla completa cada
+           formulario") — MISMO criterio que .circuitos-lista-scroll de
+           arriba (una "cajita" con su propio scroll en vez de que la
+           PÁGINA entera crezca): acá, bien alto (70vh, casi toda la
+           pantalla) para que de verdad se sienta "a pantalla completa"
+           mientras se llena, sin tener que bajar y subir por TODA la
+           página para llegar a otro campo. Nada cambia en desktop (hay
+           una columna aparte para la tabla, no hace falta). */
+        @media (max-width: 680px) {
+          .circuitos-form-scroll { max-height: 70vh; overflow-y: auto; }
+        }
+
+        /* Barra resumen fija (usuario, 2026-12-14, eligió esta opción
+           sobre "espiar la tabla" o "dejar un resto visible"): mientras
+           se llena un formulario largo en celular (ver
+           .circuitos-form-scroll arriba), esta franja con los mismos 3
+           números que ya muestran las <Metrica> de la columna de
+           resultados (Circuitos/Demanda/Corriente) queda pegada arriba
+           de la pantalla — así se sigue viendo que los datos se van
+           sumando bien sin necesidad de bajar hasta la tabla completa.
+           Oculta en desktop (ahí la columna de resultados ya está
+           siempre a la vista, sería un duplicado).
+
+           position:fixed (no sticky) y renderizada FUERA de
+           TabsViewPager (ver el comentario del botón flotante de
+           "Circuitos y resultados" más abajo) — probado primero con
+           sticky DENTRO de la pestaña y no funcionaba: el panel de cada
+           pestaña tiene overflow:hidden (TabsViewPager.jsx), que para
+           position:sticky also actúa como su "contenedor de scroll" —
+           con la página real desplazándose en la ventana (no en ese
+           div), sticky nunca llegaba a engancharse. top:176px mide el
+           alto real de header+barra+pestañas en celular (medido con
+           Playwright) — si esa franja cambia de alto hay que
+           remedirlo acá. */
+        .circuitos-resumen-sticky { display: none; }
+        @media (max-width: 680px) {
+          .circuitos-resumen-sticky {
+            display: flex;
+            position: fixed;
+            top: 176px;
+            left: 0;
+            right: 0;
+            z-index: 15;
+            gap: 10px;
+            padding: 8px 24px;
+            background: ${colores.bg};
+            border-bottom: 1px solid ${colores.border};
+          }
         }
 
         /* Mismo bug, mismo arreglo, pestaña Plano (usuario, celular,
@@ -594,59 +655,61 @@ export default function App() {
             contenido: (
               <div className="circuitos-grid" style={{ padding: "20px 24px", display: "grid", gap: 20, gridTemplateColumns: "minmax(280px, 340px) 1fr", alignItems: "start" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  <SeccionFormulario
-                    titulo={editandoCircuitoId ? "Editando circuito" : "Datos del circuito"}
-                    abierto={mostrarFormCircuito}
-                    onToggle={() => setMostrarFormCircuito(!mostrarFormCircuito)}
-                    contenedorRef={refFormCircuito}
-                  >
-                    <FormularioCircuito
-                      form={formCircuito}
-                      setForm={setFormCircuito}
-                      onGuardar={guardarCircuito}
-                      onCancelar={cancelarEdicionCircuito}
-                      error={errorCircuito}
-                      editando={editandoCircuitoId}
-                      normativaActiva={normativaActiva}
-                      tipoInstalacion={tipoInstalacion}
-                      onCambiarFases={cambiarFasesCircuito}
+                    <SeccionFormulario
+                      titulo={editandoCircuitoId ? "Editando circuito" : "Datos del circuito"}
+                      abierto={mostrarFormCircuito}
+                      onToggle={() => setMostrarFormCircuito(!mostrarFormCircuito)}
+                      contenedorRef={refFormCircuito}
+                      claseContenido="circuitos-form-scroll"
+                    >
+                      <FormularioCircuito
+                        form={formCircuito}
+                        setForm={setFormCircuito}
+                        onGuardar={guardarCircuito}
+                        onCancelar={cancelarEdicionCircuito}
+                        error={errorCircuito}
+                        editando={editandoCircuitoId}
+                        normativaActiva={normativaActiva}
+                        tipoInstalacion={tipoInstalacion}
+                        onCambiarFases={cambiarFasesCircuito}
+                      />
+                    </SeccionFormulario>
+
+                    <SeccionFormulario
+                      titulo={editandoEquipoId ? "Editando equipo" : "Datos del equipo"}
+                      abierto={mostrarFormEquipo}
+                      onToggle={() => setMostrarFormEquipo(!mostrarFormEquipo)}
+                      contenedorRef={refFormEquipo}
+                      claseContenido="circuitos-form-scroll"
+                    >
+                      <FormularioEquipo
+                        form={formEquipo}
+                        setForm={setFormEquipo}
+                        onGuardar={guardarEquipo}
+                        onCancelar={cancelarEdicionEquipo}
+                        error={errorEquipo}
+                        editando={editandoEquipoId}
+                        circuitoActivo={circuitoActivo}
+                        normativaActiva={normativaActiva}
+                      />
+                    </SeccionFormulario>
+
+                    <ImportarEquiposTexto
+                      onPrevisualizar={previsualizarImportacionEquipos}
+                      onConfirmar={confirmarImportacionEquipos}
                     />
-                  </SeccionFormulario>
 
-                  <SeccionFormulario
-                    titulo={editandoEquipoId ? "Editando equipo" : "Datos del equipo"}
-                    abierto={mostrarFormEquipo}
-                    onToggle={() => setMostrarFormEquipo(!mostrarFormEquipo)}
-                    contenedorRef={refFormEquipo}
-                  >
-                    <FormularioEquipo
-                      form={formEquipo}
-                      setForm={setFormEquipo}
-                      onGuardar={guardarEquipo}
-                      onCancelar={cancelarEdicionEquipo}
-                      error={errorEquipo}
-                      editando={editandoEquipoId}
-                      circuitoActivo={circuitoActivo}
-                      normativaActiva={normativaActiva}
-                    />
-                  </SeccionFormulario>
-
-                  <ImportarEquiposTexto
-                    onPrevisualizar={previsualizarImportacionEquipos}
-                    onConfirmar={confirmarImportacionEquipos}
-                  />
-
-                  <CalcularIluminacionGeneral normativaActiva={normativaActiva} onCrear={(areaM2) => crearCircuitoIluminacionGeneral(areaM2, normativaActiva)} />
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-                    <Metrica label="Circuitos" valor={circuitos.length} />
-                    <Metrica label="Demanda" valor={`${totales.potenciaTotal.toFixed(0)} W`} />
-                    <Metrica label="Corriente diseño" valor={`${totales.corrienteTotal.toFixed(2)} A`} />
+                    <CalcularIluminacionGeneral normativaActiva={normativaActiva} onCrear={(areaM2) => crearCircuitoIluminacionGeneral(areaM2, normativaActiva)} />
                   </div>
 
-                  <TablaResultados
+                  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+                      <Metrica label="Circuitos" valor={circuitos.length} />
+                      <Metrica label="Demanda" valor={`${totales.potenciaTotal.toFixed(0)} W`} />
+                      <Metrica label="Corriente diseño" valor={`${totales.corrienteTotal.toFixed(2)} A`} />
+                    </div>
+
+                    <TablaResultados
                     circuitos={circuitos}
                     resultados={resultadosParaTabla}
                     equiposDe={equiposDe}
@@ -896,6 +959,26 @@ export default function App() {
           },
         ]}
       />
+
+      {/* Barra resumen fija de "Circuitos y resultados" en celular (ver
+          .circuitos-resumen-sticky en el <style> de arriba para el
+          porqué de position:fixed en vez de sticky) — mismo motivo que
+          el botón flotante de abajo para vivir FUERA de TabsViewPager:
+          su transform de swipe convertiría un position:fixed interno en
+          relativo a ESE transform, no a la ventana real. */}
+      {pestanaActiva === "circuitos" && (
+        <div className="circuitos-resumen-sticky">
+          <span style={{ fontSize: 11.5, color: colores.textDim }}>
+            <strong style={{ color: colores.textMain }}>{circuitos.length}</strong> circuito{circuitos.length === 1 ? "" : "s"}
+          </span>
+          <span style={{ fontSize: 11.5, color: colores.textDim }}>
+            <strong style={{ color: colores.textMain }}>{totales.potenciaTotal.toFixed(0)}</strong> W
+          </span>
+          <span style={{ fontSize: 11.5, color: colores.textDim }}>
+            <strong style={{ color: colores.textMain }}>{totales.corrienteTotal.toFixed(2)}</strong> A
+          </span>
+        </div>
+      )}
 
       {/* Botón flotante de "Circuitos y resultados" (usuario, 2026-12-12:
           "tedioso bajar hasta abajo y volver a subir... botones que
