@@ -20,9 +20,16 @@ interface HeaderProps extends PropsCuenta {
 // ambos temas, así que cambia de tono junto con el resto de la UI al
 // alternar tema. Los 3 símbolos elegidos son justo los 3 bloques del
 // modelo de DEC: tablero, circuito (protección) y equipo (carga).
+//
+// Usuario, 2026-12-20, viendo el resultado: "los símbolos deberían
+// estar debajo del acrónimo, es el logo del programa" — el logo es el
+// CONJUNTO "DEC" + símbolos como un bloque vertical (acrónimo arriba,
+// símbolos abajo), no 2 elementos sueltos lado a lado. Tamaño más chico
+// que antes (24 en vez de 30) porque ahora compite por espacio vertical
+// con el título, no horizontal.
 function Marca() {
-  const tamano = 30;
-  const paso = 32;
+  const tamano = 24;
+  const paso = 26;
   return (
     <svg width={paso * 2 + tamano} height={tamano} viewBox={`0 0 ${paso * 2 + tamano} ${tamano}`} style={{ flexShrink: 0 }} aria-hidden="true">
       <SimboloDiagrama tipo="tablero_electrico" x={0} y={0} size={tamano} color={colores.copper} />
@@ -36,17 +43,16 @@ function Marca() {
 // gusta... quiero ver todo completo a pantalla sin tener que moverte
 // abajo") — antes eran 3 líneas de texto (título + 2 párrafos
 // descriptivos) en su propia franja con borde propio, separada de
-// BarraProyecto por otro borde más. Ahora es UNA fila: la marca (antes
-// solo texto "DEC", nunca había logo en pantalla) + título + la única
-// línea que de verdad importa mantener (el aviso de "orientativo", por
-// seguridad — el resto de la explicación ya vive en el menú "Ayuda").
-// El menú ⋮ pasa de position:absolute a formar parte del mismo flex
-// row, para no depender de un contenedor con altura fija.
+// BarraProyecto por otro borde más. Ahora es el logo (DEC + símbolos,
+// apilados — ver nota de Marca arriba) + la única línea que de verdad
+// importa mantener (el aviso de "orientativo", por seguridad — el
+// resto de la explicación ya vive en el menú "Ayuda"). El menú ⋮ pasa
+// de position:absolute a formar parte del mismo flex row, para no
+// depender de un contenedor con altura fija.
 export default function Header({ umbralDesbalanceFasesPct, setUmbralDesbalanceFasesPct, ...propsCuenta }: HeaderProps) {
   return (
     <div style={{ padding: "14px 24px 10px 24px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <Marca />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1
             style={{
@@ -55,12 +61,16 @@ export default function Header({ umbralDesbalanceFasesPct, setUmbralDesbalanceFa
               fontSize: 22,
               letterSpacing: "0.02em",
               margin: 0,
+              lineHeight: 1,
               color: colores.textMain,
             }}
           >
             DEC
           </h1>
-          <p style={{ color: colores.warn, fontSize: 11.5, margin: "2px 0 0 0" }}>
+          <div style={{ marginTop: 4 }}>
+            <Marca />
+          </div>
+          <p style={{ color: colores.warn, fontSize: 11.5, margin: "4px 0 0 0" }}>
             ⚠ Resultados orientativos — verificar antes de instalar.
           </p>
         </div>
