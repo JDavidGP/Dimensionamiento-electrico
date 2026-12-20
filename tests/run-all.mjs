@@ -84,12 +84,27 @@ const PRUEBAS_IA_LOCAL_OCULTA = new Set([
   "test_importar_pdf_reset_truncado.mjs",
 ]);
 
+// Misma lógica, para "Diagrama sobre plano" (VistaCombinadaEsquemas) —
+// OCULTA desde `MOSTRAR_DIAGRAMA_SOBRE_PLANO = false` en App.tsx
+// (usuario, 2026-12-20, BACKLOG.md item 20: "ocultar Diagrama sobre
+// plano y poner multifilar en su lugar"). El componente y la prueba
+// de UI siguen intactos — solo no hay botón "Diagrama sobre plano" en
+// la UI para que esta prueba lo encuentre. La prueba PURA del overlay
+// (test_plano_overlay_diagrama.mjs, sin UI) sigue corriendo normal.
+const PRUEBAS_DIAGRAMA_SOBRE_PLANO_OCULTA = new Set(["test_plano_overlay_diagrama_ui.mjs"]);
+
 async function main() {
   const filtro = process.env.TEST_FILTER || "";
   const todasLasPruebas = readdirSync(DIR).filter(
-    (f) => f.startsWith("test_") && f.endsWith(".mjs") && f.includes(filtro) && !PRUEBAS_IA_LOCAL_OCULTA.has(f)
+    (f) =>
+      f.startsWith("test_") &&
+      f.endsWith(".mjs") &&
+      f.includes(filtro) &&
+      !PRUEBAS_IA_LOCAL_OCULTA.has(f) &&
+      !PRUEBAS_DIAGRAMA_SOBRE_PLANO_OCULTA.has(f)
   );
-  console.log(`Encontradas ${todasLasPruebas.length} pruebas (${PRUEBAS_IA_LOCAL_OCULTA.size} excluidas: dependen de la UI de Importar PDF con IA local, oculta a propósito — ver nota arriba).`);
+  const totalExcluidas = PRUEBAS_IA_LOCAL_OCULTA.size + PRUEBAS_DIAGRAMA_SOBRE_PLANO_OCULTA.size;
+  console.log(`Encontradas ${todasLasPruebas.length} pruebas (${totalExcluidas} excluidas: UI de Importar PDF con IA local y de "Diagrama sobre plano", ambas ocultas a propósito — ver notas arriba).`);
 
   console.log(`Levantando "vite preview" en el puerto ${PUERTO} (requiere haber corrido "npm run build" antes)...`);
   const servidor = spawn("npx", ["vite", "preview", "--port", PUERTO, "--strictPort"], {

@@ -19,6 +19,7 @@ import InformeTecnico from "./components/InformeTecnico.tsx";
 import PanelDirectorio from "./components/PanelDirectorio.tsx";
 import PlanoInteligente from "./components/PlanoInteligente.tsx";
 import VistaCombinadaEsquemas from "./components/VistaCombinadaEsquemas.tsx";
+import DiagramaMultifilar from "./components/DiagramaMultifilar.tsx";
 import TabsViewPager from "./components/TabsViewPager.tsx";
 import SubTabs from "./components/SubTabs.tsx";
 import { useCircuitos } from "./hooks/useCircuitos.ts";
@@ -34,6 +35,19 @@ import { OPCIONES_TIPO_INSTALACION, TIPOS_INSTALACION } from "./shared/constants
 // intactos (nunca se tocan ni se borran) — esto solo deja de OFRECERLA;
 // se reactiva cambiando este booleano. Ver BACKLOG.md → "Rumbo a publicación".
 const MOSTRAR_IMPORTAR_PDF_IA = false;
+
+// "Diagrama sobre plano" (VistaCombinadaEsquemas: conexiones ABSTRACTAS
+// del diagrama unifilar superpuestas sobre el plano) queda OCULTA —
+// usuario, 2026-12-20, BACKLOG.md item 20: "vamos con ocultar Diagrama
+// sobre plano y poner multifilar en su lugar" (retoma la idea
+// original: Diagrama unifilar → Diagrama multifilar → Plano). En su
+// lugar, esa sub-pestaña ahora muestra DiagramaMultifilar (cableado
+// FÍSICO real ya trazado en el Plano, coloreado por conductor — ver
+// App.plano.conductoresPorSegmento). El componente viejo, su hook y su
+// prueba quedan intactos (nunca se tocan ni se borran) — esto solo deja
+// de OFRECERLO; se reactiva cambiando este booleano. Mismo patrón que
+// MOSTRAR_IMPORTAR_PDF_IA arriba.
+const MOSTRAR_DIAGRAMA_SOBRE_PLANO = false;
 
 // Sección plegable detrás de un botón — mismo patrón ya usado por
 // ImportarEquiposTexto/CalcularIluminacionGeneral ("plegado por
@@ -283,6 +297,13 @@ export default function App() {
   // sin fusionar sus lienzos (ver SubTabs.jsx). Puramente de presentación,
   // nunca se persiste (mismo criterio que `modo` en PlanoInteligente).
   const [subTabEsquemas, setSubTabEsquemas] = useState(0);
+  // Posición real de cada sub-pestaña derivada/de solo lectura dentro
+  // de "Esquemas" — "diagrama" (0) y "plano" (1) son fijos, pero
+  // "combinada" solo existe cuando MOSTRAR_DIAGRAMA_SOBRE_PLANO está
+  // prendida (ver esa constante arriba), así que la posición de
+  // "multifilar" depende de eso. Nunca hardcodear el índice en el JSX.
+  const indiceCombinada = MOSTRAR_DIAGRAMA_SOBRE_PLANO ? 2 : -1;
+  const indiceMultifilar = MOSTRAR_DIAGRAMA_SOBRE_PLANO ? 3 : 2;
 
   // Plegado de "Nuevo circuito"/"Agregar equipo" en "Circuitos y
   // resultados" (ver SeccionFormulario arriba) — ABIERTOS por defecto
@@ -889,29 +910,59 @@ export default function App() {
                         />
                       ),
                     },
+                    // "Diagrama sobre plano" (VistaCombinadaEsquemas) queda OCULTA
+                    // por defecto — ver MOSTRAR_DIAGRAMA_SOBRE_PLANO arriba — pero el
+                    // componente/sub-pestaña siguen intactos, reactivables con ese
+                    // booleano. "Diagrama multifilar" (abajo) ocupa su lugar.
+                    ...(MOSTRAR_DIAGRAMA_SOBRE_PLANO
+                      ? [
+                          {
+                            id: "combinada",
+                            label: "Diagrama sobre plano",
+                            // A diferencia de "diagrama"/"plano" (editores con estado
+                            // propio que vale la pena conservar al cambiar de sub-pestaña,
+                            // ver la nota de SubTabs.jsx), esta vista es de solo lectura y
+                            // puramente derivada — no monta su <PlanoCanvas> (ni su <svg>)
+                            // salvo que esté activa. Evita un <svg> extra siempre presente
+                            // en el DOM que rompía selectores `svg.last()` de pruebas ya
+                            // existentes de "Plano".
+                            contenido:
+                              subTabEsquemas === indiceCombinada ? (
+                                <VistaCombinadaEsquemas
+                                  planoImagen={planoImagen}
+                                  planoCalibracion={planoCalibracion}
+                                  nodosPlano={nodosPlano}
+                                  segmentosPlano={segmentosPlano}
+                                  habitacionesPlano={habitacionesPlano}
+                                  marcadoresEquipoPlano={marcadoresEquipoPlano}
+                                  nodosDiagrama={nodosDiagrama}
+                                  conexionesDiagrama={conexionesDiagrama}
+                                />
+                              ) : null,
+                          },
+                        ]
+                      : []),
                     {
-                      id: "combinada",
-                      label: "Diagrama sobre plano",
-                      // A diferencia de "diagrama"/"plano" (editores con estado
-                      // propio que vale la pena conservar al cambiar de sub-pestaña,
-                      // ver la nota de SubTabs.jsx), esta vista es de solo lectura y
-                      // puramente derivada — no monta su <PlanoCanvas> (ni su <svg>)
-                      // salvo que esté activa. Evita un <svg> extra siempre presente
-                      // en el DOM que rompía selectores `svg.last()` de pruebas ya
-                      // existentes de "Plano" (que asumían que ESE era el último svg
-                      // de la página, válido mientras solo hubiera 2 sub-pestañas).
-                      contenido: subTabEsquemas === 2 ? (
-                        <VistaCombinadaEsquemas
-                          planoImagen={planoImagen}
-                          planoCalibracion={planoCalibracion}
-                          nodosPlano={nodosPlano}
-                          segmentosPlano={segmentosPlano}
-                          habitacionesPlano={habitacionesPlano}
-                          marcadoresEquipoPlano={marcadoresEquipoPlano}
-                          nodosDiagrama={nodosDiagrama}
-                          conexionesDiagrama={conexionesDiagrama}
-                        />
-                      ) : null,
+                      id: "multifilar",
+                      label: "Diagrama multifilar",
+                      // Mismo criterio de montaje perezoso que "combinada" arriba
+                      // (solo lectura, puramente derivada del Plano real — nunca un
+                      // modelo de datos nuevo, ver App.plano.conductoresPorSegmento).
+                      contenido:
+                        subTabEsquemas === indiceMultifilar ? (
+                          <DiagramaMultifilar
+                            planoImagen={planoImagen}
+                            planoCalibracion={planoCalibracion}
+                            nodosPlano={nodosPlano}
+                            segmentosPlano={segmentosPlano}
+                            habitacionesPlano={habitacionesPlano}
+                            marcadoresEquipoPlano={marcadoresEquipoPlano}
+                            rutasConductorPlano={rutasConductorPlano}
+                            circuitos={circuitos}
+                            tableros={tableros}
+                            normativaActiva={normativaActiva}
+                          />
+                        ) : null,
                     },
                   ]}
                 />

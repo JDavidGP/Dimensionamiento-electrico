@@ -1189,10 +1189,24 @@ Windows (.exe) queda pendiente, sin empezar.
   (`HEX_POR_NOMBRE_COLOR` en PlanoCanvas.tsx) es solo para PINTAR el
   nombre ya verificado, nunca una cita normativa en sí misma. Prueba:
   `tests/test_plano_multifilar.mjs`.
+- **RESUELTO — "Diagrama sobre plano" ocultado, "Diagrama multifilar"
+  en su lugar (usuario, 2026-12-20: "vamos con ocultar Diagrama sobre
+  plano y poner multifilar en su lugar"):** nueva constante
+  `MOSTRAR_DIAGRAMA_SOBRE_PLANO = false` en App.tsx, mismo patrón que
+  `MOSTRAR_IMPORTAR_PDF_IA` — `VistaCombinadaEsquemas.tsx` y su prueba
+  de UI quedan intactos (reactivables con ese booleano), solo dejan de
+  ofrecerse. La sub-pestaña "Esquemas" → 3er slot ahora es
+  `DiagramaMultifilar.tsx` (componente nuevo, mismo molde que
+  `VistaCombinadaEsquemas.tsx`: solo lectura, monta `<PlanoCanvas
+  modo="mover">` perezoso — igual criterio anti-`svg.last()` de antes):
+  en vez de superponer las conexiones ABSTRACTAS del diagrama unifilar
+  (lo que hacía la vista vieja), dibuja el PLANO REAL ya trazado con
+  `App.plano.conductoresPorSegmento` resuelto — mismos datos, mismo
+  modelo canónico, nunca una copia paralela. Prueba:
+  `tests/test_plano_multifilar_ui.mjs` (confirma que "Diagrama sobre
+  plano" ya no es un botón visible y que "Diagrama multifilar" dibuja
+  líneas de color reales, no la genérica).
 - **Qué queda pendiente / fuera de esta primera versión:**
-  - Ocultar/reemplazar "Diagrama sobre plano" por este multifilar —
-    el usuario planteó la idea pero no se confirmó como el siguiente
-    paso; `VistaCombinadaEsquemas.tsx` sigue intacto y visible.
   - Separar "Plano" en "Plano de fuerza"/"Plano de luminarias" — idea
     distinta mencionada en la misma conversación, deliberadamente
     pospuesta; debe ser un FILTRO sobre el mismo Plano canónico
