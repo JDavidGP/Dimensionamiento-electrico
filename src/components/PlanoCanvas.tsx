@@ -13,6 +13,7 @@ import type {
 } from "../modules/plano/tipos.ts";
 import type { ImagenPlano } from "../hooks/useCircuitos.ts";
 import type { TransformVista } from "../modules/geometria/vistaZoomPan.ts";
+import type { ColorConductor } from "../modules/normativa/tipos.ts";
 
 // Mismo mapa categoría->color que ya usa DiagramaUnifilar.jsx — un
 // equipo marcado en el plano se ve del mismo color que su nodo en el
@@ -30,6 +31,31 @@ const COLOR_POR_CATEGORIA: Record<string, string> = {
 function colorDeEquipo(tipo: string): string {
   const comp = App.plano.obtenerComponente(tipo);
   return (comp && COLOR_POR_CATEGORIA[comp.categoria]) ?? colores.border;
+}
+
+// Color real (hex) por nombre de conductor — diagrama MULTIFILAR
+// (BACKLOG.md item 20, usuario 2026-12-20). El NOMBRE ("Negro",
+// "Marrón (L1)", ...) es el dato verificado contra normativa (ver
+// Normativa.coloresConductor en modules/normativa/{nec,iec/es}.ts);
+// este mapa es SOLO para poder pintarlo en el canvas, no agrega ni
+// cambia ningún dato normativo. Un nombre no mapeado (normativa futura
+// con un color no listado acá) cae en colores.copper — el genérico que
+// ya usaba el plano antes de este cambio, nunca se inventa un hex.
+const HEX_POR_NOMBRE_COLOR: Record<string, string> = {
+  Negro: "#2b2b2b",
+  "Negro (L2)": "#2b2b2b",
+  Rojo: "#e2493d",
+  Azul: "#2d7fd6",
+  Blanco: "#f2f2ec",
+  Verde: "#2e9e4f",
+  "Verde con franja amarilla": "#2e9e4f",
+  "Desnudo (sin aislamiento)": "#b5a642",
+  "Marrón (L1)": "#6b4423",
+  "Gris (L3)": "#8a8a8a",
+};
+
+function hexDeColorConductor(c: ColorConductor): string {
+  return HEX_POR_NOMBRE_COLOR[c.color] ?? colores.copper;
 }
 
 // Modos que arrastran un rectángulo de esquina a esquina — mismo gesto
@@ -118,6 +144,8 @@ interface PlanoCanvasProps {
   conexionesDiagrama?: ConexionDiagramaEnPlano[];
   /** Cantidad de circuitos/tableros vinculados que pasan por cada segmento "conductor" (clave: App.plano.conteoVinculosPorSegmento) — BACKLOG.md item 6 Parte A, usuario 2026-12-08. Solo trae claves con count > 0; un segmento ausente no dibuja nada. */
   conteoVinculosPorSegmento?: Record<string, number>;
+  /** Conductores físicos (fase/neutro/tierra) por segmento "conductor", para el diagrama MULTIFILAR (clave: App.plano.conductoresPorSegmento) — BACKLOG.md item 20, usuario 2026-12-20. Un segmento ausente dibuja la línea genérica de siempre, no una lista vacía. */
+  conductoresPorSegmento?: Record<string, ColorConductor[]>;
   onClickImagen?: (puntoImagen: Punto) => void;
   onContextMenuImagen?: (puntoImagen: Punto) => void;
   onClickMarcador?: (marcador: MarcadorEquipoPlano) => void;
@@ -188,6 +216,7 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
     candidatosTriangulacion = [],
     conexionesDiagrama = [],
     conteoVinculosPorSegmento = {},
+    conductoresPorSegmento = {},
     onClickImagen,
     onContextMenuImagen,
     onClickMarcador,
@@ -840,18 +869,60 @@ const PlanoCanvas = forwardRef<PlanoCanvasHandle, PlanoCanvasProps>(function Pla
                 const mostrarMedida = esConductor || !modoQuieto || perteneceAResaltada || perteneceAArrastrando;
                 const etiquetaLargo = etiquetaDeSegmento(a, b, 13, -1);
                 const etiquetaEspesor = etiquetaDeSegmento(a, b, 10, 1);
+                // Conductores físicos (fase/neutro/tierra) de este tramo,
+                // para el diagrama MULTIFILAR (BACKLOG.md item 20, usuario
+                // 2026-12-20) — "mejorar el Plano existente" en vez de una
+                // vista nueva: en lugar de la línea genérica punteada de
+                // siempre, un tramo con vínculos YA confirmados dibuja UNA
+                // línea paralela por cada conductor real, con su color de
+                // normativa (App.plano.conductoresPorSegmento). Un tramo
+                // sin vínculos (o normativa sin esquema de color
+                // verificado) sigue mostrando la línea genérica de antes.
+                const conductoresSegmento = esConductor ? conductoresPorSegmento[claveSegmento] : undefined;
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const largoPx = Math.hypot(dx, dy) || 1;
+                const perpX = -dy / largoPx;
+                const perpY = dx / largoPx;
+                const espaciadoConductor = 2.4 / transformVista.zoom;
                 return (
                   <Fragment key={seg.id}>
-                    <line
-                      x1={a.x}
-                      y1={a.y}
-                      x2={b.x}
-                      y2={b.y}
-                      stroke={enTrazo ? colores.warn : esConductor ? colores.copper : colores.ok}
-                      strokeWidth={esConductor ? grosorLinea * 0.7 : grosorLinea}
-                      strokeDasharray={esConductor ? `${grosorLinea} ${grosorLinea}` : undefined}
-                      strokeLinecap="round"
-                    />
+                    {conductoresSegmento && conductoresSegmento.length > 0 ? (
+                      conductoresSegmento.map((conductor, i) => {
+                        const offset = (i - (conductoresSegmento.length - 1) / 2) * espaciadoConductor;
+                        const ox = perpX * offset;
+                        const oy = perpY * offset;
+                        return (
+                          <Fragment key={i}>
+                            {/* Halo del color de fondo del plano — para que el
+                                conductor se distinga igual en tema claro u
+                                oscuro, incluso si su color real es claro
+                                (ej. "Blanco" para neutro). */}
+                            <line x1={a.x + ox} y1={a.y + oy} x2={b.x + ox} y2={b.y + oy} stroke={colores.bg} strokeWidth={grosorLinea * 0.55} strokeLinecap="round" />
+                            <line
+                              x1={a.x + ox}
+                              y1={a.y + oy}
+                              x2={b.x + ox}
+                              y2={b.y + oy}
+                              stroke={hexDeColorConductor(conductor)}
+                              strokeWidth={grosorLinea * 0.32}
+                              strokeLinecap="round"
+                            />
+                          </Fragment>
+                        );
+                      })
+                    ) : (
+                      <line
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                        stroke={enTrazo ? colores.warn : esConductor ? colores.copper : colores.ok}
+                        strokeWidth={esConductor ? grosorLinea * 0.7 : grosorLinea}
+                        strokeDasharray={esConductor ? `${grosorLinea} ${grosorLinea}` : undefined}
+                        strokeLinecap="round"
+                      />
+                    )}
                     {mostrarMedida && (
                       <text
                         x={etiquetaLargo.x}

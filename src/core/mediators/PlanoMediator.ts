@@ -101,12 +101,15 @@ import {
 } from "../../modules/geometria/index.ts";
 import { CATALOGO_COMPONENTES, CATEGORIAS_COMPONENTE, obtenerComponente, componentesPorCategoria, componentesPorCategoriaPlano } from "../../shared/data/bibliotecaComponentes.ts";
 import { idCortoEquipo } from "../../modules/etiquetado/index.ts";
+import { cantidadFasesDe } from "../../modules/motor/index.ts";
 import { OrigenMediator } from "./OrigenMediator.ts";
+import { NormativaMediator } from "./NormativaMediator.ts";
 import type { NodoPlano, RutaConductorPlano, MarcadorEquipoPlano, Punto, EntidadVinculadaRuta } from "../../modules/plano/tipos.ts";
 import type { Circuito, Equipo } from "../../modules/validacion/tipos.ts";
 import type { Tablero, FuenteEnergia, Transformador } from "../services/DataProvider.ts";
 import type { Diferencial } from "../../modules/diferencial/tipos.ts";
 import type { NodoDiagrama, ConexionDiagrama } from "../../modules/diagrama/tipos.ts";
+import type { ColorConductor } from "../../modules/normativa/tipos.ts";
 
 export const PlanoMediator = {
   RADIO_SNAP_METROS,
@@ -193,6 +196,83 @@ export const PlanoMediator = {
     return ruta.vinculos
       .map((v) => (v.entidadTipo === "circuito" ? circuitos.find((c) => c.id === v.entidadId) : tableros.find((t) => t.id === v.entidadId)))
       .filter((e): e is Circuito | Tablero => Boolean(e));
+  },
+
+  /**
+   * Conductores físicos (fase/neutro/tierra), por color real de la
+   * normativa activa, que le corresponden a cada segmento "conductor"
+   * ya trazado — diagrama MULTIFILAR (BACKLOG.md item 20, usuario
+   * 2026-12-20: "se representa el panel eléctrico con todas sus
+   * protecciones como están conectado y de ahí como se conecta los
+   * circuitos con sus equipos", imágenes de referencia Mega
+   * Tips/Mundo da Elétrica — solo para ilustrar la idea, NUNCA una
+   * fuente normativa). "Mejorar el Plano existente" en vez de una
+   * vista nueva separada — mismo criterio de conteoVinculosPorSegmento
+   * (modules/plano/index.ts): suma TODA ruta cuyo camino incluya el
+   * segmento, pero acá en vez de un número plano se resuelve cada
+   * vínculo a su entidad real para saber CUÁNTOS conductores de cada
+   * color le tocan:
+   *   - circuito: fase = cantidadFasesDe(fases), tomando el color
+   *     L1/L2/L3 de coloresConductor.fases en orden; neutro/tierra =
+   *     circuito.conductoresNeutro/Tierra SOLO si el instalador ya los
+   *     cargó (ver Circuito.conductoresNeutro/Tierra) — si no, no se
+   *     dibuja ninguno, nunca se inventa un valor.
+   *   - tablero: solo fase (cantidadFasesDe(tablero.fases)) — el
+   *     alimentador de un tablero no guarda conductoresNeutro/Tierra
+   *     propios en el modelo hoy, así que ese vínculo no aporta
+   *     neutro/tierra (mismo criterio: no inventar).
+   * Normativa sin coloresConductor verificado (ver
+   * EsquemaColoresConductor) → {} completo, ningún segmento dibuja
+   * colores — igual que memoriaTecnica.resumenMaterialesPorColor.
+   */
+  conductoresPorSegmento({
+    rutas = [],
+    circuitos = [],
+    tableros = [],
+    normativaActiva,
+  }: {
+    rutas?: RutaConductorPlano[];
+    circuitos?: Circuito[];
+    tableros?: Tablero[];
+    normativaActiva?: string | null;
+  } = {}): Record<string, ColorConductor[]> {
+    const esquema = NormativaMediator.obtener(normativaActiva).coloresConductor;
+    if (!esquema) return {};
+    const resultado: Record<string, ColorConductor[]> = {};
+    for (const ruta of rutas) {
+      const conductores: ColorConductor[] = [];
+      for (const vinculo of ruta.vinculos ?? []) {
+        if (vinculo.entidadTipo === "circuito") {
+          const c = circuitos.find((x) => x.id === vinculo.entidadId);
+          if (!c) continue;
+          const nFases = cantidadFasesDe(c.fases ?? "mono");
+          for (let i = 0; i < nFases; i++) {
+            if (esquema.fases[i]) conductores.push(esquema.fases[i]);
+          }
+          const nNeutro = typeof c.conductoresNeutro === "number" ? c.conductoresNeutro : 0;
+          for (let i = 0; i < nNeutro; i++) {
+            if (esquema.neutro) conductores.push(esquema.neutro);
+          }
+          const nTierra = typeof c.conductoresTierra === "number" ? c.conductoresTierra : 0;
+          for (let i = 0; i < nTierra; i++) {
+            if (esquema.tierra[0]) conductores.push(esquema.tierra[0]);
+          }
+        } else {
+          const t = tableros.find((x) => x.id === vinculo.entidadId);
+          if (!t) continue;
+          const nFases = cantidadFasesDe(t.fases ?? "mono");
+          for (let i = 0; i < nFases; i++) {
+            if (esquema.fases[i]) conductores.push(esquema.fases[i]);
+          }
+        }
+      }
+      if (conductores.length === 0) continue;
+      for (let i = 0; i < ruta.nodoIds.length - 1; i++) {
+        const clave = [ruta.nodoIds[i], ruta.nodoIds[i + 1]].sort().join("|");
+        resultado[clave] = (resultado[clave] ?? []).concat(conductores);
+      }
+    }
+    return resultado;
   },
 
   /**

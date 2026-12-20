@@ -1087,7 +1087,7 @@ Windows (.exe) queda pendiente, sin empezar.
   para no perderlo de vista, se retoma el día que haya demanda real
   (criterio explícito del propio usuario: no construir esto a ciegas).
 
-### 20. Repensar el flujo Diagrama/Plano — eliminar "Diagrama sobre plano", agregar "Diagrama multifilar" — IDEA SIN DESARROLLAR
+### 20. Repensar el flujo Diagrama/Plano — eliminar "Diagrama sobre plano", agregar "Diagrama multifilar" — EN PROGRESO (primera versión del multifilar RESUELTA, ver abajo)
 - **De dónde salió:** usuario, 2026-12-14, idea suelta mientras se
   trabajaba en otra cosa (el rediseño visual del header/barra) — "se me
   ocurrió una idea interesante", explícitamente pedido solo ANOTAR acá
@@ -1148,4 +1148,55 @@ Windows (.exe) queda pendiente, sin empezar.
   sin AskUserQuestion todavía sobre ninguno de los puntos de arriba. No
   arrancar a programar nada de esto sin pasar primero por esas
   preguntas.
+- **Dirección elegida (usuario, 2026-12-20, AskUserQuestion):
+  "Mejorar el Plano existente"** — en vez de una vista nueva separada,
+  el Plano YA TRAZA las rutas reales de conductor nodo a nodo
+  (`RutaConductorPlano`) y ya sabe cuántos vínculos (circuitos/
+  tableros) pasan por cada tramo (`conteoVinculosPorSegmento`, item 6
+  Parte A) — el multifilar es "lo mismo pero resuelto a conductores
+  reales en vez de a un número". Esto resolvió también el punto
+  pendiente de arriba ("de dónde sale el dato de conexión física
+  interna del tablero"): NO hace falta ese dato para esta primera
+  versión — el multifilar se queda en el tramo circuito/tablero→
+  equipo, igual que el resto del Plano; el cableado INTERNO del
+  tablero (terminal de breaker a barra) sigue sin modelarse, sin
+  inventar un dato que el usuario no cargó.
+- **RESUELTO — primera versión implementada (2026-12-20):**
+  `App.plano.conductoresPorSegmento({rutas, circuitos, tableros,
+  normativaActiva})` (PlanoMediator.ts) resuelve cada vínculo de cada
+  ruta a su circuito/tablero real y arma, por segmento, la lista de
+  conductores físicos reales con su color de
+  `Normativa.coloresConductor` (dato YA verificado contra NEC
+  200.6/250.119 e IEC 60445, no uno nuevo inventado para esto):
+  - circuito: fase = `cantidadFasesDe(fases)` colores L1/L2/L3; neutro/
+    tierra SOLO si `circuito.conductoresNeutro/Tierra` ya está cargado
+    (si no, no se dibuja — no se inventa un valor que el instalador no
+    confirmó).
+  - tablero: solo fase (`cantidadFasesDe(tablero.fases)`) — el
+    alimentador de un tablero no guarda conductoresNeutro/Tierra
+    propios en el modelo hoy, así que ese vínculo no aporta neutro ni
+    tierra (mismo criterio: no inventar).
+  - Normativa sin `coloresConductor` verificado → `{}`, ningún tramo
+    dibuja colores (hoy no aplica a ninguna normativa del catálogo,
+    es defensivo para una futura).
+  `PlanoCanvas.tsx` dibuja, por cada tramo con conductores resueltos,
+  UNA línea paralela por conductor (offset perpendicular al segmento,
+  con un halo del color de fondo del Plano para que se distinga en
+  tema claro u oscuro) en vez de la línea genérica punteada de antes;
+  un tramo sin vínculos (o sin esquema de color) sigue con la línea
+  genérica — automático, sin un toggle nuevo (mismo criterio que la
+  insignia "N×" de conteoVinculosPorSegmento). Mapa color→hex
+  (`HEX_POR_NOMBRE_COLOR` en PlanoCanvas.tsx) es solo para PINTAR el
+  nombre ya verificado, nunca una cita normativa en sí misma. Prueba:
+  `tests/test_plano_multifilar.mjs`.
+- **Qué queda pendiente / fuera de esta primera versión:**
+  - Ocultar/reemplazar "Diagrama sobre plano" por este multifilar —
+    el usuario planteó la idea pero no se confirmó como el siguiente
+    paso; `VistaCombinadaEsquemas.tsx` sigue intacto y visible.
+  - Separar "Plano" en "Plano de fuerza"/"Plano de luminarias" — idea
+    distinta mencionada en la misma conversación, deliberadamente
+    pospuesta; debe ser un FILTRO sobre el mismo Plano canónico
+    (extender "capas visibles"), nunca una segunda fuente de datos.
+  - El cableado interno del tablero (qué borne de qué breaker conecta
+    a qué conductor) sigue sin modelarse — ver punto de arriba.
 

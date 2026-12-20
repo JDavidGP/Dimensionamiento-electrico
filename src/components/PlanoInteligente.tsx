@@ -418,6 +418,15 @@ export default function PlanoInteligente({
   // para dibujarlo, nunca un dato propio del segmento.
   const conteoVinculosPorSegmento = useMemo(() => App.plano.conteoVinculosPorSegmento(rutasConductorPlano), [rutasConductorPlano]);
 
+  // Conductores físicos (fase/neutro/tierra) por segmento, para el
+  // diagrama MULTIFILAR sobre el Plano (BACKLOG.md item 20, usuario
+  // 2026-12-20) — mismo criterio que conteoVinculosPorSegmento arriba,
+  // puramente derivado de las rutas/vínculos ya existentes.
+  const conductoresPorSegmento = useMemo(
+    () => App.plano.conductoresPorSegmento({ rutas: rutasConductorPlano, circuitos, tableros, normativaActiva }),
+    [rutasConductorPlano, circuitos, tableros, normativaActiva]
+  );
+
   // Detalle por ducto de cada caja de empalme (BACKLOG.md item 6,
   // Parte B simplificada) — a diferencia de entidadesPorCajaEmpalme
   // (lista plana, ya viene como prop), esto agrupa por CADA ruta que
@@ -1714,6 +1723,7 @@ export default function PlanoInteligente({
           habitacionResaltadaId={habitacionResaltadaId}
           etiquetaCircuitoPorMarcadorId={etiquetaCircuitoPorMarcadorId}
           conteoVinculosPorSegmento={conteoVinculosPorSegmento}
+          conductoresPorSegmento={conductoresPorSegmento}
           escalaMetrosPorPixel={planoCalibracion?.escalaMetrosPorPixel ?? null}
           puntosGuiaPendientes={
             modo === "perspectiva"
