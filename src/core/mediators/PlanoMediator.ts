@@ -276,6 +276,88 @@ export const PlanoMediator = {
   },
 
   /**
+   * "Fuerza" vs "luminarias" de un marcador de equipo — filtro de capas
+   * del Plano (usuario, 2026-12-20, BACKLOG.md item 20: "separar
+   * plano de fuerza y plano de luminarias"). Nunca un dato nuevo: usa
+   * el MISMO tipo/categoría del catálogo de componentes que ya existe
+   * (shared/data/bibliotecaComponentes.ts):
+   *   - categoría "carga": un tipo que empieza con "luminaria"
+   *     (luminaria/luminaria_conmutada/luminaria_cascada) -> "luminarias";
+   *     el resto (contacto/motor/calefactor/termotanque/
+   *     aire_acondicionado/carga_especial) -> "fuerza".
+   *   - categoría "control" (cualquier interruptor) CON
+   *     `controlaMarcadorIds` ya cargado -> "luminarias" — ese campo
+   *     SOLO referencia marcadores de luminaria (ver su comentario en
+   *     modules/plano/tipos.ts), nunca hace falta resolver el otro
+   *     extremo. Sin vínculo todavía -> null (sin clasificar).
+   *   - el resto (fuente/medicion_proteccion/distribución/
+   *     arquitectura) -> null, SIEMPRE visible bajo cualquier filtro:
+   *     panel, tableros, cajas de empalme, paredes, puertas y ventanas
+   *     son infraestructura compartida, nunca de una sola categoría.
+   */
+  categoriaEquipoDeMarcador(marcador: { tipo: string; controlaMarcadorIds?: string[] }): "luminarias" | "fuerza" | null {
+    const comp = obtenerComponente(marcador.tipo);
+    if (!comp) return null;
+    if (comp.categoria === "control") return (marcador.controlaMarcadorIds?.length ?? 0) > 0 ? "luminarias" : null;
+    if (comp.categoria !== "carga") return null;
+    return marcador.tipo.startsWith("luminaria") ? "luminarias" : "fuerza";
+  },
+
+  /**
+   * Misma categoría ("fuerza"/"luminarias") que categoriaEquipoDeMarcador,
+   * pero resuelta por SEGMENTO de conductor — para que el filtro de
+   * capas también oculte/muestre el TRAMO que lleva a esos equipos, no
+   * solo su símbolo. Un segmento solo se clasifica cuando TODOS los
+   * equipos reales detrás de los vínculos de su ruta caen en la MISMA
+   * categoría (circuito con marcadores mixtos, sin marcador todavía, o
+   * vínculo a un TABLERO — su alimentador reparte a circuitos mixtos
+   * por definición) -> sin clasificar, el segmento queda SIEMPRE
+   * visible (mismo criterio "nunca ocultar un dato que no se puede
+   * clasificar con certeza" del resto de la app).
+   */
+  categoriaSegmentosPorRuta({
+    rutas = [],
+    circuitos: _circuitos = [],
+    equipos = [],
+    marcadores = [],
+  }: {
+    rutas?: RutaConductorPlano[];
+    circuitos?: Circuito[];
+    equipos?: Equipo[];
+    marcadores?: MarcadorEquipoPlano[];
+  } = {}): Record<string, "luminarias" | "fuerza"> {
+    const categoriasPorClave: Record<string, Set<"luminarias" | "fuerza" | null>> = {};
+    for (const ruta of rutas) {
+      const categoriasRuta = new Set<"luminarias" | "fuerza" | null>();
+      for (const vinculo of ruta.vinculos ?? []) {
+        if (vinculo.entidadTipo !== "circuito") {
+          categoriasRuta.add(null);
+          continue;
+        }
+        const idsEquiposDelCircuito = new Set(equipos.filter((e) => e.circuitoId === vinculo.entidadId).map((e) => e.id));
+        const marcadoresDelCircuito = marcadores.filter((m) => m.entidadId && idsEquiposDelCircuito.has(m.entidadId));
+        if (marcadoresDelCircuito.length === 0) {
+          categoriasRuta.add(null);
+          continue;
+        }
+        for (const m of marcadoresDelCircuito) categoriasRuta.add(this.categoriaEquipoDeMarcador(m));
+      }
+      const categoriaRuta: "luminarias" | "fuerza" | null = categoriasRuta.size === 1 ? [...categoriasRuta][0] : null;
+      for (let i = 0; i < ruta.nodoIds.length - 1; i++) {
+        const clave = [ruta.nodoIds[i], ruta.nodoIds[i + 1]].sort().join("|");
+        (categoriasPorClave[clave] ??= new Set()).add(categoriaRuta);
+      }
+    }
+    const resultado: Record<string, "luminarias" | "fuerza"> = {};
+    for (const [clave, categorias] of Object.entries(categoriasPorClave)) {
+      if (categorias.size !== 1) continue;
+      const [categoria] = categorias;
+      if (categoria === "luminarias" || categoria === "fuerza") resultado[clave] = categoria;
+    }
+    return resultado;
+  },
+
+  /**
    * Para cada marcador "caja_empalme", qué circuitos/tableros tienen
    * una ruta YA VINCULADA cuyo camino pasa por el nodo más cercano a
    * esa caja — usuario, 2026-11-26, retomando el punto dejado

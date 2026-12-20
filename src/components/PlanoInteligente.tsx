@@ -271,7 +271,15 @@ export default function PlanoInteligente({
   // antes de pasarle los datos a PlanoCanvas (que sigue sin saber nada
   // de "capas" — solo dibuja lo que recibe, mismo patrón que
   // nodoIdsTrazoActual/paredesCandidatas). Todas activas por defecto.
-  const [capasVisibles, setCapasVisibles] = useState({ fondo: true, pared: true, conductor: true, equipos: true });
+  // "fuerza"/"luminarias" — usuario, 2026-12-20, BACKLOG.md item 20:
+  // "separar plano de fuerza y plano de luminarias". Ambas en true por
+  // defecto = "ver todas las instalaciones" (la opción que el usuario
+  // explícitamente quería conservar) sale gratis con los 2 toggles
+  // prendidos, sin un 3er modo especial. Filtran equipos de categoría
+  // "carga" (no luminaria -> fuerza; luminaria* -> luminarias) y sus
+  // interruptores asociados — panel/tableros/cajas de empalme/
+  // arquitectura NUNCA se filtran (ver categoriaEquipoDeMarcador).
+  const [capasVisibles, setCapasVisibles] = useState({ fondo: true, pared: true, conductor: true, equipos: true, fuerza: true, luminarias: true });
 
   // Calibración: null, [puntoA], o [puntoA, puntoB] (ahí se muestra el
   // formulario de distancia real antes de confirmar).
@@ -425,6 +433,14 @@ export default function PlanoInteligente({
   const conductoresPorSegmento = useMemo(
     () => App.plano.conductoresPorSegmento({ rutas: rutasConductorPlano, circuitos, tableros, normativaActiva }),
     [rutasConductorPlano, circuitos, tableros, normativaActiva]
+  );
+
+  // "fuerza"/"luminarias" por segmento, para el filtro de capas
+  // "Plano de fuerza"/"Plano de luminarias" (BACKLOG.md item 20,
+  // usuario 2026-12-20) — ver categoriaSegmentosPorRuta.
+  const categoriaSegmentosPorRuta = useMemo(
+    () => App.plano.categoriaSegmentosPorRuta({ rutas: rutasConductorPlano, circuitos, equipos, marcadores: marcadoresEquipoPlano }),
+    [rutasConductorPlano, circuitos, equipos, marcadoresEquipoPlano]
   );
 
   // Detalle por ducto de cada caja de empalme (BACKLOG.md item 6,
@@ -1416,6 +1432,8 @@ export default function PlanoInteligente({
                   { clave: "pared", label: "Paredes" },
                   { clave: "conductor", label: "Conductores" },
                   { clave: "equipos", label: "Equipos" },
+                  { clave: "fuerza", label: "Fuerza" },
+                  { clave: "luminarias", label: "Luminarias" },
                 ] as const
               ).map((c) => (
                 <label key={c.clave} style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
@@ -1717,8 +1735,19 @@ export default function PlanoInteligente({
           imagen={planoImagen}
           mostrarImagenFondo={capasVisibles.fondo}
           nodos={nodosPlano}
-          segmentos={segmentosPlano.filter((s) => capasVisibles[s.tipo])}
-          marcadoresEquipo={capasVisibles.equipos ? marcadoresEquipoPlano : []}
+          segmentos={segmentosPlano.filter((s) => capasVisibles[s.tipo]).filter((s) => {
+            if (s.tipo !== "conductor") return true;
+            const categoria = categoriaSegmentosPorRuta[[s.nodoAId, s.nodoBId].sort().join("|")];
+            return !categoria || capasVisibles[categoria];
+          })}
+          marcadoresEquipo={
+            capasVisibles.equipos
+              ? marcadoresEquipoPlano.filter((m) => {
+                  const categoria = App.plano.categoriaEquipoDeMarcador(m);
+                  return !categoria || capasVisibles[categoria];
+                })
+              : []
+          }
           habitaciones={habitacionesPlano}
           habitacionResaltadaId={habitacionResaltadaId}
           etiquetaCircuitoPorMarcadorId={etiquetaCircuitoPorMarcadorId}

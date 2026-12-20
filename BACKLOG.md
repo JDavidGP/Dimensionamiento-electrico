@@ -1087,7 +1087,7 @@ Windows (.exe) queda pendiente, sin empezar.
   para no perderlo de vista, se retoma el día que haya demanda real
   (criterio explícito del propio usuario: no construir esto a ciegas).
 
-### 20. Repensar el flujo Diagrama/Plano — eliminar "Diagrama sobre plano", agregar "Diagrama multifilar" — EN PROGRESO (primera versión del multifilar RESUELTA, ver abajo)
+### 20. Repensar el flujo Diagrama/Plano — "Diagrama multifilar", "Diagrama sobre plano" oculta, "Plano de fuerza"/"Plano de luminarias" — RESUELTO (lo que falta: cableado interno del tablero, ver abajo)
 - **De dónde salió:** usuario, 2026-12-14, idea suelta mientras se
   trabajaba en otra cosa (el rediseño visual del header/barra) — "se me
   ocurrió una idea interesante", explícitamente pedido solo ANOTAR acá
@@ -1206,11 +1206,34 @@ Windows (.exe) queda pendiente, sin empezar.
   `tests/test_plano_multifilar_ui.mjs` (confirma que "Diagrama sobre
   plano" ya no es un botón visible y que "Diagrama multifilar" dibuja
   líneas de color reales, no la genérica).
+- **RESUELTO — "Plano de fuerza"/"Plano de luminarias" (usuario,
+  2026-12-20: "dibujar el plano, colocar el panel eléctrico y las
+  cajas de empalme en su lugar, y a partir de ahí separar el plano de
+  fuerza del plano de luminarias... aunque también dejaría la opción
+  que se vea todas las instalaciones"):** implementado como 2 nuevos
+  toggles ("Fuerza"/"Luminarias") dentro del sistema de "capas
+  visibles" que ya tenía el Plano (junto a "Imagen de fondo"/"Paredes"/
+  "Conductores"/"Equipos") — ambos en `true` por defecto, así que "ver
+  todas las instalaciones" sale gratis sin un 3er modo especial, tal
+  como se discutió. Nunca un dato nuevo: `App.plano.categoriaEquipoDeMarcador`
+  (PlanoMediator.ts) clasifica cada marcador por el MISMO tipo del
+  catálogo de componentes que ya existe (`luminaria`/
+  `luminaria_conmutada`/`luminaria_cascada` -> "luminarias"; el resto
+  de categoría "carga" -> "fuerza"; un interruptor de pared sigue a su
+  luminaria vía `controlaMarcadorIds`, que SOLO referencia marcadores
+  de luminaria); panel, tableros, cajas de empalme y arquitectura
+  (paredes/puertas/ventanas) quedan SIEMPRE visibles bajo cualquier
+  filtro (null = infraestructura compartida, nunca de una sola
+  categoría) — exactamente la idea del usuario de dejarlos fijos.
+  `App.plano.categoriaSegmentosPorRuta` aplica el mismo criterio a los
+  TRAMOS de conductor (vía los vínculos circuito/tablero ya
+  existentes): un tramo que lleva a equipos de UNA sola categoría se
+  filtra con ellos; un tramo de un circuito con equipos MIXTOS, sin
+  marcador todavía, o vinculado a un TABLERO (alimentador que reparte a
+  circuitos mixtos por definición) queda sin clasificar = SIEMPRE
+  visible, nunca se oculta algo que no se puede clasificar con
+  certeza. Prueba: `tests/test_plano_fuerza_luminarias.mjs`.
 - **Qué queda pendiente / fuera de esta primera versión:**
-  - Separar "Plano" en "Plano de fuerza"/"Plano de luminarias" — idea
-    distinta mencionada en la misma conversación, deliberadamente
-    pospuesta; debe ser un FILTRO sobre el mismo Plano canónico
-    (extender "capas visibles"), nunca una segunda fuente de datos.
   - El cableado interno del tablero (qué borne de qué breaker conecta
     a qué conductor) sigue sin modelarse — ver punto de arriba.
 
