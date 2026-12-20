@@ -68,6 +68,33 @@ interface BotonPillProps {
   flex?: number | string;
 }
 
+// Agrupación visual (usuario, 2026-12-20: "formularios de tablero y
+// circuito... más elegante") — antes era una lista plana de ~11 Campo
+// apilados sin ninguna jerarquía visual entre "quién es" (nombre/
+// etiqueta), "cómo es eléctricamente" (fases/voltaje/material) y "su
+// protección" (breaker/conductores) — todas con el mismo peso visual,
+// difícil de escanear de un vistazo. Puramente presentacional: ningún
+// campo cambia de orden, nombre ni comportamiento, solo se le agrega
+// un título de sección + separador entre grupos ya existentes.
+function TituloSeccion({ children, primera = false }: { children: ReactNode; primera?: boolean }) {
+  return (
+    <div
+      style={{
+        fontSize: 10.5,
+        fontWeight: 700,
+        color: colores.copper,
+        textTransform: "uppercase",
+        letterSpacing: "0.05em",
+        margin: primera ? "0 0 10px 0" : "20px 0 10px 0",
+        paddingTop: primera ? 0 : 14,
+        borderTop: primera ? "none" : `1px solid ${colores.border}`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 function BotonPill({ activo, onClick, children, flex = 1 }: BotonPillProps) {
   return (
     <button
@@ -239,6 +266,7 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         </div>
       )}
 
+      <TituloSeccion primera>Identificación</TituloSeccion>
       <Campo label="Nombre del circuito">
         <input style={inputStyle()} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Iluminación cocina" />
       </Campo>
@@ -265,6 +293,7 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         </div>
       </Campo>
 
+      <TituloSeccion>Características eléctricas</TituloSeccion>
       <Campo label="Tipo de circuito">
         <div style={{ display: "flex", gap: 8 }}>
           <BotonPill activo={form.tipo === "dedicado"} onClick={() => setForm({ ...form, tipo: "dedicado" })}>
@@ -332,6 +361,7 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         </div>
       </Campo>
 
+      <TituloSeccion>Protección y materiales</TituloSeccion>
       {/* Protección del circuito — usuario, 2026-12-11: "en circuito
           aparece dos formularios pequeños... pido que sea uno solo y
           que contenga las protecciones correspondientes de cada

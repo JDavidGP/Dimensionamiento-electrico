@@ -160,6 +160,31 @@ export function BotonPill({ activo, onClick, children, flex = 1 }: BotonPillProp
   );
 }
 
+// Agrupación visual del formulario de Tablero (usuario, 2026-12-20:
+// "formularios de tablero y circuito... más elegante") — mismo
+// criterio que TituloSeccion en FormularioCircuito.tsx (duplicada acá
+// a propósito, mismo patrón que BotonPill: componentes chicos de
+// presentación locales a cada archivo, sin import cruzado). Puramente
+// visual: ningún campo cambia de orden, nombre ni comportamiento.
+function TituloSeccion({ children, primera = false }: { children: ReactNode; primera?: boolean }) {
+  return (
+    <div
+      style={{
+        fontSize: 10.5,
+        fontWeight: 700,
+        color: colores.copper,
+        textTransform: "uppercase",
+        letterSpacing: "0.05em",
+        margin: primera ? "0 0 10px 0" : "20px 0 10px 0",
+        paddingTop: primera ? 0 : 14,
+        borderTop: primera ? "none" : `1px solid ${colores.border}`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 // Bloque de resultado del alimentador (tramo troncal) de un tablero,
 // tal como lo devuelve TableroMediator.calcularAlimentador. Cubre los
 // tres estados posibles: pendiente (falta dato), error (no hay calibre
@@ -1468,6 +1493,7 @@ export default function PanelTableros({
             {editandoId ? "Editar tablero" : "Nuevo tablero"}
           </div>
 
+          <TituloSeccion primera>Identificación</TituloSeccion>
           <Campo label="Nombre del tablero">
             <input
               style={inputStyle()}
@@ -1486,6 +1512,7 @@ export default function PanelTableros({
             </Campo>
           </div>
 
+          <TituloSeccion>Alimentador</TituloSeccion>
           <Campo label="Fases del alimentador">
             <div style={{ display: "flex", gap: 6 }}>
               {/* Residencial básico oculta "Tri" — mismo criterio que
@@ -1596,6 +1623,8 @@ export default function PanelTableros({
           </Campo>
 
           {normativaActiva === "IEC_ES" && (
+            <>
+            <TituloSeccion>Protección (DPS)</TituloSeccion>
             <div style={{ marginBottom: 10 }}>
               <label
                 style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: colores.textMain, cursor: "pointer" }}
@@ -1632,8 +1661,10 @@ export default function PanelTableros({
                 </div>
               )}
             </div>
+            </>
           )}
 
+          <TituloSeccion>Origen / fuente de energía</TituloSeccion>
           {padreForzado ? (
             <Campo label="Tablero padre">
               <div style={{ ...inputStyle(), display: "flex", alignItems: "center", color: colores.textMain, background: "transparent" }}>
@@ -1854,6 +1885,7 @@ export default function PanelTableros({
               lugar para cargarlos si se usaba la opción por defecto
               (sin una Fuente de energía real declarada) — quedaba
               "pendiente" sin ninguna forma de resolverlo. */}
+          <TituloSeccion>Alimentador físico</TituloSeccion>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <Campo label="Distancia propia de este tablero (m)">
               <input
