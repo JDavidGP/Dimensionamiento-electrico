@@ -7,8 +7,8 @@ android {
         applicationId "com.jdavidgp.dec.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 2
+        versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,7 +16,33 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // debug.keystore committeado (usuario, 2026-12-21: "cuida la versión
+    // para que pueda simplemente actualizar sin tener que eliminar la
+    // anterior e instalar esta") — sin esto, cada corrida de
+    // build-android-apk.yml generaba un debug.keystore NUEVO al vuelo
+    // (el runner de GitHub Actions es una VM efímera, sin
+    // ~/.android/debug.keystore persistido entre corridas), firmando
+    // cada APK con una clave distinta: Android rechaza instalar un
+    // "update" si la firma no coincide con la ya instalada ("App not
+    // installed — conflicts with existing package"), obligando a
+    // desinstalar la anterior cada vez. Mismos alias/contraseñas que
+    // Android Studio usa siempre para su propio debug.keystore
+    // (androiddebugkey/android) — no es secreto, es la convención
+    // pública de todo build de depuración, nunca se usaría para Play
+    // Store (eso necesita su propio keystore de RELEASE, sin armar
+    // todavía a propósito, ver build-android-apk.yml).
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

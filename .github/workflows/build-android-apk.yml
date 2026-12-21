@@ -15,13 +15,22 @@ name: Compilar APK nativo de Android (Capacitor)
 # bajarlo acá), GitHub Actions sí lo resuelve con un runner Linux normal
 # + android-actions/setup-android.
 #
-# Build de DEBUG (firmado con la clave de debug automática de Android,
-# sin secretos que configurar) — instalable igual que cualquier .apk de
-# fuera de Play Store. Si más adelante se quiere publicar ESTE app en
-# Play Store hace falta un build de RELEASE con una clave propia nueva
-# (distinto del keystore que ya existe para el .apk de PWABuilder — son
-# 2 apps con 2 package id distintos, ver capacitor.config.ts) — no
-# armado todavía, a propósito, hasta que haga falta de verdad.
+# Build de DEBUG — instalable igual que cualquier .apk de fuera de Play
+# Store. Firmado con android/app/debug.keystore, COMMITTEADO al repo
+# (usuario, 2026-12-21: "cuida la versión para que pueda simplemente
+# actualizar sin tener que eliminar la anterior e instalar esta") — sin
+# un keystore fijo, cada corrida de este workflow generaría uno NUEVO al
+# vuelo (el runner es una VM efímera, sin ~/.android/debug.keystore
+# persistido entre corridas), y Android rechaza instalar un "update"
+# firmado con una clave distinta a la ya instalada. Mismos alias/
+# contraseña que usa siempre el debug.keystore de Android Studio
+# (androiddebugkey/android) — convención pública de cualquier build de
+# depuración, no un secreto que proteger. Si más adelante se quiere
+# publicar ESTE app en Play Store hace falta un build de RELEASE con una
+# clave propia nueva (distinto del keystore que ya existe para el .apk
+# de PWABuilder — son 2 apps con 2 package id distintos, ver
+# capacitor.config.ts) — no armado todavía, a propósito, hasta que haga
+# falta de verdad.
 on:
   push:
     tags: ["v*"]
