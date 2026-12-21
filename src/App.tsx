@@ -397,6 +397,31 @@ export default function App() {
           .circuitos-lista-scroll { max-height: 60vh; overflow-y: auto; }
         }
 
+        /* Formularios de Circuito/Equipo como PASOS en celular (usuario,
+           2026-12-21: "que no se tenga que bajar para alcanzar otras
+           opciones... el formulario se mueve en flujo, ingresa los
+           datos, lo guardas, sigue al siguiente, y una burbuja para
+           volver a un paso anterior" — ver FormularioCircuito.tsx/
+           FormularioEquipo.tsx, BurbujasPaso/BotonSiguientePaso).
+           SOLO en celular: en desktop sobra espacio vertical y ya hay
+           una columna de resultados aparte (mismo criterio que
+           .circuitos-lista-scroll arriba) — los 3 grupos del
+           formulario (Identificación/Características/Protección, o los
+           de Equipo) se siguen mostrando TODOS a la vez, como siempre,
+           sin esto. Por eso el ocultamiento de un paso NO
+           gateado es un className condicional en JS (nunca se
+           desmonta), sino una clase CSS que solo actúa bajo el media
+           query — así ningún test de escritorio (la gran mayoría de la
+           suite, viewport ancho) necesita tocarse: ahí esta clase no
+           hace nada y los 3 grupos siguen siempre visibles, igual que
+           antes de este cambio. */
+        .formulario-paso-oculto-movil { }
+        .formulario-paso-controles-movil { display: none; }
+        @media (max-width: 680px) {
+          .formulario-paso-oculto-movil { display: none; }
+          .formulario-paso-controles-movil { display: flex; }
+        }
+
         /* "Datos del circuito"/"Datos del equipo" con scroll PROPIO
            acotado (.circuitos-form-scroll, 70vh) — intentado usuario,
            2026-12-14, para el pedido "una vez llenado x dato tengo que

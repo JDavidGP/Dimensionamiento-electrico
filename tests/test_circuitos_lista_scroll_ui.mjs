@@ -22,8 +22,14 @@ function assert(cond, msg) {
 // --- 0. Suficientes circuitos como para desbordar la cajita de verdad ---
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();
 await page.waitForTimeout(200);
+// Celular: "Nombre del circuito" y "Distancia (m)" viven en pasos
+// distintos del formulario (ver FormularioCircuito.tsx, BurbujasPaso) —
+// el paso activo NO se resetea solo al crear un circuito, así que cada
+// vuelta toca ambas burbujas sin asumir en cuál quedó la anterior.
 for (let i = 1; i <= 20; i++) {
+  await page.getByRole("button", { name: /1\. Identificación/ }).click();
   await page.getByPlaceholder("Ej: Iluminación cocina").fill(`Circuito ${i}`);
+  await page.getByRole("button", { name: /2\. Características/ }).click();
   await page.locator("label", { hasText: "Distancia (m)" }).locator("xpath=following-sibling::input[1]").fill("8");
   await page.getByRole("button", { name: "+ Crear circuito" }).click();
   await page.waitForTimeout(80);

@@ -116,6 +116,63 @@ function BotonPill({ activo, onClick, children, flex = 1 }: BotonPillProps) {
   );
 }
 
+// Pasos del formulario — usuario, 2026-12-21: "quiero que no se tenga
+// que bajar para alcanzar otras opciones... que el formulario se mueva
+// en flujo, ingresa los datos que quieras, luego sigue al siguiente, y
+// si se quiere cambiar algo en un paso anterior, una burbuja que se
+// puede tocar para entrar y cambiar cosas". En vez de los 3 grupos
+// (TituloSeccion) siempre apilados y visibles a la vez (lo que forzaba
+// a bajar la página para llegar a Protección), ahora solo se ve UN
+// paso a la vez — los demás quedan como una "burbuja" (chip) tocable
+// arriba. Navegación LIBRE (nunca gateada por validación — ningún
+// campo de estos es obligatorio para avanzar, mismo criterio "nunca
+// forzar" del resto de la app): cualquier burbuja se puede tocar en
+// cualquier momento, no hace falta completar el paso actual primero.
+// Los botones de acción (Crear circuito) quedan FUERA del stepper,
+// siempre visibles sin importar qué paso esté activo — nada acá es
+// obligatorio, así que no tiene sentido esconder el botón de crear
+// detrás del último paso.
+const PASOS_CIRCUITO = ["Identificación", "Características eléctricas", "Protección y materiales"] as const;
+
+function BurbujasPaso({ pasoActivo, onCambiar }: { pasoActivo: number; onCambiar: (i: number) => void }) {
+  return (
+    <div className="formulario-paso-controles-movil" style={{ gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+      {PASOS_CIRCUITO.map((label, i) => (
+        <button
+          key={label}
+          type="button"
+          onClick={() => onCambiar(i)}
+          style={{
+            padding: "5px 10px",
+            borderRadius: 999,
+            border: `1px solid ${i === pasoActivo ? colores.copper : colores.border}`,
+            background: i === pasoActivo ? colores.copper : "transparent",
+            color: i === pasoActivo ? colores.textSobreAcento : colores.textDim,
+            fontWeight: 600,
+            fontSize: 11.5,
+            cursor: "pointer",
+          }}
+        >
+          {i + 1}. {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function BotonSiguientePaso({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="formulario-paso-controles-movil"
+      style={{ marginTop: 14, padding: "8px 14px", background: "transparent", color: colores.copper, border: `1px solid ${colores.copper}`, borderRadius: 3, fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}
+    >
+      Siguiente →
+    </button>
+  );
+}
+
 // Un Circuito es lo que tiene un breaker físico: voltaje, fases,
 // material, distancia, y su TIPO (dedicado/mixto). Los equipos se
 // agregan después, dentro del circuito ya creado.
@@ -134,6 +191,7 @@ interface FormularioCircuitoProps {
 export default function FormularioCircuito({ form, setForm, onGuardar, onCancelar, error, editando, normativaActiva, onCambiarFases, tipoInstalacion }: FormularioCircuitoProps) {
   const [panelFrecuentesAbierto, setPanelFrecuentesAbierto] = useState(false);
   const [circuitosFrecuentes, setCircuitosFrecuentes] = useState<CircuitoFrecuente[]>(() => leerCircuitosFrecuentes());
+  const [pasoActivo, setPasoActivo] = useState(0);
 
   function usarCircuitoFrecuente(c: CircuitoFrecuente) {
     setForm({
@@ -266,103 +324,112 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
         </div>
       )}
 
-      <TituloSeccion primera>Identificación</TituloSeccion>
-      <Campo label="Nombre del circuito">
-        <input style={inputStyle()} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Iluminación cocina" />
-      </Campo>
+      <BurbujasPaso pasoActivo={pasoActivo} onCambiar={setPasoActivo} />
 
-      <div style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 10 }}>
-        <Campo label="Etiqueta">
-          <input style={inputStyle()} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} placeholder="Ej: TD1-C3" />
-        </Campo>
-        <Campo label="Función (opcional)">
-          <input style={inputStyle()} value={form.funcion} onChange={(e) => setForm({ ...form, funcion: e.target.value })} placeholder="Ej: Ilumina pasillo principal" />
-        </Campo>
+      <div className={pasoActivo === 0 ? undefined : "formulario-paso-oculto-movil"}>
+          <TituloSeccion primera>Identificación</TituloSeccion>
+          <Campo label="Nombre del circuito">
+            <input style={inputStyle()} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Iluminación cocina" />
+          </Campo>
+
+          <div style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 10 }}>
+            <Campo label="Etiqueta">
+              <input style={inputStyle()} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} placeholder="Ej: TD1-C3" />
+            </Campo>
+            <Campo label="Función (opcional)">
+              <input style={inputStyle()} value={form.funcion} onChange={(e) => setForm({ ...form, funcion: e.target.value })} placeholder="Ej: Ilumina pasillo principal" />
+            </Campo>
+          </div>
+
+          <Campo label="Representar en">
+            <select style={inputStyle()} value={form.representacion ?? "ambos"} onChange={(e) => setForm({ ...form, representacion: e.target.value })}>
+              {OPCIONES_REPRESENTACION_CIRCUITO.map((o) => (
+                <option key={o.valor} value={o.valor}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <div style={{ fontSize: 11, color: colores.textDim, marginTop: 6, lineHeight: 1.4 }}>
+              Solo ajusta qué advertencias de integridad aparecen — nunca impide vincular un nodo o un marcador igual si lo necesitás.
+            </div>
+          </Campo>
+          <BotonSiguientePaso onClick={() => setPasoActivo(1)} />
       </div>
 
-      <Campo label="Representar en">
-        <select style={inputStyle()} value={form.representacion ?? "ambos"} onChange={(e) => setForm({ ...form, representacion: e.target.value })}>
-          {OPCIONES_REPRESENTACION_CIRCUITO.map((o) => (
-            <option key={o.valor} value={o.valor}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <div style={{ fontSize: 11, color: colores.textDim, marginTop: 6, lineHeight: 1.4 }}>
-          Solo ajusta qué advertencias de integridad aparecen — nunca impide vincular un nodo o un marcador igual si lo necesitás.
-        </div>
-      </Campo>
+      <div className={pasoActivo === 1 ? undefined : "formulario-paso-oculto-movil"}>
+          <TituloSeccion primera>Características eléctricas</TituloSeccion>
+          <Campo label="Tipo de circuito">
+            <div style={{ display: "flex", gap: 8 }}>
+              <BotonPill activo={form.tipo === "dedicado"} onClick={() => setForm({ ...form, tipo: "dedicado" })}>
+                Dedicado
+              </BotonPill>
+              <BotonPill activo={form.tipo === "mixto"} onClick={() => setForm({ ...form, tipo: "mixto" })}>
+                Mixto
+              </BotonPill>
+            </div>
+            <div style={{ fontSize: 11, color: colores.textDim, marginTop: 6, lineHeight: 1.4 }}>
+              {form.tipo === "dedicado"
+                ? "Un solo equipo (motores, A/C, bomba — norma CIEN/NEC lo exige para cargas grandes)."
+                : "Varios equipos comparten el mismo breaker (alumbrado, tomacorrientes de uso general)."}
+            </div>
+          </Campo>
 
-      <TituloSeccion>Características eléctricas</TituloSeccion>
-      <Campo label="Tipo de circuito">
-        <div style={{ display: "flex", gap: 8 }}>
-          <BotonPill activo={form.tipo === "dedicado"} onClick={() => setForm({ ...form, tipo: "dedicado" })}>
-            Dedicado
-          </BotonPill>
-          <BotonPill activo={form.tipo === "mixto"} onClick={() => setForm({ ...form, tipo: "mixto" })}>
-            Mixto
-          </BotonPill>
-        </div>
-        <div style={{ fontSize: 11, color: colores.textDim, marginTop: 6, lineHeight: 1.4 }}>
-          {form.tipo === "dedicado"
-            ? "Un solo equipo (motores, A/C, bomba — norma CIEN/NEC lo exige para cargas grandes)."
-            : "Varios equipos comparten el mismo breaker (alumbrado, tomacorrientes de uso general)."}
-        </div>
-      </Campo>
+          <Campo label="Fases">
+            <div style={{ display: "flex", gap: 8 }}>
+              {fasesDisponibles.map((f) => (
+                <BotonPill key={f.valor} activo={form.fases === f.valor} onClick={() => onCambiarFases(f.valor)}>
+                  {f.label}
+                </BotonPill>
+              ))}
+            </div>
+          </Campo>
 
-      <Campo label="Fases">
-        <div style={{ display: "flex", gap: 8 }}>
-          {fasesDisponibles.map((f) => (
-            <BotonPill key={f.valor} activo={form.fases === f.valor} onClick={() => onCambiarFases(f.valor)}>
-              {f.label}
-            </BotonPill>
-          ))}
-        </div>
-      </Campo>
+          <Campo label={`Voltaje (${normativa.id})`}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {voltajesEstandar.map((v) => (
+                <BotonPill key={v} flex="0 0 auto" activo={!form.voltajeManual && Number(form.voltaje) === v} onClick={() => elegirVoltajeEstandar(v)}>
+                  <span style={{ padding: "0 10px" }}>{v}V</span>
+                </BotonPill>
+              ))}
+              <BotonPill flex="0 0 auto" activo={!!form.voltajeManual} onClick={() => setForm({ ...form, voltajeManual: true })}>
+                <span style={{ padding: "0 10px" }}>Manual</span>
+              </BotonPill>
+            </div>
+            {form.voltajeManual && (
+              <input
+                style={{ ...inputStyle(), marginTop: 8 }}
+                type="number"
+                placeholder="Voltaje del circuito (V)"
+                value={form.voltaje}
+                onChange={(e) => setForm({ ...form, voltaje: e.target.value })}
+              />
+            )}
+          </Campo>
 
-      <Campo label={`Voltaje (${normativa.id})`}>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {voltajesEstandar.map((v) => (
-            <BotonPill key={v} flex="0 0 auto" activo={!form.voltajeManual && Number(form.voltaje) === v} onClick={() => elegirVoltajeEstandar(v)}>
-              <span style={{ padding: "0 10px" }}>{v}V</span>
-            </BotonPill>
-          ))}
-          <BotonPill flex="0 0 auto" activo={!!form.voltajeManual} onClick={() => setForm({ ...form, voltajeManual: true })}>
-            <span style={{ padding: "0 10px" }}>Manual</span>
-          </BotonPill>
-        </div>
-        {form.voltajeManual && (
-          <input
-            style={{ ...inputStyle(), marginTop: 8 }}
-            type="number"
-            placeholder="Voltaje del circuito (V)"
-            value={form.voltaje}
-            onChange={(e) => setForm({ ...form, voltaje: e.target.value })}
-          />
-        )}
-      </Campo>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <Campo label="Distancia (m)">
+              <input style={inputStyle()} type="number" value={form.distancia} onChange={(e) => setForm({ ...form, distancia: e.target.value })} />
+            </Campo>
+            <Campo label="Temp. ambiente (°C)">
+              <input style={inputStyle()} type="number" value={form.temp} onChange={(e) => setForm({ ...form, temp: e.target.value })} />
+            </Campo>
+          </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <Campo label="Distancia (m)">
-          <input style={inputStyle()} type="number" value={form.distancia} onChange={(e) => setForm({ ...form, distancia: e.target.value })} />
-        </Campo>
-        <Campo label="Temp. ambiente (°C)">
-          <input style={inputStyle()} type="number" value={form.temp} onChange={(e) => setForm({ ...form, temp: e.target.value })} />
-        </Campo>
+          <Campo label="Material del conductor">
+            <div style={{ display: "flex", gap: 8 }}>
+              {["cobre", "aluminio"].map((m) => (
+                <BotonPill key={m} activo={form.material === m} onClick={() => setForm({ ...form, material: m })}>
+                  <span style={{ textTransform: "capitalize" }}>{m}</span>
+                </BotonPill>
+              ))}
+            </div>
+          </Campo>
+          <BotonSiguientePaso onClick={() => setPasoActivo(2)} />
       </div>
 
-      <Campo label="Material del conductor">
-        <div style={{ display: "flex", gap: 8 }}>
-          {["cobre", "aluminio"].map((m) => (
-            <BotonPill key={m} activo={form.material === m} onClick={() => setForm({ ...form, material: m })}>
-              <span style={{ textTransform: "capitalize" }}>{m}</span>
-            </BotonPill>
-          ))}
-        </div>
-      </Campo>
-
-      <TituloSeccion>Protección y materiales</TituloSeccion>
-      {/* Protección del circuito — usuario, 2026-12-11: "en circuito
+      <div className={pasoActivo === 2 ? undefined : "formulario-paso-oculto-movil"}>
+          <TituloSeccion primera>Protección y materiales</TituloSeccion>
+          {/* Protección del circuito — usuario, 2026-12-11: "en circuito
           aparece dos formularios pequeños... pido que sea uno solo y
           que contenga las protecciones correspondientes de cada
           normativa". Antes eran 2 Campo separados y apilados: "Curva
@@ -493,6 +560,7 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
           Sugerido al crear el circuito — corregilo si tu instalación real es distinta (ej. un bifásico que sí lleva neutro).
         </div>
       </Campo>
+      </div>
 
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
 

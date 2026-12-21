@@ -40,6 +40,10 @@ await page.waitForTimeout(200);
 await page.getByRole("button", { name: "Circuitos y resultados", exact: true }).click();
 await page.waitForTimeout(200);
 await page.getByPlaceholder("Ej: Iluminación cocina").fill("Circuito de prueba");
+// Celular: "Distancia (m)" vive en el paso "Características eléctricas"
+// del formulario de circuito (ver FormularioCircuito.tsx, BurbujasPaso) —
+// hay que tocar esa burbuja antes de llegar al campo.
+await page.getByRole("button", { name: /2\. Características/ }).click();
 await page.locator("label", { hasText: "Distancia (m)" }).locator("xpath=following-sibling::input[1]").fill("10");
 await page.getByRole("button", { name: "+ Crear circuito" }).click();
 await page.waitForTimeout(200);
