@@ -70,16 +70,8 @@ interface SeccionFormularioProps {
   // flotante un punto concreto adónde hacer scroll, sin que esta
   // sección necesite saber nada de quién la llama.
   contenedorRef?: RefObject<HTMLDivElement>;
-  // className opcional para el contenido (usuario, 2026-12-14:
-  // ".circuitos-form-scroll", scroll propio en celular) — se aplica
-  // AL MISMO div que ya existía acá, nunca agregando un nivel nuevo:
-  // un <div> extra alrededor de los children corrió 1 nivel el "6
-  // ancestros arriba" que test_layout_mobile_general_ui.mjs ya daba
-  // por hecho para encontrar la tarjeta (bug real encontrado así,
-  // 2026-12-14 — ver REGISTRO_DE_CAMBIOS.md).
-  claseContenido?: string;
 }
-function SeccionFormulario({ titulo, abierto, onToggle, children, contenedorRef, claseContenido }: SeccionFormularioProps) {
+function SeccionFormulario({ titulo, abierto, onToggle, children, contenedorRef }: SeccionFormularioProps) {
   return (
     <div ref={contenedorRef} style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: abierto ? 18 : "10px 18px" }}>
       <button
@@ -90,7 +82,7 @@ function SeccionFormulario({ titulo, abierto, onToggle, children, contenedorRef,
         <span style={{ fontSize: 10 }}>{abierto ? "▾" : "▸"}</span>
         {titulo}
       </button>
-      {abierto && <div className={claseContenido} style={{ marginTop: 12 }}>{children}</div>}
+      {abierto && <div style={{ marginTop: 12 }}>{children}</div>}
     </div>
   );
 }
@@ -405,25 +397,32 @@ export default function App() {
           .circuitos-lista-scroll { max-height: 60vh; overflow-y: auto; }
         }
 
-        /* "Datos del circuito"/"Datos del equipo" con su propio scroll
-           acotado en celular (usuario, 2026-12-14: "una vez llenado x
-           dato tengo que volver a subir hasta arriba... arruina el
-           ritmo de trabajo", eligió "pantalla completa cada
-           formulario") — MISMO criterio que .circuitos-lista-scroll de
-           arriba (una "cajita" con su propio scroll en vez de que la
-           PÁGINA entera crezca): acá, bien alto (70vh, casi toda la
-           pantalla) para que de verdad se sienta "a pantalla completa"
-           mientras se llena, sin tener que bajar y subir por TODA la
-           página para llegar a otro campo. Nada cambia en desktop (hay
-           una columna aparte para la tabla, no hace falta). */
-        @media (max-width: 680px) {
-          .circuitos-form-scroll { max-height: 70vh; overflow-y: auto; }
-        }
+        /* "Datos del circuito"/"Datos del equipo" con scroll PROPIO
+           acotado (.circuitos-form-scroll, 70vh) — intentado usuario,
+           2026-12-14, para el pedido "una vez llenado x dato tengo que
+           volver a subir hasta arriba... arruina el ritmo de trabajo",
+           eligió "pantalla completa cada formulario". Revertido,
+           usuario, 2026-12-21: generaba un bug visual real (la barra
+           resumen fija de abajo, position:fixed en coordenadas de
+           VENTANA, no se movía junto con el contenido de esta cajita
+           — que scrollea en sus propias coordenadas, independientes de
+           la página — así que el texto del formulario pasaba por
+           DEBAJO de la barra sin ningún margen, se veía cortado a
+           mitad de scroll) y, aparte del bug, no le gustaba la
+           sensación de doble-scroll ("se ve en todos los formularios
+           que puedo bajar"). Ahora el formulario fluye en el alto
+           normal de la página (como el resto de la app) — la barra
+           resumen de abajo sigue fija, pero ahora es la PÁGINA entera
+           la que se desplaza debajo suyo (mismo comportamiento de
+           cualquier barra fija: se nota al principio por el padding-top
+           de .circuitos-grid, nunca a mitad de un box con su propio
+           scroll interno). .circuitos-lista-scroll (la LISTA de
+           circuitos, no los formularios) no se tocó — ese pedido era
+           puntual a los formularios. */
 
         /* Barra resumen fija (usuario, 2026-12-14, eligió esta opción
            sobre "espiar la tabla" o "dejar un resto visible"): mientras
-           se llena un formulario largo en celular (ver
-           .circuitos-form-scroll arriba), esta franja con los mismos 3
+           se llena un formulario largo en celular, esta franja con los mismos 3
            números que ya muestran las <Metrica> de la columna de
            resultados (Circuitos/Demanda/Corriente) queda pegada arriba
            de la pantalla — así se sigue viendo que los datos se van
@@ -706,7 +705,6 @@ export default function App() {
                       abierto={mostrarFormCircuito}
                       onToggle={() => setMostrarFormCircuito(!mostrarFormCircuito)}
                       contenedorRef={refFormCircuito}
-                      claseContenido="circuitos-form-scroll"
                     >
                       <FormularioCircuito
                         form={formCircuito}
@@ -726,7 +724,6 @@ export default function App() {
                       abierto={mostrarFormEquipo}
                       onToggle={() => setMostrarFormEquipo(!mostrarFormEquipo)}
                       contenedorRef={refFormEquipo}
-                      claseContenido="circuitos-form-scroll"
                     >
                       <FormularioEquipo
                         form={formEquipo}
