@@ -1206,6 +1206,29 @@ Windows (.exe) queda pendiente, sin empezar.
   `tests/test_plano_multifilar_ui.mjs` (confirma que "Diagrama sobre
   plano" ya no es un botón visible y que "Diagrama multifilar" dibuja
   líneas de color reales, no la genérica).
+- **CORREGIDO, 2026-12-21 — "Diagrama multifilar" ya NO es sobre el
+  Plano.** Usuario, viendo la versión de arriba: "el diagrama
+  multifilar es similar que el unifilar solo que se ve la cantidad de
+  conductores y cómo están conectado... es casi como una
+  representación topográfica de las conexiones, no es necesario tener
+  plano para poder montar un diagrama multifilar, de hecho el diagrama
+  multifilar facilita el plano". Rehecho: `DiagramaMultifilar.tsx`
+  ahora muestra el MISMO grafo de nodos/conexiones que "Diagrama
+  unifilar" (nunca el Plano), con `App.diagrama.conductoresPorConexion`
+  (DiagramaMediator.ts) resolviendo fase/neutro/tierra por conexión —
+  prefiere un extremo que resuelva a CIRCUITO (directo o vía
+  `equipo.circuitoId`) sobre uno que resuelva a TABLERO, nunca
+  `conexion.fases` directo (ese campo existe en el modelo pero no tiene
+  ningún control en la UI todavía, siempre queda en "mono"). `hexDeColorConductor`
+  se centralizó en `shared/data/coloresConductor.ts` (antes duplicado
+  solo en PlanoCanvas.tsx) para que Plano y Diagrama multifilar pinten
+  el mismo nombre con el mismo hex. Pruebas:
+  `tests/test_diagrama_multifilar.mjs` (mediador) +
+  `tests/test_diagrama_multifilar_ui.mjs` (UI, reemplaza a
+  `test_plano_multifilar_ui.mjs`). El Plano sigue teniendo SU PROPIA
+  versión de esto (`conductoresPorSegmento`, sin tocar) para cuando sí
+  hay rutas trazadas — son 2 vistas independientes del mismo tipo de
+  dato, cada una sirviendo a su propia pestaña.
 - **RESUELTO — "Plano de fuerza"/"Plano de luminarias" (usuario,
   2026-12-20: "dibujar el plano, colocar el panel eléctrico y las
   cajas de empalme en su lugar, y a partir de ahí separar el plano de
