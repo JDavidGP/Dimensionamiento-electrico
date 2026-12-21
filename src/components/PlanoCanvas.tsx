@@ -14,6 +14,7 @@ import type {
 import type { ImagenPlano } from "../hooks/useCircuitos.ts";
 import type { TransformVista } from "../modules/geometria/vistaZoomPan.ts";
 import type { ColorConductor } from "../modules/normativa/tipos.ts";
+import { hexDeColorConductor as hexDeColorConductorCompartido } from "../shared/data/coloresConductor.ts";
 
 // Mismo mapa categoría->color que ya usa DiagramaUnifilar.jsx — un
 // equipo marcado en el plano se ve del mismo color que su nodo en el
@@ -33,29 +34,8 @@ function colorDeEquipo(tipo: string): string {
   return (comp && COLOR_POR_CATEGORIA[comp.categoria]) ?? colores.border;
 }
 
-// Color real (hex) por nombre de conductor — diagrama MULTIFILAR
-// (BACKLOG.md item 20, usuario 2026-12-20). El NOMBRE ("Negro",
-// "Marrón (L1)", ...) es el dato verificado contra normativa (ver
-// Normativa.coloresConductor en modules/normativa/{nec,iec/es}.ts);
-// este mapa es SOLO para poder pintarlo en el canvas, no agrega ni
-// cambia ningún dato normativo. Un nombre no mapeado (normativa futura
-// con un color no listado acá) cae en colores.copper — el genérico que
-// ya usaba el plano antes de este cambio, nunca se inventa un hex.
-const HEX_POR_NOMBRE_COLOR: Record<string, string> = {
-  Negro: "#2b2b2b",
-  "Negro (L2)": "#2b2b2b",
-  Rojo: "#e2493d",
-  Azul: "#2d7fd6",
-  Blanco: "#f2f2ec",
-  Verde: "#2e9e4f",
-  "Verde con franja amarilla": "#2e9e4f",
-  "Desnudo (sin aislamiento)": "#b5a642",
-  "Marrón (L1)": "#6b4423",
-  "Gris (L3)": "#8a8a8a",
-};
-
 function hexDeColorConductor(c: ColorConductor): string {
-  return HEX_POR_NOMBRE_COLOR[c.color] ?? colores.copper;
+  return hexDeColorConductorCompartido(c, colores.copper);
 }
 
 // Modos que arrastran un rectángulo de esquina a esquina — mismo gesto

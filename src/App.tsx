@@ -973,15 +973,14 @@ export default function App() {
                       contenido:
                         subTabEsquemas === indiceMultifilar ? (
                           <DiagramaMultifilar
-                            planoImagen={planoImagen}
-                            planoCalibracion={planoCalibracion}
-                            nodosPlano={nodosPlano}
-                            segmentosPlano={segmentosPlano}
-                            habitacionesPlano={habitacionesPlano}
-                            marcadoresEquipoPlano={marcadoresEquipoPlano}
-                            rutasConductorPlano={rutasConductorPlano}
+                            nodosDiagrama={nodosDiagrama}
+                            conexionesDiagrama={conexionesDiagrama}
                             circuitos={circuitos}
+                            equipos={equipos}
                             tableros={tableros}
+                            fuentesEnergia={fuentesEnergia}
+                            transformadores={transformadores}
+                            diferenciales={diferenciales}
                             normativaActiva={normativaActiva}
                           />
                         ) : null,

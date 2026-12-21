@@ -1,8 +1,10 @@
-import type { MouseEvent, ReactNode } from "react";
+import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { colores, fuentes } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
 import { SimboloDiagrama } from "./simbolosDiagrama.tsx";
+import { hexDeColorConductor } from "../shared/data/coloresConductor.ts";
 import type { NodoDiagrama, ConexionDiagrama } from "../modules/diagrama/tipos.ts";
+import type { ColorConductor } from "../modules/normativa/tipos.ts";
 import type { Punto } from "../modules/geometria/index.ts";
 
 // Contenido SVG puro del diagrama unifilar (defs + conexiones + nodos)
@@ -85,6 +87,15 @@ interface ContenidoSvgDiagramaProps {
   paleta?: PaletaDiagrama;
   /** "IEC" muestra "Circuito (PIA)", cualquier otra cosa (NEC, CIEN) muestra "Circuito (Breaker)" — ver nombreComponentePorNormativa. */
   familiaNormativa?: string | null;
+  /**
+   * Diagrama MULTIFILAR (BACKLOG.md item 20) — conductores reales por
+   * conexión (clave: conexion.id, ver App.diagrama.conductoresPorConexion).
+   * Ausente = comportamiento de siempre (1 línea genérica por conexión,
+   * el editor de Diagrama unifilar nunca pasa esto). Presente para una
+   * conexión = se dibujan sus conductores reales en paralelo en vez de
+   * esa línea única.
+   */
+  conductoresPorConexion?: Record<string, ColorConductor[]>;
 }
 
 export function ContenidoSvgDiagrama({
@@ -98,6 +109,7 @@ export function ContenidoSvgDiagrama({
   cursorDeNodo = () => "default",
   paleta = PALETA_OSCURA,
   familiaNormativa = null,
+  conductoresPorConexion,
 }: ContenidoSvgDiagramaProps): ReactNode {
   function nombreMostrado(nodo: NodoDiagrama): string {
     const entidad = App.diagrama.resolverEntidad(nodo, entidadesPorRef);
@@ -149,6 +161,43 @@ export function ContenidoSvgDiagrama({
         const y1 = p1.y + ALTO_NODO;
         const x2 = p2.x + ANCHO_NODO / 2;
         const y2 = p2.y;
+        const conductores = cx.id ? conductoresPorConexion?.[cx.id] : undefined;
+        if (conductores && conductores.length > 0) {
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const largo = Math.hypot(dx, dy) || 1;
+          const perpX = -dy / largo;
+          const perpY = dx / largo;
+          const espaciado = 3;
+          return (
+            <g
+              key={cx.id}
+              onClick={onClickConexion ? () => onClickConexion(cx) : undefined}
+              style={{ cursor: onClickConexion ? "pointer" : "default" }}
+            >
+              {conductores.map((conductor, i) => {
+                const offset = (i - (conductores.length - 1) / 2) * espaciado;
+                const ox = perpX * offset;
+                const oy = perpY * offset;
+                return (
+                  <Fragment key={i}>
+                    <line x1={x1 + ox} y1={y1 + oy} x2={x2 + ox} y2={y2 + oy} stroke={paleta.fondoNodo} strokeWidth={3} strokeLinecap="round" />
+                    <line
+                      x1={x1 + ox}
+                      y1={y1 + oy}
+                      x2={x2 + ox}
+                      y2={y2 + oy}
+                      stroke={hexDeColorConductor(conductor, paleta.flecha)}
+                      strokeWidth={1.6}
+                      strokeLinecap="round"
+                      markerEnd={i === conductores.length - 1 ? "url(#flecha-diagrama)" : undefined}
+                    />
+                  </Fragment>
+                );
+              })}
+            </g>
+          );
+        }
         return (
           <line
             key={cx.id}

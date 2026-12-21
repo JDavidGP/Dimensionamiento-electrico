@@ -46,8 +46,11 @@ import { DataProvider } from "../services/DataProvider.ts";
 import type { Tablero, FuenteEnergia, Transformador } from "../services/DataProvider.ts";
 import { Logger } from "../services/Logger.ts";
 import { OrigenMediator } from "./OrigenMediator.ts";
+import { NormativaMediator } from "./NormativaMediator.ts";
+import { cantidadFasesDe } from "../../modules/motor/index.ts";
 import type { NodoDiagrama, ConexionDiagrama, DatosNodo, DatosConexion } from "../../modules/diagrama/tipos.ts";
 import type { Equipo, Circuito, Diferencial } from "../../modules/validacion/tipos.ts";
+import type { ColorConductor } from "../../modules/normativa/tipos.ts";
 
 export const DiagramaMediator = {
   // Catálogo expuesto para la UI — mismo patrón que OrigenMediator con sus enums.
@@ -208,5 +211,107 @@ export const DiagramaMediator = {
   /** Nodos tras liberar (desvincular, no borrar) los que apuntaban a una entidad eliminada. */
   liberarNodosDeEntidad(entidadId: string, nodos?: NodoDiagrama[]) {
     return liberarNodosDeEntidad(entidadId, nodos ?? []);
+  },
+
+  /**
+   * Conductores físicos (fase/neutro/tierra), por color real de la
+   * normativa activa, de cada ConexionDiagrama — diagrama MULTIFILAR
+   * (BACKLOG.md item 20, usuario 2026-12-21: "el diagrama multifilar
+   * es similar que el unifilar solo que se ve la cantidad de
+   * conductores y cómo están conectado... no es necesario tener
+   * plano"). A diferencia de `App.plano.conductoresPorSegmento`
+   * (resuelve vínculos de una RUTA física trazada), acá cada conexión
+   * YA es un tramo directo 1 a 1 entre 2 nodos del mismo grafo que usa
+   * Diagrama unifilar — nunca cruza al Plano, nunca un dato nuevo.
+   * Mismo criterio circuito/tablero que la versión del Plano (nunca
+   * `conexion.fases` — ese campo no tiene ningún control en la UI
+   * todavía, siempre queda en su default "mono", así que resolver la
+   * entidad real da un dato más fiel):
+   *   - circuito (directo, o vía un equipo con `circuitoId`): fase =
+   *     `cantidadFasesDe(circuito.fases)`; neutro/tierra SOLO si el
+   *     circuito ya tiene `conductoresNeutro`/`Tierra` cargados (nunca
+   *     se inventa un valor que el instalador no confirmó).
+   *   - tablero: solo fase (`cantidadFasesDe(tablero.fases)`) — su
+   *     alimentador no guarda neutro/tierra propios en el modelo.
+   *   - ninguno de los 2 extremos resuelve a circuito/tablero/equipo
+   *     vinculado: cae a `conexion.fases` (mono por defecto) para la
+   *     fase, sin neutro/tierra — mejor que no dibujar nada.
+   * Normativa sin `coloresConductor` verificado → `{}` completo, igual
+   * criterio que la versión del Plano.
+   */
+  conductoresPorConexion({
+    conexionesDiagrama = [],
+    nodosDiagrama = [],
+    circuitos = [],
+    equipos = [],
+    tableros = [],
+    normativaActiva,
+  }: {
+    conexionesDiagrama?: ConexionDiagrama[];
+    nodosDiagrama?: NodoDiagrama[];
+    circuitos?: Circuito[];
+    equipos?: Equipo[];
+    tableros?: Tablero[];
+    normativaActiva?: string | null;
+  } = {}): Record<string, ColorConductor[]> {
+    const esquema = NormativaMediator.obtener(normativaActiva).coloresConductor;
+    if (!esquema) return {};
+
+    function entidadDeNodo(nodo: NodoDiagrama | undefined): { tipo: "circuito" | "tablero"; fases: string; circuito?: Circuito } | null {
+      if (!nodo?.entidadId) return null;
+      const comp = obtenerComponente(nodo.tipo);
+      if (comp?.entidadVinculada === "circuito") {
+        const c = circuitos.find((x) => x.id === nodo.entidadId);
+        return c ? { tipo: "circuito", fases: c.fases ?? "mono", circuito: c } : null;
+      }
+      if (comp?.entidadVinculada === "tablero") {
+        const t = tableros.find((x) => x.id === nodo.entidadId);
+        return t ? { tipo: "tablero", fases: t.fases ?? "mono" } : null;
+      }
+      if (comp?.entidadVinculada === "equipo") {
+        const equipo = equipos.find((e) => e.id === nodo.entidadId);
+        const c = equipo ? circuitos.find((x) => x.id === equipo.circuitoId) : null;
+        return c ? { tipo: "circuito", fases: c.fases ?? "mono", circuito: c } : null;
+      }
+      return null;
+    }
+
+    const resultado: Record<string, ColorConductor[]> = {};
+    for (const conexion of conexionesDiagrama) {
+      if (!conexion.id) continue;
+      const conductores: ColorConductor[] = [];
+
+      const nodoOrigen = nodosDiagrama.find((n) => n.id === conexion.nodoOrigenId);
+      const nodoDestino = nodosDiagrama.find((n) => n.id === conexion.nodoDestinoId);
+      // Preferir un extremo que resuelva a CIRCUITO sobre uno que
+      // resuelva a tablero (ej. tablero->circuito: el circuito es el
+      // que de verdad trae neutro/tierra) — si ninguno de los 2 es un
+      // circuito, cualquiera de los 2 (los 2 serían tablero).
+      const candidatoOrigen = entidadDeNodo(nodoOrigen);
+      const candidatoDestino = entidadDeNodo(nodoDestino);
+      const resuelto =
+        (candidatoOrigen?.tipo === "circuito" ? candidatoOrigen : null) ??
+        (candidatoDestino?.tipo === "circuito" ? candidatoDestino : null) ??
+        candidatoOrigen ??
+        candidatoDestino;
+      const nFases = cantidadFasesDe(resuelto?.fases ?? conexion.fases ?? "mono");
+      for (let i = 0; i < nFases; i++) {
+        if (esquema.fases[i]) conductores.push(esquema.fases[i]);
+      }
+
+      if (resuelto?.circuito) {
+        const nNeutro = typeof resuelto.circuito.conductoresNeutro === "number" ? resuelto.circuito.conductoresNeutro : 0;
+        for (let i = 0; i < nNeutro; i++) {
+          if (esquema.neutro) conductores.push(esquema.neutro);
+        }
+        const nTierra = typeof resuelto.circuito.conductoresTierra === "number" ? resuelto.circuito.conductoresTierra : 0;
+        for (let i = 0; i < nTierra; i++) {
+          if (esquema.tierra[0]) conductores.push(esquema.tierra[0]);
+        }
+      }
+
+      if (conductores.length > 0) resultado[conexion.id] = conductores;
+    }
+    return resultado;
   },
 };

@@ -1,90 +1,90 @@
 import { useMemo } from "react";
 import { colores } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
-import PlanoCanvas from "./PlanoCanvas.tsx";
-import type { NodoPlano, SegmentoPlano, HabitacionPlano, MarcadorEquipoPlano, CalibracionPlano, RutaConductorPlano } from "../modules/plano/tipos.ts";
-import type { Circuito } from "../modules/validacion/tipos.ts";
-import type { Tablero } from "../core/services/DataProvider.ts";
-import type { ImagenPlano } from "../hooks/useCircuitos.ts";
+import { ContenidoSvgDiagrama, cajaEnvolvente } from "./DiagramaSvgContenido.tsx";
+import type { NodoDiagrama, ConexionDiagrama } from "../modules/diagrama/tipos.ts";
+import type { Circuito, Equipo } from "../modules/validacion/tipos.ts";
+import type { Tablero, FuenteEnergia, Transformador } from "../core/services/DataProvider.ts";
+import type { Diferencial } from "../modules/diferencial/tipos.ts";
 
 interface DiagramaMultifilarProps {
-  planoImagen: ImagenPlano | null;
-  planoCalibracion: CalibracionPlano | null;
-  nodosPlano?: NodoPlano[];
-  segmentosPlano?: SegmentoPlano[];
-  habitacionesPlano?: HabitacionPlano[];
-  marcadoresEquipoPlano?: MarcadorEquipoPlano[];
-  rutasConductorPlano?: RutaConductorPlano[];
+  nodosDiagrama?: NodoDiagrama[];
+  conexionesDiagrama?: ConexionDiagrama[];
   circuitos?: Circuito[];
+  equipos?: Equipo[];
   tableros?: Tablero[];
+  fuentesEnergia?: FuenteEnergia[];
+  transformadores?: Transformador[];
+  diferenciales?: Diferencial[];
   normativaActiva?: string;
 }
 
 /**
  * "Diagrama multifilar" — reemplaza a "Diagrama sobre plano" en esta
- * sub-pestaña (usuario, 2026-12-20: "vamos con ocultar Diagrama sobre
- * plano y poner multifilar en su lugar", retomando la idea original de
- * BACKLOG.md item 20: Diagrama unifilar → Diagrama multifilar →
- * Plano). La vieja "combinada" superponía las conexiones ABSTRACTAS
- * del diagrama unifilar sobre el plano; esta vista, en cambio, es de
- * solo lectura sobre el PLANO REAL ya trazado (mismo PlanoCanvas que
- * usa la pestaña "Plano", mismo criterio "nunca una copia paralela de
- * datos" que esa vista vieja) con el foco puesto en el cableado físico
- * resuelto por App.plano.conductoresPorSegmento — cada tramo con
- * vínculos YA confirmados se ve con sus conductores reales (fase/
- * neutro/tierra, color de la normativa activa) en vez de la línea
- * genérica. No se duplica ningún dato ni modelo nuevo: es la MISMA
- * geometría/vínculos de la pestaña "Plano", solo sin sus controles de
- * edición (modo="mover").
+ * sub-pestaña (usuario, 2026-12-20/21, BACKLOG.md item 20). Primer
+ * diseño (2026-12-20) lo armó como una vista de solo lectura sobre el
+ * PLANO real — corregido por el usuario, 2026-12-21: "el diagrama
+ * multifilar es similar que el unifilar, solo que se ve la cantidad de
+ * conductores y cómo están conectado... es casi como una
+ * representación topográfica de las conexiones, no es necesario tener
+ * plano para poder montar un diagrama multifilar, de hecho el diagrama
+ * multifilar facilita el plano". Rehecho: ahora es el MISMO grafo de
+ * nodos/conexiones que ya usa "Diagrama unifilar" (nunca el Plano, ni
+ * un modelo nuevo) — de solo lectura (mismo criterio que la vista
+ * estática embebida en InformeTecnico.tsx: `ContenidoSvgDiagrama` sin
+ * manejadores de mouse), pero cada conexión dibuja sus conductores
+ * reales (fase/neutro/tierra, color de la normativa activa, vía
+ * App.diagrama.conductoresPorConexion) en vez de la línea única
+ * genérica que sigue usando el editor de Diagrama unifilar.
  */
 export default function DiagramaMultifilar({
-  planoImagen,
-  planoCalibracion,
-  nodosPlano = [],
-  segmentosPlano = [],
-  habitacionesPlano = [],
-  marcadoresEquipoPlano = [],
-  rutasConductorPlano = [],
+  nodosDiagrama = [],
+  conexionesDiagrama = [],
   circuitos = [],
+  equipos = [],
   tableros = [],
+  fuentesEnergia = [],
+  transformadores = [],
+  diferenciales = [],
   normativaActiva,
 }: DiagramaMultifilarProps) {
-  const conductoresPorSegmento = useMemo(
-    () => App.plano.conductoresPorSegmento({ rutas: rutasConductorPlano, circuitos, tableros, normativaActiva }),
-    [rutasConductorPlano, circuitos, tableros, normativaActiva]
+  const entidadesPorRef = { tableros, equipos, fuentesEnergia, transformadores, circuitos, diferenciales };
+  const familiaActiva = App.normativa.obtener(normativaActiva)?.familia;
+
+  const conductoresPorConexion = useMemo(
+    () => App.diagrama.conductoresPorConexion({ conexionesDiagrama, nodosDiagrama, circuitos, equipos, tableros, normativaActiva }),
+    [conexionesDiagrama, nodosDiagrama, circuitos, equipos, tableros, normativaActiva]
   );
-  const conteoVinculosPorSegmento = useMemo(() => App.plano.conteoVinculosPorSegmento(rutasConductorPlano), [rutasConductorPlano]);
+  const tramosConConductores = Object.keys(conductoresPorConexion).length;
 
-  const tramosConConductores = Object.keys(conductoresPorSegmento).length;
-
-  if (!planoImagen) {
+  if (nodosDiagrama.length === 0) {
     return (
       <div style={{ padding: 24, textAlign: "center", color: colores.textDim, fontSize: 13 }}>
-        Cargá un plano en la pestaña "Plano" para ver esta vista.
+        Armá el diagrama en la pestaña "Diagrama unifilar" para ver esta vista.
       </div>
     );
   }
 
+  const { ancho, alto } = cajaEnvolvente(nodosDiagrama);
+
   return (
     <div>
       <p style={{ fontSize: 12.5, color: colores.textDim, margin: "0 0 10px" }}>
-        Cableado real del Plano — cada tramo de conductor vinculado a un circuito o tablero se dibuja con sus conductores físicos
+        Mismo diagrama que "Diagrama unifilar" — cada conexión con fases cargadas dibuja sus conductores físicos reales
         (fase/neutro/tierra) y el color de la normativa activa, en vez de una línea genérica.
         {tramosConConductores === 0
-          ? " Todavía no hay tramos vinculados a un circuito o tablero (hacelo desde la pestaña 'Plano')."
-          : ` ${tramosConConductores} tramo${tramosConConductores === 1 ? "" : "s"} con cableado resuelto.`}
+          ? " Todavía ninguna conexión tiene fases cargadas (hacelo desde 'Diagrama unifilar')."
+          : ` ${tramosConConductores} conexión${tramosConConductores === 1 ? "" : "es"} con cableado resuelto.`}
       </p>
-      <PlanoCanvas
-        imagen={planoImagen}
-        nodos={nodosPlano}
-        segmentos={segmentosPlano}
-        marcadoresEquipo={marcadoresEquipoPlano}
-        habitaciones={habitacionesPlano}
-        escalaMetrosPorPixel={planoCalibracion?.escalaMetrosPorPixel ?? null}
-        conductoresPorSegmento={conductoresPorSegmento}
-        conteoVinculosPorSegmento={conteoVinculosPorSegmento}
-        modo="mover"
-      />
+      <svg width="100%" height={420} viewBox={`0 0 ${ancho} ${alto}`} style={{ background: colores.bg, border: `1px solid ${colores.border}`, borderRadius: 4, display: "block" }}>
+        <ContenidoSvgDiagrama
+          nodosDiagrama={nodosDiagrama}
+          conexionesDiagrama={conexionesDiagrama}
+          entidadesPorRef={entidadesPorRef}
+          familiaNormativa={familiaActiva}
+          conductoresPorConexion={conductoresPorConexion}
+        />
+      </svg>
     </div>
   );
 }
