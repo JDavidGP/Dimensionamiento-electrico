@@ -48,6 +48,11 @@ await page.locator("label", { hasText: "Distancia (m)" }).locator("xpath=followi
 await page.getByRole("button", { name: "+ Crear circuito" }).click();
 await page.waitForTimeout(200);
 await page.getByPlaceholder("Ej: Refrigerador").fill("Equipo de prueba");
+// Celular: "P unitaria (W)" vive en el paso "Características eléctricas"
+// del formulario de EQUIPO (ver FormularioEquipo.tsx) — .last() porque
+// "Datos del circuito" ya creó su propia burbuja con la misma etiqueta,
+// y la de Equipo es la segunda en el DOM.
+await page.getByRole("button", { name: /2\. Características/ }).last().click();
 await page.locator("label", { hasText: "P unitaria (W)" }).locator("xpath=following-sibling::input[1]").fill("1500");
 await page.getByRole("button", { name: "+ Agregar equipo" }).click();
 await page.waitForTimeout(200);

@@ -81,6 +81,73 @@ function BotonPill({ activo, onClick, children }: BotonPillProps) {
   );
 }
 
+// Agrupación visual + pasos en celular — mismo criterio que
+// FormularioCircuito.tsx (ver su comentario largo, usuario 2026-12-21:
+// "que no se tenga que bajar para alcanzar otras opciones... el
+// formulario se mueve en flujo... una burbuja para volver a un paso
+// anterior"). TituloSeccion/BurbujasPaso/BotonSiguientePaso duplicados
+// acá (no importados de FormularioCircuito.tsx) — mismo patrón ya
+// seguido por BotonPill entre ambos archivos.
+function TituloSeccion({ children, primera = false }: { children: ReactNode; primera?: boolean }) {
+  return (
+    <div
+      style={{
+        fontSize: 10.5,
+        fontWeight: 700,
+        color: colores.copper,
+        textTransform: "uppercase",
+        letterSpacing: "0.05em",
+        margin: primera ? "0 0 10px 0" : "20px 0 10px 0",
+        paddingTop: primera ? 0 : 14,
+        borderTop: primera ? "none" : `1px solid ${colores.border}`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+const PASOS_EQUIPO = ["Identificación", "Características eléctricas", "Instalación y cargas especiales"] as const;
+
+function BurbujasPaso({ pasoActivo, onCambiar }: { pasoActivo: number; onCambiar: (i: number) => void }) {
+  return (
+    <div className="formulario-paso-controles-movil" style={{ gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+      {PASOS_EQUIPO.map((label, i) => (
+        <button
+          key={label}
+          type="button"
+          onClick={() => onCambiar(i)}
+          style={{
+            padding: "5px 10px",
+            borderRadius: 999,
+            border: `1px solid ${i === pasoActivo ? colores.copper : colores.border}`,
+            background: i === pasoActivo ? colores.copper : "transparent",
+            color: i === pasoActivo ? colores.textSobreAcento : colores.textDim,
+            fontWeight: 600,
+            fontSize: 11.5,
+            cursor: "pointer",
+          }}
+        >
+          {i + 1}. {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function BotonSiguientePaso({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="formulario-paso-controles-movil"
+      style={{ marginTop: 14, padding: "8px 14px", background: "transparent", color: colores.copper, border: `1px solid ${colores.copper}`, borderRadius: 3, fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}
+    >
+      Siguiente →
+    </button>
+  );
+}
+
 // Un Equipo vive DENTRO de un circuito ya creado. Ya no tiene voltaje,
 // fases, material ni distancia — esos son del circuito. Solo lo que le
 // es propio: nombre, cantidad, consumo, y su propio cos φ.
@@ -102,6 +169,7 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
   // a propósito: los Hooks de React no pueden ser condicionales.
   const [panelFrecuentesAbierto, setPanelFrecuentesAbierto] = useState(false);
   const [equiposFrecuentes, setEquiposFrecuentes] = useState<EquipoFrecuente[]>(() => leerEquiposFrecuentes());
+  const [pasoActivo, setPasoActivo] = useState(0);
 
   function usarEquipoFrecuente(e: EquipoFrecuente) {
     setForm({
@@ -222,6 +290,10 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
         </div>
       )}
 
+      <BurbujasPaso pasoActivo={pasoActivo} onCambiar={setPasoActivo} />
+
+      <div className={pasoActivo === 0 ? undefined : "formulario-paso-oculto-movil"}>
+      <TituloSeccion primera>Identificación</TituloSeccion>
       <Campo label="Nombre">
         <input style={inputStyle()} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Refrigerador" />
       </Campo>
@@ -234,7 +306,11 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
           <input style={inputStyle()} value={form.funcion} onChange={(e) => setForm({ ...form, funcion: e.target.value })} placeholder="Ej: Conserva alimentos de la cocina" />
         </Campo>
       </div>
+      <BotonSiguientePaso onClick={() => setPasoActivo(1)} />
+      </div>
 
+      <div className={pasoActivo === 1 ? undefined : "formulario-paso-oculto-movil"}>
+      <TituloSeccion primera>Características eléctricas</TituloSeccion>
       {/* Tipo de equipo (NEC) — usuario, 2026-12-06: faltaba este
           selector desde siempre; sin él un equipo cargado a mano
           SIEMPRE quedaba en "Carga general" (100%, Art. 220.14), sin
@@ -314,7 +390,11 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
           <input style={inputStyle()} type="number" step="0.05" min="0.5" max="1" value={form.cosPhi} onChange={(e) => setForm({ ...form, cosPhi: e.target.value })} />
         </Campo>
       </div>
+      <BotonSiguientePaso onClick={() => setPasoActivo(2)} />
+      </div>
 
+      <div className={pasoActivo === 2 ? undefined : "formulario-paso-oculto-movil"}>
+      <TituloSeccion primera>Instalación y cargas especiales</TituloSeccion>
       {/* Altura de instalación — usuario, 2026-11-25: "hay que tomar en
           cuenta la altura donde se instala un interruptor [o]
           tomacorriente". Opcional y puramente física: sin cargarla, cero
@@ -414,6 +494,7 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
           </button>
         </div>
       )}
+      </div>
 
       {error && <div style={{ color: colores.error, fontSize: 12, marginBottom: 10 }}>{error}</div>}
 
