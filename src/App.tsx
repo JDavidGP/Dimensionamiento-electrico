@@ -499,6 +499,23 @@ export default function App() {
         @media (max-width: 680px) {
           #dec-app-raiz {
             height: 100vh;
+            /* box-sizing:border-box — bug real encontrado DESPUÉS de lo
+               de arriba (usuario, capturas de la APK real: seguía
+               habiendo un desplazamiento chico, revelando contenido de
+               la propia pestaña activa por ENCIMA del encabezado al
+               bajar un poco). Causa: #dec-app-raiz YA traía
+               paddingTop/paddingBottom:env(safe-area-inset-*) inline
+               (para la zona segura — notch/barra de gestos), y sin
+               box-sizing:border-box ese padding se SUMA a los 100vh de
+               alto en vez de restarse de él (box-sizing por defecto de
+               CSS es content-box) — el alto real terminaba siendo
+               100vh + las 2 zonas seguras, desbordando la ventana real
+               por esa diferencia; <html>/<body> scrolleaban esa
+               diferencia de más para poder mostrarlo todo. Invisible en
+               Playwright/escritorio porque ahí env(safe-area-inset-*)
+               siempre resuelve a 0 (sin notch/gestos que simular) —
+               solo se nota en un equipo real con esas zonas. */
+            box-sizing: border-box;
             overflow: hidden;
             display: flex;
             flex-direction: column;
