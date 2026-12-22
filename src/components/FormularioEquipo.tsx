@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import Campo, { inputStyle } from "./Campo.tsx";
 import { colores, fuentes } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
@@ -160,9 +160,15 @@ interface FormularioEquipoProps {
   editando: string | null;
   circuitoActivo: Circuito | null;
   normativaActiva: string;
+  // Usuario, 2026-12-22: "cuando termino de llenar un formulario se
+  // queda ahí, y no regresa al principio para llenar más datos" —
+  // mismo criterio que FormularioCircuito.tsx: el padre sube este
+  // contador cada vez que `form` se vacía, acá solo hace falta
+  // reaccionar al cambio.
+  resetPaso: number;
 }
 
-export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar, error, editando, circuitoActivo, normativaActiva }: FormularioEquipoProps) {
+export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar, error, editando, circuitoActivo, normativaActiva, resetPaso }: FormularioEquipoProps) {
   const familia = App.normativa.obtener(normativaActiva)?.familia;
 
   // Panel de "Equipos frecuentes" — antes del return condicional de abajo
@@ -170,6 +176,7 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
   const [panelFrecuentesAbierto, setPanelFrecuentesAbierto] = useState(false);
   const [equiposFrecuentes, setEquiposFrecuentes] = useState<EquipoFrecuente[]>(() => leerEquiposFrecuentes());
   const [pasoActivo, setPasoActivo] = useState(0);
+  useEffect(() => setPasoActivo(0), [resetPaso]);
 
   function usarEquipoFrecuente(e: EquipoFrecuente) {
     setForm({
@@ -298,7 +305,7 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
         <input style={inputStyle()} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Refrigerador" />
       </Campo>
 
-      <div style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 10 }}>
+      <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 10 }}>
         <Campo label="Etiqueta">
           <input style={inputStyle()} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} placeholder="Ej: TD1-C3-E1" />
         </Campo>
@@ -379,7 +386,7 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
         </div>
       </Campo>
 
-      <div style={{ display: "grid", gridTemplateColumns: "0.7fr 1fr 1fr", gap: 10 }}>
+      <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "0.7fr 1fr 1fr", gap: 10 }}>
         <Campo label="Cant.">
           <input style={inputStyle()} type="number" min="1" step="1" value={form.cantidad} onChange={(e) => setForm({ ...form, cantidad: e.target.value })} />
         </Campo>
@@ -411,7 +418,7 @@ export default function FormularioEquipo({ form, setForm, onGuardar, onCancelar,
           suma directo desde 0). El label viejo "Referencia: Desde el
           techo/piso" sonaba a "desde dónde se mide el número", que es
           exactamente la lectura incorrecta que el usuario anticipó. */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: 10 }}>
+      <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: 10 }}>
         <Campo label="Altura de la caja sobre el piso (m, opcional)">
           <input
             style={inputStyle()}

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import Campo, { inputStyle } from "./Campo.tsx";
 import { colores, fuentes } from "../styles/colores.ts";
 import { ApplicationMediator as App } from "../core/ApplicationMediator.ts";
@@ -186,12 +186,19 @@ interface FormularioCircuitoProps {
   normativaActiva: string;
   onCambiarFases: (fase: Fases) => void;
   tipoInstalacion: string;
+  // Usuario, 2026-12-22: "cuando termino de llenar un formulario se
+  // queda ahí, y no regresa al principio para llenar más datos" — un
+  // contador que el padre sube cada vez que `form` se vacía (guardar,
+  // cancelar, o empezar a editar OTRO circuito) — este componente solo
+  // necesita reaccionar al CAMBIO del número, nunca a su valor.
+  resetPaso: number;
 }
 
-export default function FormularioCircuito({ form, setForm, onGuardar, onCancelar, error, editando, normativaActiva, onCambiarFases, tipoInstalacion }: FormularioCircuitoProps) {
+export default function FormularioCircuito({ form, setForm, onGuardar, onCancelar, error, editando, normativaActiva, onCambiarFases, tipoInstalacion, resetPaso }: FormularioCircuitoProps) {
   const [panelFrecuentesAbierto, setPanelFrecuentesAbierto] = useState(false);
   const [circuitosFrecuentes, setCircuitosFrecuentes] = useState<CircuitoFrecuente[]>(() => leerCircuitosFrecuentes());
   const [pasoActivo, setPasoActivo] = useState(0);
+  useEffect(() => setPasoActivo(0), [resetPaso]);
 
   function usarCircuitoFrecuente(c: CircuitoFrecuente) {
     setForm({
@@ -332,7 +339,7 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
             <input style={inputStyle()} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej: Iluminación cocina" />
           </Campo>
 
-          <div style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 10 }}>
+          <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 10 }}>
             <Campo label="Etiqueta">
               <input style={inputStyle()} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} placeholder="Ej: TD1-C3" />
             </Campo>
@@ -406,7 +413,7 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
             )}
           </Campo>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <Campo label="Distancia (m)">
               <input style={inputStyle()} type="number" value={form.distancia} onChange={(e) => setForm({ ...form, distancia: e.target.value })} />
             </Campo>
@@ -529,11 +536,11 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
           instalación real — sugeridos al crear el circuito, SIEMPRE
           editables, nunca forzados (ver sugerirConductoresRol). */}
       <Campo label="Conductores físicos (para la lista de materiales)">
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+        <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "auto 1fr 1fr", gap: 8, alignItems: "flex-end" }}>
           <div style={{ fontSize: 11.5, color: colores.textDim, paddingBottom: 6 }}>
             Fase: <strong style={{ color: colores.textMain }}>{App.motor.cantidadFasesDe(form.fases)}</strong> (según Mono/Bi/Tri)
           </div>
-          <div style={{ flex: 1 }}>
+          <div>
             <div style={{ fontSize: 10.5, color: colores.textDim, marginBottom: 2 }}>Neutro</div>
             <input
               style={inputStyle()}
@@ -544,7 +551,7 @@ export default function FormularioCircuito({ form, setForm, onGuardar, onCancela
               onChange={(e) => setForm({ ...form, conductoresNeutro: e.target.value })}
             />
           </div>
-          <div style={{ flex: 1 }}>
+          <div>
             <div style={{ fontSize: 10.5, color: colores.textDim, marginBottom: 2 }}>Tierra</div>
             <input
               style={inputStyle()}

@@ -149,10 +149,21 @@ export function useCircuitos() {
   const [errorCircuito, setErrorCircuito] = useState("");
   const [editandoCircuitoId, setEditandoCircuitoId] = useState<string | null>(null);
   const [circuitoActivoId, setCircuitoActivoId] = useState<string | null>(null);
+  // Usuario, 2026-12-22: "cuando termino de llenar un formulario se
+  // queda ahí, y no regresa al principio para llenar más datos" — el
+  // formulario SÍ se vacía (ver más abajo), pero el paso activo del
+  // stepper (FormularioCircuito.tsx, estado LOCAL ahí) no tiene forma
+  // de saber que eso pasó. Un contador simple que sube cada vez que el
+  // formulario se vacía (guardar O cancelar) — el componente lo mira
+  // como dependencia de un efecto para volver solo al paso 1, sin
+  // acoplar el hook a saber nada de "pasos".
+  const [resetPasoCircuito, setResetPasoCircuito] = useState(0);
 
   const [formEquipo, setFormEquipo] = useState<FormularioEquipo>(() => ({ ...EQUIPO_VACIO, etiqueta: App.etiquetado.sugerirEquipo(null, []) }));
   const [errorEquipo, setErrorEquipo] = useState("");
   const [editandoEquipoId, setEditandoEquipoId] = useState<string | null>(null);
+  // Mismo criterio que resetPasoCircuito, para el formulario de Equipo.
+  const [resetPasoEquipo, setResetPasoEquipo] = useState(0);
 
   // Usuario, 2026-11-21 (REBT ITC-BT-19 §2.2.2): contexto de
   // instalación por circuito — tipoInstalacion + si la cadena de
@@ -680,6 +691,7 @@ export function useCircuitos() {
     }
     setEditandoCircuitoId(null);
     setFormCircuito({ ...CIRCUITO_VACIO, etiqueta: App.etiquetado.sugerirCircuito(null, circuitosActualizados), ...sugerenciaConductoresRol(CIRCUITO_VACIO.fases) });
+    setResetPasoCircuito((n) => n + 1);
   }
 
   function iniciarEdicionCircuito(id: string): void {
@@ -688,12 +700,14 @@ export function useCircuitos() {
     setFormCircuito(App.validacion.circuitoAFormulario(circuito));
     setEditandoCircuitoId(id);
     setErrorCircuito("");
+    setResetPasoCircuito((n) => n + 1);
   }
 
   function cancelarEdicionCircuito() {
     setFormCircuito(formCircuitoVacioConSugerencia());
     setEditandoCircuitoId(null);
     setErrorCircuito("");
+    setResetPasoCircuito((n) => n + 1);
   }
 
   function eliminarCircuito(id: string): void {
@@ -792,6 +806,7 @@ export function useCircuitos() {
     }
     setEditandoEquipoId(null);
     setFormEquipo(formEquipoVacioConSugerencia(equiposActualizados));
+    setResetPasoEquipo((n) => n + 1);
   }
 
   function iniciarEdicionEquipo(id: string): void {
@@ -801,11 +816,13 @@ export function useCircuitos() {
     setEditandoEquipoId(id);
     setCircuitoActivoId(equipo.circuitoId ?? null);
     setErrorEquipo("");
+    setResetPasoEquipo((n) => n + 1);
   }
 
   function cancelarEdicionEquipo(): void {
     setFormEquipo(formEquipoVacioConSugerencia(equipos));
     setEditandoEquipoId(null);
+    setResetPasoEquipo((n) => n + 1);
     setErrorEquipo("");
   }
 
@@ -2518,6 +2535,7 @@ export function useCircuitos() {
     cancelarEdicionCircuito,
     eliminarCircuito,
     editarEtiquetaFuncionCircuito,
+    resetPasoCircuito,
     formEquipo,
     setFormEquipo,
     errorEquipo,
@@ -2526,6 +2544,7 @@ export function useCircuitos() {
     iniciarEdicionEquipo,
     cancelarEdicionEquipo,
     eliminarEquipo,
+    resetPasoEquipo,
     editarEtiquetaFuncionEquipo,
     crearCircuitoIluminacionGeneral,
     previsualizarImportacionEquipos,

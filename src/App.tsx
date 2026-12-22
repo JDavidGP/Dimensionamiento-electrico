@@ -132,6 +132,7 @@ export default function App() {
     cancelarEdicionCircuito,
     eliminarCircuito,
     editarEtiquetaFuncionCircuito,
+    resetPasoCircuito,
     formEquipo,
     setFormEquipo,
     errorEquipo,
@@ -141,6 +142,7 @@ export default function App() {
     cancelarEdicionEquipo,
     eliminarEquipo,
     editarEtiquetaFuncionEquipo,
+    resetPasoEquipo,
     crearCircuitoIluminacionGeneral,
     previsualizarImportacionEquipos,
     confirmarImportacionEquipos,
@@ -597,6 +599,27 @@ export default function App() {
           .plano-grid { grid-template-columns: 1fr !important; }
         }
 
+        /* Mismo bug de nuevo, esta vez DENTRO de los pasos de Circuito/
+           Equipo/Tablero (usuario, 2026-12-22, con capturas: "se corta
+           la pantalla" — texto y botones cortados en el borde derecho,
+           ej. "Baja desde el techo"/"Sube desde el piso" en el paso
+           "Instalación y cargas especiales" de Equipo, o "Fase/Neutro/
+           Tierra" en "Protección y materiales" de Circuito). Estas
+           grillas de 2-3 columnas (altura+referencia, fases+tensión,
+           etc.) son ANTERIORES al stepper (item 10, secciones
+           agrupadas) y nunca habían recibido el className/media query
+           que sí tienen .circuitos-grid/.plano-grid — antes quedaban
+           enterradas en medio de un scroll largo y el recorte pasaba
+           más desapercibido; ahora que cada paso es lo ÚNICO visible en
+           pantalla, se nota directo. Una sola clase compartida
+           (.campo-grid-movil) para las 10 grillas repartidas entre
+           FormularioCircuito/FormularioEquipo/PanelTableros — mismo
+           criterio de siempre: en celular se apilan en 1 columna, en
+           desktop no cambia nada (ahí ya entraban bien). */
+        @media (max-width: 680px) {
+          .campo-grid-movil { grid-template-columns: 1fr !important; }
+        }
+
         /* Placeholder de "sin plano cargado" (PlanoCanvas.jsx): 480px fijos
            de alto se ven proporcionados en escritorio, pero en un celular
            angosto son un bloque negro que ocupa la mayor parte de la
@@ -859,6 +882,7 @@ export default function App() {
                         normativaActiva={normativaActiva}
                         tipoInstalacion={tipoInstalacion}
                         onCambiarFases={cambiarFasesCircuito}
+                        resetPaso={resetPasoCircuito}
                       />
                     </SeccionFormulario>
 
@@ -877,6 +901,7 @@ export default function App() {
                         editando={editandoEquipoId}
                         circuitoActivo={circuitoActivo}
                         normativaActiva={normativaActiva}
+                        resetPaso={resetPasoEquipo}
                       />
                     </SeccionFormulario>
 

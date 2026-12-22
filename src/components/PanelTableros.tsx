@@ -1589,7 +1589,7 @@ export default function PanelTableros({
             />
           </Campo>
 
-          <div style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 10 }}>
+          <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 10 }}>
             <Campo label="Etiqueta">
               <input style={inputStyle()} value={form.etiqueta} onChange={(e) => setForm({ ...form, etiqueta: e.target.value })} placeholder="Ej: TD1" />
             </Campo>
@@ -1730,7 +1730,7 @@ export default function PanelTableros({
                   (antes era un sí/no sin más). Solo visible con
                   llevaDPS marcado — documental, igual que el checkbox. */}
               {form.llevaDPS && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 8 }}>
+                <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 8 }}>
                   <Campo label="Clase (ITC-BT-23)">
                     <select style={inputStyle()} value={form.claseDPS} onChange={(e) => setForm({ ...form, claseDPS: e.target.value })}>
                       <option value="">— Sin elegir —</option>
@@ -1939,7 +1939,7 @@ export default function PanelTableros({
                 ))}
               </div>
               {form.modoConmutacion === "horario" && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                   <div>
                     <div style={{ fontSize: 10, color: colores.textDim, marginBottom: 4 }}>Principal desde:</div>
                     <input
@@ -1983,7 +1983,7 @@ export default function PanelTableros({
               (sin una Fuente de energía real declarada) — quedaba
               "pendiente" sin ninguna forma de resolverlo. */}
           <TituloSeccion>Alimentador físico</TituloSeccion>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="campo-grid-movil" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <Campo label="Distancia propia de este tablero (m)">
               <input
                 style={inputStyle()}
