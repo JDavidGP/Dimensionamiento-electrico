@@ -290,12 +290,15 @@ export default function App() {
   // nunca se persiste (mismo criterio que `modo` en PlanoInteligente).
   const [subTabEsquemas, setSubTabEsquemas] = useState(0);
   // Posición real de cada sub-pestaña derivada/de solo lectura dentro
-  // de "Esquemas" — "diagrama" (0) y "plano" (1) son fijos, pero
-  // "combinada" solo existe cuando MOSTRAR_DIAGRAMA_SOBRE_PLANO está
-  // prendida (ver esa constante arriba), así que la posición de
-  // "multifilar" depende de eso. Nunca hardcodear el índice en el JSX.
-  const indiceCombinada = MOSTRAR_DIAGRAMA_SOBRE_PLANO ? 2 : -1;
-  const indiceMultifilar = MOSTRAR_DIAGRAMA_SOBRE_PLANO ? 3 : 2;
+  // de "Esquemas" — orden usuario 2026-12-22: "primero unifilar luego
+  // multifilar y por último plano". "diagrama" (0) y "multifilar" (1)
+  // son fijos; "plano" no depende del índice (editor con estado propio,
+  // siempre montado); "combinada" solo existe cuando
+  // MOSTRAR_DIAGRAMA_SOBRE_PLANO está prendida (ver esa constante
+  // arriba), y queda al final (después de "plano" en el array, antes
+  // del cierre) — nunca hardcodear el índice en el JSX.
+  const indiceMultifilar = 1;
+  const indiceCombinada = MOSTRAR_DIAGRAMA_SOBRE_PLANO ? 3 : -1;
 
   // Plegado de "Nuevo circuito"/"Agregar equipo" en "Circuitos y
   // resultados" (ver SeccionFormulario arriba) — ABIERTOS por defecto
@@ -862,6 +865,31 @@ export default function App() {
                       ),
                     },
                     {
+                      id: "multifilar",
+                      label: "Diagrama multifilar",
+                      // Mismo criterio de montaje perezoso que "combinada" más
+                      // abajo (solo lectura, puramente derivada del grafo de
+                      // Diagrama unifilar, ver App.diagrama.conductoresPorConexion).
+                      // Orden de sub-pestañas, usuario 2026-12-22: "en esquema
+                      // primero unifilar luego multifilar y por último plano"
+                      // — retoma el orden original de BACKLOG.md item 20
+                      // (Diagrama unifilar → Diagrama multifilar → Plano).
+                      contenido:
+                        subTabEsquemas === indiceMultifilar ? (
+                          <DiagramaMultifilar
+                            nodosDiagrama={nodosDiagrama}
+                            conexionesDiagrama={conexionesDiagrama}
+                            circuitos={circuitos}
+                            equipos={equipos}
+                            tableros={tableros}
+                            fuentesEnergia={fuentesEnergia}
+                            transformadores={transformadores}
+                            diferenciales={diferenciales}
+                            normativaActiva={normativaActiva}
+                          />
+                        ) : null,
+                    },
+                    {
                       id: "plano",
                       label: "Plano",
                       contenido: (
@@ -964,27 +992,6 @@ export default function App() {
                           },
                         ]
                       : []),
-                    {
-                      id: "multifilar",
-                      label: "Diagrama multifilar",
-                      // Mismo criterio de montaje perezoso que "combinada" arriba
-                      // (solo lectura, puramente derivada del Plano real — nunca un
-                      // modelo de datos nuevo, ver App.plano.conductoresPorSegmento).
-                      contenido:
-                        subTabEsquemas === indiceMultifilar ? (
-                          <DiagramaMultifilar
-                            nodosDiagrama={nodosDiagrama}
-                            conexionesDiagrama={conexionesDiagrama}
-                            circuitos={circuitos}
-                            equipos={equipos}
-                            tableros={tableros}
-                            fuentesEnergia={fuentesEnergia}
-                            transformadores={transformadores}
-                            diferenciales={diferenciales}
-                            normativaActiva={normativaActiva}
-                          />
-                        ) : null,
-                    },
                   ]}
                 />
               </div>
