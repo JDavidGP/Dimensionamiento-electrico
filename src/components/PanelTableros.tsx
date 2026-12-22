@@ -185,6 +185,57 @@ function TituloSeccion({ children, primera = false }: { children: ReactNode; pri
   );
 }
 
+// Burbujas/botón "Siguiente" del formulario de Tablero — mismo criterio
+// que BurbujasPaso/BotonSiguientePaso en FormularioCircuito.tsx/
+// FormularioEquipo.tsx (duplicadas acá a propósito, mismo patrón que
+// BotonPill/TituloSeccion), pero con pasoActivo como id de TEXTO en vez
+// de índice numérico: acá la lista de pasos varía según la normativa
+// (el paso "Protección (DPS)" solo existe bajo IEC_ES), así que la
+// posición de un paso no es estable — se identifica por id.
+interface PasoTablero {
+  id: string;
+  label: string;
+}
+
+function BurbujasPaso({ pasos, pasoActivo, onCambiar }: { pasos: readonly PasoTablero[]; pasoActivo: string; onCambiar: (id: string) => void }) {
+  return (
+    <div className="formulario-paso-controles-movil" style={{ gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+      {pasos.map((paso, i) => (
+        <button
+          key={paso.id}
+          type="button"
+          onClick={() => onCambiar(paso.id)}
+          style={{
+            padding: "5px 10px",
+            borderRadius: 999,
+            border: `1px solid ${paso.id === pasoActivo ? colores.copper : colores.border}`,
+            background: paso.id === pasoActivo ? colores.copper : "transparent",
+            color: paso.id === pasoActivo ? colores.textSobreAcento : colores.textDim,
+            fontWeight: 600,
+            fontSize: 11.5,
+            cursor: "pointer",
+          }}
+        >
+          {i + 1}. {paso.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function BotonSiguientePaso({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="formulario-paso-controles-movil"
+      style={{ marginTop: 14, padding: "8px 14px", background: "transparent", color: colores.copper, border: `1px solid ${colores.copper}`, borderRadius: 3, fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}
+    >
+      Siguiente →
+    </button>
+  );
+}
+
 // Bloque de resultado del alimentador (tramo troncal) de un tablero,
 // tal como lo devuelve TableroMediator.calcularAlimentador. Cubre los
 // tres estados posibles: pendiente (falta dato), error (no hay calibre
@@ -1291,6 +1342,13 @@ export default function PanelTableros({
   const [formAbierto, setFormAbierto] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [form, setForm] = useState<FormTablero>(FORM_VACIO);
+  // Pasos del formulario en celular — mismo criterio que FormularioCircuito.tsx/
+  // FormularioEquipo.tsx (usuario, 2026-12-21: "que no se tenga que bajar para
+  // alcanzar otras opciones... una burbuja para volver a un paso anterior").
+  // Acá la lista de pasos VARÍA según la normativa (Protección DPS solo existe
+  // bajo IEC_ES) — por eso pasoActivo es un id de texto, no un índice numérico:
+  // el paso "siguiente" después de "alimentador" depende de esa lista.
+  const [pasoActivo, setPasoActivo] = useState("identificacion");
   // Cuando se crea desde el botón "+ Agregar subtablero" de un tablero
   // puntual, el padre queda resuelto de una (no hay que buscarlo en el
   // dropdown) — guardamos el objeto completo para mostrar su nombre sin
@@ -1304,6 +1362,28 @@ export default function PanelTableros({
 
   const normativa = App.normativa.obtener(normativaActiva);
   const voltajesEstandar = normativa.voltajesPorFase?.[form.fases as Fases] ?? [];
+
+  // Lista de pasos del formulario — varía según la normativa porque el
+  // paso "Protección (DPS)" (ver TituloSeccion más abajo) solo existe
+  // bajo IEC_ES; de ahí que no sea un const de módulo como PASOS_CIRCUITO
+  // en FormularioCircuito.tsx, sino derivada acá de normativaActiva.
+  const PASOS_TABLERO: PasoTablero[] =
+    normativaActiva === "IEC_ES"
+      ? [
+          { id: "identificacion", label: "Identificación" },
+          { id: "alimentador", label: "Alimentador" },
+          { id: "dps", label: "Protección (DPS)" },
+          { id: "origen", label: "Origen / fuente" },
+          { id: "fisico", label: "Alimentador físico" },
+        ]
+      : [
+          { id: "identificacion", label: "Identificación" },
+          { id: "alimentador", label: "Alimentador" },
+          { id: "origen", label: "Origen / fuente" },
+          { id: "fisico", label: "Alimentador físico" },
+        ];
+  // Paso siguiente después de "Alimentador" — depende de si existe "dps".
+  const pasoDespuesDeAlimentador = normativaActiva === "IEC_ES" ? "dps" : "origen";
 
   const sinAsignar = circuitosSinTablero();
 
@@ -1320,6 +1400,7 @@ export default function PanelTableros({
     setEditandoId(null);
     setPadreForzado(null);
     setFormAbierto(true);
+    setPasoActivo("identificacion");
   }
 
   // Disparado desde el acordeón de un tablero ya existente: crea un
@@ -1336,6 +1417,7 @@ export default function PanelTableros({
     setEditandoId(null);
     setPadreForzado(tableroPadre);
     setFormAbierto(true);
+    setPasoActivo("identificacion");
   }
 
   function abrirEdicion(t: Tablero): void {
@@ -1376,6 +1458,7 @@ export default function PanelTableros({
     setEditandoId(t.id);
     setPadreForzado(null); // al editar, el padre sigue siendo elegible desde el dropdown
     setFormAbierto(true);
+    setPasoActivo("identificacion");
   }
 
   function cerrarForm(): void {
@@ -1493,6 +1576,9 @@ export default function PanelTableros({
             {editandoId ? "Editar tablero" : "Nuevo tablero"}
           </div>
 
+          <BurbujasPaso pasos={PASOS_TABLERO} pasoActivo={pasoActivo} onCambiar={setPasoActivo} />
+
+          <div className={pasoActivo === "identificacion" ? undefined : "formulario-paso-oculto-movil"}>
           <TituloSeccion primera>Identificación</TituloSeccion>
           <Campo label="Nombre del tablero">
             <input
@@ -1511,7 +1597,9 @@ export default function PanelTableros({
               <input style={inputStyle()} value={form.funcion} onChange={(e) => setForm({ ...form, funcion: e.target.value })} placeholder="Ej: Alimenta el área de producción" />
             </Campo>
           </div>
+          </div>
 
+          <div className={pasoActivo === "alimentador" ? undefined : "formulario-paso-oculto-movil"}>
           <TituloSeccion>Alimentador</TituloSeccion>
           <Campo label="Fases del alimentador">
             <div style={{ display: "flex", gap: 6 }}>
@@ -1621,9 +1709,12 @@ export default function PanelTableros({
               placeholder={`Ficha técnica del ${etiquetaIGA(normativa.familia)} — ej: 10`}
             />
           </Campo>
+          <BotonSiguientePaso onClick={() => setPasoActivo(pasoDespuesDeAlimentador)} />
+          </div>
 
           {normativaActiva === "IEC_ES" && (
             <>
+            <div className={pasoActivo === "dps" ? undefined : "formulario-paso-oculto-movil"}>
             <TituloSeccion>Protección (DPS)</TituloSeccion>
             <div style={{ marginBottom: 10 }}>
               <label
@@ -1661,9 +1752,12 @@ export default function PanelTableros({
                 </div>
               )}
             </div>
+            <BotonSiguientePaso onClick={() => setPasoActivo("origen")} />
+            </div>
             </>
           )}
 
+          <div className={pasoActivo === "origen" ? undefined : "formulario-paso-oculto-movil"}>
           <TituloSeccion>Origen / fuente de energía</TituloSeccion>
           {padreForzado ? (
             <Campo label="Tablero padre">
@@ -1870,7 +1964,10 @@ export default function PanelTableros({
           )}
           </>
           )}
+          <BotonSiguientePaso onClick={() => setPasoActivo("fisico")} />
+          </div>
 
+          <div className={pasoActivo === "fisico" ? undefined : "formulario-paso-oculto-movil"}>
           {/* Distancia/material del alimentador — SIEMPRE visibles, sin
               importar tipoInstalacion (usuario, 2026-12-06: "la opción
               por defecto 'Red eléctrica local' no tiene datos que la
@@ -1929,6 +2026,7 @@ export default function PanelTableros({
               placeholder="Cualquier detalle útil para la memoria del proyecto — ej. ubicación del banco de baterías, marca/modelo del generador, horario esperado de conmutación…"
             />
           </Campo>
+          </div>
 
           <div style={{ display: "flex", gap: 8 }}>
             <button
