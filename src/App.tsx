@@ -315,6 +315,19 @@ export default function App() {
   // lista y ya ver el formulario".
   const [mostrarFormCircuito, setMostrarFormCircuito] = useState(true);
   const [mostrarFormEquipo, setMostrarFormEquipo] = useState(true);
+  // "Un formulario a la vez, a pantalla completa" en celular (usuario,
+  // 2026-12-22: "mostrar un formulario a la vez... una vez guardado se
+  // encoge como una pequeña pestaña... quiero que cada formulario llene
+  // la pantalla"). Deriva de los 2 booleanos de arriba, sin agregar
+  // estado nuevo ni tocarlos: si colapsás el que no estás usando, el
+  // otro queda "solo" — ahí se ocultan (celular, media query, nunca
+  // desktop) la columna de resultados y la herramienta del OTRO tipo de
+  // dato (Importar equipos / Calcular iluminación, ver más abajo), para
+  // que ese formulario sea lo único en pantalla. Con los 2 abiertos (el
+  // default) o los 2 colapsados, no cambia nada — sigue viéndose todo
+  // apilado como ya se veía.
+  const soloCircuitoAbierto = mostrarFormCircuito && !mostrarFormEquipo;
+  const soloEquipoAbierto = mostrarFormEquipo && !mostrarFormCircuito;
 
   // Pestaña "Tableros" (usuario, 2026-12-14: "estéticamente no se ve
   // bien que se baje hasta abajo... llenando datos") — mismo problema
@@ -421,7 +434,15 @@ export default function App() {
         .formulario-paso-oculto-movil { }
         .formulario-paso-controles-movil { display: none; }
         @media (max-width: 680px) {
-          .formulario-paso-oculto-movil { display: none; }
+          /* !important (usuario, 2026-12-22, ronda "un formulario a
+             pantalla completa" en Circuitos y resultados): esta clase
+             ahora también se usa en divs que YA traen su propio
+             display:flex inline (la columna de resultados) — sin
+             !important, ese inline gana y el div nunca se oculta. Las
+             demás apariciones (pasos de Circuito/Equipo/Tablero) son
+             <div> sin ningún style propio, así que esto no les cambia
+             nada. */
+          .formulario-paso-oculto-movil { display: none !important; }
           .formulario-paso-controles-movil { display: flex; }
         }
 
@@ -827,15 +848,19 @@ export default function App() {
                       />
                     </SeccionFormulario>
 
-                    <ImportarEquiposTexto
-                      onPrevisualizar={previsualizarImportacionEquipos}
-                      onConfirmar={confirmarImportacionEquipos}
-                    />
+                    <div className={soloCircuitoAbierto ? "formulario-paso-oculto-movil" : undefined}>
+                      <ImportarEquiposTexto
+                        onPrevisualizar={previsualizarImportacionEquipos}
+                        onConfirmar={confirmarImportacionEquipos}
+                      />
+                    </div>
 
-                    <CalcularIluminacionGeneral normativaActiva={normativaActiva} onCrear={(areaM2) => crearCircuitoIluminacionGeneral(areaM2, normativaActiva)} />
+                    <div className={soloEquipoAbierto ? "formulario-paso-oculto-movil" : undefined}>
+                      <CalcularIluminacionGeneral normativaActiva={normativaActiva} onCrear={(areaM2) => crearCircuitoIluminacionGeneral(areaM2, normativaActiva)} />
+                    </div>
                   </div>
 
-                  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <div className={soloCircuitoAbierto || soloEquipoAbierto ? "formulario-paso-oculto-movil" : undefined} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                       <Metrica label="Circuitos" valor={circuitos.length} />
                       <Metrica label="Demanda" valor={`${totales.potenciaTotal.toFixed(0)} W`} />
