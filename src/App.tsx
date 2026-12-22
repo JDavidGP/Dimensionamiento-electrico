@@ -448,95 +448,82 @@ export default function App() {
            circuitos, no los formularios) no se tocó — ese pedido era
            puntual a los formularios. */
 
-        /* Encabezado fijo arriba en celular (usuario, 2026-12-22, bug
-           real reportado con capturas: al bajar en "Circuitos y
-           resultados" con el formulario ya convertido a pasos, la
-           franja resumen de abajo quedaba flotando SOLA tapando el
-           botón "+ Crear circuito" — porque el encabezado real (DEC/
-           Archivo + las 3 pestañas) NO era fijo, se iba con el resto
-           de la página al scrollear, dejando a la franja resumen
-           "huérfana" en ese mismo lugar de la pantalla, sin nada arriba
-           con que alinearse. Elegido explícitamente sobre la opción
-           más chica de "la franja deja de ser fija" — AskUserQuestion,
-           "Arreglo completo": clavar TODO el encabezado arriba
-           SIEMPRE, en todas las pestañas (no solo Circuitos), para que
-           nunca más tape nada y de paso se avance en el pedido más
-           amplio de "que no se mueva nada" en el programa.
-           .app-header-fijo-movil envuelve Header+BarraProyecto (antes
-           normativa, en flujo normal) — ahora position:fixed arriba de
-           todo. .tabs-viewpager-tabbar (ya existía, fila de las 3
-           pestañas) se vuelve fija justo debajo. Como quedan afuera
-           del flujo normal, hace falta un padding-top equivalente en
-           el contenido que desliza (TabsViewPager, className
-           tabs-viewpager-raiz, puesto ahí para no duplicar estos
-           números en cada pestaña) — mismo criterio de medir con
-           Playwright y hardcodear que ya usaba la franja resumen de
-           abajo (ver su propio comentario): 64px (Header) + 10px +
-           47px (BarraProyecto) + 39px (fila de pestañas) ≈ 160px. En
-           la pestaña "Circuitos y resultados" hace falta ADEMÁS el
-           alto de la franja resumen (31px + 16px de separación ≈
-           47px) — por eso TabsViewPager recibe panelExtraId="circuitos"
-           /altoExtraPx={47} (genérico a propósito: el componente no
-           necesita saber qué es "circuitos", solo qué panel necesita
-           padding extra y cuánto — los números específicos quedan acá,
-           en App.tsx, no adentro de un componente reusable). Ningún
-           número de la franja resumen (top:176px) cambia — ya estaba
-           calculado para cuadrar justo debajo de header+pestañas. */
-        .app-header-fijo-movil { }
+        /* Sin scroll de VENTANA en celular, en ningún lado (usuario,
+           2026-12-22, bug real reportado con capturas: el contenido
+           llegaba hasta arriba tapado por la barra de estado, en más
+           de una pestaña — sospecha confirmada en conversación:
+           position:fixed no es confiable durante el scroll en el
+           WebView de Android). Reemplaza el intento anterior de "clavar
+           el encabezado con position:fixed + padding-top calculado a
+           mano" — ese intento sí funcionaba en navegador de escritorio
+           (Playwright) pero el bug seguía en la APK real, así que el
+           diagnóstico correcto no era "la altura está mal calculada"
+           sino "position:fixed en sí mismo no es confiable acá".
+
+           La idea ahora: la VENTANA nunca scrollea (ni falta que hace
+           fijar nada con position:fixed). #dec-app-raiz pasa a ser una
+           columna flex de alto FIJO (100vh): el encabezado
+           (.app-header-movil) y la fila de pestañas
+           (.tabs-viewpager-tabbar) son flex:0 0 auto (su alto natural,
+           en flujo normal, nunca position:fixed); el resto
+           (.tabs-viewpager-contenedor, dentro de TabsViewPager.tsx) es
+           flex:1 — ocupa todo el alto que queda. Cada pestaña
+           individual (un hijo directo de .tabs-viewpager-strip) scrollea
+           SOLA puertas adentro (overflow-y:auto, alto:100%) — nunca la
+           ventana. Mismo resultado visual que antes (encabezado siempre
+           visible, nunca tapado) pero sin un solo position:fixed de por
+           medio para el encabezado. En desktop esto no hace nada (sin
+           media query que lo toque) — la página sigue creciendo y
+           scrolleando como siempre. */
         @media (max-width: 680px) {
-          .app-header-fijo-movil {
-            position: fixed;
-            top: env(safe-area-inset-top);
-            left: 0;
-            right: 0;
-            z-index: 30;
-            background: ${colores.bg};
+          #dec-app-raiz {
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
           }
-          .tabs-viewpager-tabbar {
-            position: fixed;
-            top: calc(121px + env(safe-area-inset-top));
-            left: 0;
-            right: 0;
-            z-index: 25;
-            background: ${colores.bg};
+          .app-header-movil { flex: 0 0 auto; }
+          .tabs-viewpager-raiz { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+          .tabs-viewpager-tabbar { flex: 0 0 auto; }
+          .tabs-viewpager-contenedor { flex: 1; min-height: 0; }
+          .tabs-viewpager-strip { height: 100%; }
+          .tabs-viewpager-strip > div {
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            height: 100% !important;
+            -webkit-overflow-scrolling: touch;
           }
-          .tabs-viewpager-raiz { padding-top: calc(160px + env(safe-area-inset-top)); }
-          .tabs-viewpager-raiz-con-extra { padding-top: calc(160px + env(safe-area-inset-top) + var(--alto-extra-movil, 0px)); }
         }
 
-        /* Barra resumen fija (usuario, 2026-12-14, eligió esta opción
-           sobre "espiar la tabla" o "dejar un resto visible"): mientras
-           se llena un formulario largo en celular, esta franja con los mismos 3
-           números que ya muestran las <Metrica> de la columna de
-           resultados (Circuitos/Demanda/Corriente) queda pegada arriba
-           de la pantalla — así se sigue viendo que los datos se van
-           sumando bien sin necesidad de bajar hasta la tabla completa.
-           Oculta en desktop (ahí la columna de resultados ya está
-           siempre a la vista, sería un duplicado).
+        /* Barra resumen de "Circuitos y resultados" en celular (usuario,
+           2026-12-14, eligió esta opción sobre "espiar la tabla" o
+           "dejar un resto visible"): mientras se llena un formulario
+           largo, esta franja con los mismos 3 números que ya muestran
+           las <Metrica> de la columna de resultados (Circuitos/Demanda/
+           Corriente) queda pegada arriba de ESA pestaña — así se sigue
+           viendo que los datos se van sumando bien sin necesidad de
+           bajar hasta la tabla completa. Oculta en desktop (ahí la
+           columna de resultados ya está siempre a la vista, sería un
+           duplicado).
 
-           position:fixed (no sticky) y renderizada FUERA de
-           TabsViewPager (ver el comentario del botón flotante de
-           "Circuitos y resultados" más abajo) — probado primero con
-           sticky DENTRO de la pestaña y no funcionaba: el panel de cada
-           pestaña tiene overflow:hidden (TabsViewPager.jsx), que para
-           position:sticky also actúa como su "contenedor de scroll" —
-           con la página real desplazándose en la ventana (no en ese
-           div), sticky nunca llegaba a engancharse. top:176px mide el
-           alto real de header+barra+pestañas en celular (medido con
-           Playwright, SIN zona segura) — si esa franja cambia de alto
-           hay que remedirlo acá. Se le suma env(safe-area-inset-top)
-           (APK, notch/barra de estado) porque #dec-app-raiz ahora
-           empuja el header hacia abajo esa misma distancia en celulares
-           con zona segura arriba — sin sumarlo, la barra quedaría más
-           arriba que el header real en esos equipos. */
+           position:sticky (no fixed) — y ahora SÍ funciona: antes se
+           había probado sticky y fallaba porque la pestaña scrolleaba
+           como parte de la VENTANA completa, nunca de un contenedor
+           propio (ver el bug de arriba). Ahora que cada pestaña tiene
+           su PROPIO overflow-y:auto (.tabs-viewpager-strip > div, arriba),
+           esa es justo la "contenedor de scroll" que sticky necesita —
+           se renderiza como el PRIMER hijo del contenido de la pestaña
+           "circuitos" (ver su propiedad contenido en el arreglo de
+           paneles más abajo), nunca afuera de TabsViewPager. Sin padding-top que
+           calcular a mano en ningún lado: al ser un elemento normal del
+           flujo (sticky nunca lo saca del flujo, a diferencia de fixed),
+           el resto del contenido ya se acomoda solo debajo. */
         .circuitos-resumen-sticky { display: none; }
         @media (max-width: 680px) {
           .circuitos-resumen-sticky {
             display: flex;
-            position: fixed;
-            top: calc(176px + env(safe-area-inset-top));
-            left: 0;
-            right: 0;
+            position: sticky;
+            top: 0;
             z-index: 15;
             gap: 10px;
             padding: 8px 24px;
@@ -643,7 +630,7 @@ export default function App() {
         }
       `}</style>
 
-      <div className="app-header-fijo-movil">
+      <div className="app-header-movil">
         <Header
           umbralDesbalanceFasesPct={umbralDesbalanceFasesPct}
           setUmbralDesbalanceFasesPct={setUmbralDesbalanceFasesPct}
@@ -679,8 +666,6 @@ export default function App() {
 
       <TabsViewPager
         onCambiarPanel={setPestanaActiva}
-        panelExtraId="circuitos"
-        altoExtraPx={47}
         paneles={[
           {
             id: "normativa",
@@ -786,6 +771,23 @@ export default function App() {
             id: "circuitos",
             label: "Circuitos y resultados",
             contenido: (
+              <>
+              {/* Franja resumen fija SOLO en celular — ver su propio
+                  comentario (.circuitos-resumen-sticky, en el <style>
+                  de arriba) para el porqué de vivir ACÁ (primer hijo de
+                  esta pestaña, nunca afuera de TabsViewPager) y de usar
+                  position:sticky en vez de fixed. */}
+              <div className="circuitos-resumen-sticky">
+                <span style={{ fontSize: 11.5, color: colores.textDim }}>
+                  <strong style={{ color: colores.textMain }}>{circuitos.length}</strong> circuito{circuitos.length === 1 ? "" : "s"}
+                </span>
+                <span style={{ fontSize: 11.5, color: colores.textDim }}>
+                  <strong style={{ color: colores.textMain }}>{totales.potenciaTotal.toFixed(0)}</strong> W
+                </span>
+                <span style={{ fontSize: 11.5, color: colores.textDim }}>
+                  <strong style={{ color: colores.textMain }}>{totales.corrienteTotal.toFixed(2)}</strong> A
+                </span>
+              </div>
               <div className="circuitos-grid" style={{ padding: "20px 24px", display: "grid", gap: 20, gridTemplateColumns: "minmax(280px, 340px) 1fr", alignItems: "start" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <SeccionFormulario
@@ -889,6 +891,7 @@ export default function App() {
                   <PanelBreakers resultados={resultados} />
                 </div>
               </div>
+              </>
             ),
           },
           {
@@ -1124,26 +1127,6 @@ export default function App() {
         ]}
       />
 
-      {/* Barra resumen fija de "Circuitos y resultados" en celular (ver
-          .circuitos-resumen-sticky en el <style> de arriba para el
-          porqué de position:fixed en vez de sticky) — mismo motivo que
-          el botón flotante de abajo para vivir FUERA de TabsViewPager:
-          su transform de swipe convertiría un position:fixed interno en
-          relativo a ESE transform, no a la ventana real. */}
-      {pestanaActiva === "circuitos" && (
-        <div className="circuitos-resumen-sticky">
-          <span style={{ fontSize: 11.5, color: colores.textDim }}>
-            <strong style={{ color: colores.textMain }}>{circuitos.length}</strong> circuito{circuitos.length === 1 ? "" : "s"}
-          </span>
-          <span style={{ fontSize: 11.5, color: colores.textDim }}>
-            <strong style={{ color: colores.textMain }}>{totales.potenciaTotal.toFixed(0)}</strong> W
-          </span>
-          <span style={{ fontSize: 11.5, color: colores.textDim }}>
-            <strong style={{ color: colores.textMain }}>{totales.corrienteTotal.toFixed(2)}</strong> A
-          </span>
-        </div>
-      )}
-
       {/* Botón flotante de "Circuitos y resultados" (usuario, 2026-12-12:
           "tedioso bajar hasta abajo y volver a subir... botones que
           despliegue los formularios"). Se renderiza FUERA de
@@ -1152,9 +1135,15 @@ export default function App() {
           swipe) que convierte a cualquier descendiente en
           position:fixed en un elemento posicionado relativo a ESE
           transform, no a la ventana — acá afuera sí queda fijo de
-          verdad. position:fixed (no sticky) porque tiene que seguir
-          alcanzable sin importar cuánto se haya bajado en una lista
-          larga de circuitos. */}
+          verdad. Sigue siendo position:fixed a propósito (usuario,
+          2026-12-22: ver la nota grande de arriba sobre por qué el
+          ENCABEZADO dejó de usar position:fixed) — acá no aplica el
+          mismo riesgo: ya no hay NINGÚN scroll de ventana en celular
+          (cada pestaña scrollea sola, puertas adentro), así que este
+          botón nunca convive con un repintado de scroll real; sigue
+          siendo la forma correcta de un botón flotante que debe
+          alcanzarse sin importar cuánto se haya bajado dentro de una
+          pestaña. */}
       {pestanaActiva === "circuitos" && (
         <div style={{ position: "fixed", bottom: "calc(20px + env(safe-area-inset-bottom))", right: "calc(20px + env(safe-area-inset-right))", display: "flex", flexDirection: "column", gap: 10, zIndex: 40 }}>
           <button
