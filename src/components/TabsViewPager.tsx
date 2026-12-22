@@ -1,4 +1,4 @@
-import { useRef, useState, type TouchEvent } from "react";
+import { useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import { colores, fuentes } from "../styles/colores.ts";
 import type { Panel } from "./SubTabs.tsx";
 
@@ -17,6 +17,16 @@ interface TabsViewPagerProps {
   // pestaña. No se puede leer `activo` desde afuera porque vive como
   // estado privado acá.
   onCambiarPanel?: (id: string) => void;
+  // Encabezado fijo en celular (usuario, 2026-12-22): el contenido que
+  // desliza acá abajo necesita un padding-top que compense el
+  // encabezado+pestañas, ahora fijos (ver .tabs-viewpager-raiz en
+  // App.tsx) — y UN panel puntual (hoy "circuitos", por su franja
+  // resumen propia) necesita ese padding un poco más alto. Genérico a
+  // propósito: este componente no necesita saber qué es "circuitos" ni
+  // por qué, solo qué id de panel pidió el padding extra y cuánto —
+  // los números concretos viven en App.tsx, dueño de ese dato.
+  panelExtraId?: string;
+  altoExtraPx?: number;
 }
 
 // Tab layout + "ViewPager2" (pedido del usuario, 2026-11-20/2026-11-19:
@@ -47,7 +57,7 @@ const UMBRAL_DECISION_PX = 10;
 const UMBRAL_CAMBIO_FRACCION = 0.22; // arrastrar > 22% del ancho del panel cambia de pestaña al soltar
 const UMBRAL_CAMBIO_PX_MIN = 50; // o al menos este tanto en píxeles (paneles muy anchos)
 
-export default function TabsViewPager({ paneles, onCambiarPanel }: TabsViewPagerProps) {
+export default function TabsViewPager({ paneles, onCambiarPanel, panelExtraId, altoExtraPx }: TabsViewPagerProps) {
   const [activo, setActivo] = useState(0);
   const [deltaArrastre, setDeltaArrastre] = useState(0);
   const [arrastrando, setArrastrando] = useState(false);
@@ -110,8 +120,14 @@ export default function TabsViewPager({ paneles, onCambiarPanel }: TabsViewPager
     gesto.current = null;
   }
 
+  const panelActivo = paneles[activo];
+  const necesitaAltoExtra = panelExtraId != null && panelActivo?.id === panelExtraId;
+
   return (
-    <div>
+    <div
+      className={necesitaAltoExtra ? "tabs-viewpager-raiz tabs-viewpager-raiz-con-extra" : "tabs-viewpager-raiz"}
+      style={necesitaAltoExtra ? ({ "--alto-extra-movil": `${altoExtraPx ?? 0}px` } as CSSProperties) : undefined}
+    >
       {/* className "tabs-viewpager-tabbar" (usuario, 2026-11-26, "layout
           mobile general"): esta fila YA era overflowX:auto — con 6
           pestañas, en un celular angosto se corta a mitad de

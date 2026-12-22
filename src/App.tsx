@@ -384,7 +384,7 @@ export default function App() {
            adicional: ningún contenido debería poder "escaparse"
            horizontalmente de la app, pase lo que pase adentro. */
         @media (max-width: 680px) {
-          .circuitos-grid { grid-template-columns: 1fr !important; padding-top: 56px !important; }
+          .circuitos-grid { grid-template-columns: 1fr !important; }
         }
 
         /* Lista de circuitos con su propio scroll acotado en celular
@@ -447,6 +447,62 @@ export default function App() {
            scroll interno). .circuitos-lista-scroll (la LISTA de
            circuitos, no los formularios) no se tocó — ese pedido era
            puntual a los formularios. */
+
+        /* Encabezado fijo arriba en celular (usuario, 2026-12-22, bug
+           real reportado con capturas: al bajar en "Circuitos y
+           resultados" con el formulario ya convertido a pasos, la
+           franja resumen de abajo quedaba flotando SOLA tapando el
+           botón "+ Crear circuito" — porque el encabezado real (DEC/
+           Archivo + las 3 pestañas) NO era fijo, se iba con el resto
+           de la página al scrollear, dejando a la franja resumen
+           "huérfana" en ese mismo lugar de la pantalla, sin nada arriba
+           con que alinearse. Elegido explícitamente sobre la opción
+           más chica de "la franja deja de ser fija" — AskUserQuestion,
+           "Arreglo completo": clavar TODO el encabezado arriba
+           SIEMPRE, en todas las pestañas (no solo Circuitos), para que
+           nunca más tape nada y de paso se avance en el pedido más
+           amplio de "que no se mueva nada" en el programa.
+           .app-header-fijo-movil envuelve Header+BarraProyecto (antes
+           normativa, en flujo normal) — ahora position:fixed arriba de
+           todo. .tabs-viewpager-tabbar (ya existía, fila de las 3
+           pestañas) se vuelve fija justo debajo. Como quedan afuera
+           del flujo normal, hace falta un padding-top equivalente en
+           el contenido que desliza (TabsViewPager, className
+           tabs-viewpager-raiz, puesto ahí para no duplicar estos
+           números en cada pestaña) — mismo criterio de medir con
+           Playwright y hardcodear que ya usaba la franja resumen de
+           abajo (ver su propio comentario): 64px (Header) + 10px +
+           47px (BarraProyecto) + 39px (fila de pestañas) ≈ 160px. En
+           la pestaña "Circuitos y resultados" hace falta ADEMÁS el
+           alto de la franja resumen (31px + 16px de separación ≈
+           47px) — por eso TabsViewPager recibe panelExtraId="circuitos"
+           /altoExtraPx={47} (genérico a propósito: el componente no
+           necesita saber qué es "circuitos", solo qué panel necesita
+           padding extra y cuánto — los números específicos quedan acá,
+           en App.tsx, no adentro de un componente reusable). Ningún
+           número de la franja resumen (top:176px) cambia — ya estaba
+           calculado para cuadrar justo debajo de header+pestañas. */
+        .app-header-fijo-movil { }
+        @media (max-width: 680px) {
+          .app-header-fijo-movil {
+            position: fixed;
+            top: env(safe-area-inset-top);
+            left: 0;
+            right: 0;
+            z-index: 30;
+            background: ${colores.bg};
+          }
+          .tabs-viewpager-tabbar {
+            position: fixed;
+            top: calc(121px + env(safe-area-inset-top));
+            left: 0;
+            right: 0;
+            z-index: 25;
+            background: ${colores.bg};
+          }
+          .tabs-viewpager-raiz { padding-top: calc(160px + env(safe-area-inset-top)); }
+          .tabs-viewpager-raiz-con-extra { padding-top: calc(160px + env(safe-area-inset-top) + var(--alto-extra-movil, 0px)); }
+        }
 
         /* Barra resumen fija (usuario, 2026-12-14, eligió esta opción
            sobre "espiar la tabla" o "dejar un resto visible"): mientras
@@ -587,40 +643,44 @@ export default function App() {
         }
       `}</style>
 
-      <Header
-        umbralDesbalanceFasesPct={umbralDesbalanceFasesPct}
-        setUmbralDesbalanceFasesPct={setUmbralDesbalanceFasesPct}
-        baseUrl={baseUrlCuenta}
-        setBaseUrl={setBaseUrlCuenta}
-        token={tokenCuenta}
-        usuario={usuarioCuenta}
-        cargando={cargandoCuenta}
-        error={errorCuenta}
-        proyectosRemotos={proyectosRemotos}
-        proyectoRemotoVinculadoId={proyectoRemotoVinculadoId}
-        registrarCuenta={registrarCuenta}
-        iniciarSesionCuenta={iniciarSesionCuenta}
-        cerrarSesion={cerrarSesionCuenta}
-        refrescarProyectosRemotos={refrescarProyectosRemotos}
-        borrarProyectoEnNube={borrarProyectoEnNube}
-        nombreProyectoActual={proyecto.nombre ?? "Proyecto sin nombre"}
-        onGuardarEnNube={(nombre) => guardarProyectoEnNube(nombre, armarDatosProyecto())}
-        onAbrirDesdeNube={abrirDesdeNube}
-      />
-      <div style={{ padding: "0 24px 12px 24px", borderBottom: `1px solid ${colores.border}` }}>
-        <BarraProyecto
-          proyecto={proyecto}
-          setProyecto={setProyecto}
-          avisoArchivo={avisoArchivo}
-          onGuardar={guardarProyecto}
-          onGuardarJson={guardarProyectoComoJson}
-          onAbrir={abrirProyectoLocal}
-          onNuevo={empezarProyectoNuevo}
+      <div className="app-header-fijo-movil">
+        <Header
+          umbralDesbalanceFasesPct={umbralDesbalanceFasesPct}
+          setUmbralDesbalanceFasesPct={setUmbralDesbalanceFasesPct}
+          baseUrl={baseUrlCuenta}
+          setBaseUrl={setBaseUrlCuenta}
+          token={tokenCuenta}
+          usuario={usuarioCuenta}
+          cargando={cargandoCuenta}
+          error={errorCuenta}
+          proyectosRemotos={proyectosRemotos}
+          proyectoRemotoVinculadoId={proyectoRemotoVinculadoId}
+          registrarCuenta={registrarCuenta}
+          iniciarSesionCuenta={iniciarSesionCuenta}
+          cerrarSesion={cerrarSesionCuenta}
+          refrescarProyectosRemotos={refrescarProyectosRemotos}
+          borrarProyectoEnNube={borrarProyectoEnNube}
+          nombreProyectoActual={proyecto.nombre ?? "Proyecto sin nombre"}
+          onGuardarEnNube={(nombre) => guardarProyectoEnNube(nombre, armarDatosProyecto())}
+          onAbrirDesdeNube={abrirDesdeNube}
         />
+        <div style={{ padding: "0 24px 12px 24px", borderBottom: `1px solid ${colores.border}` }}>
+          <BarraProyecto
+            proyecto={proyecto}
+            setProyecto={setProyecto}
+            avisoArchivo={avisoArchivo}
+            onGuardar={guardarProyecto}
+            onGuardarJson={guardarProyectoComoJson}
+            onAbrir={abrirProyectoLocal}
+            onNuevo={empezarProyectoNuevo}
+          />
+        </div>
       </div>
 
       <TabsViewPager
         onCambiarPanel={setPestanaActiva}
+        panelExtraId="circuitos"
+        altoExtraPx={47}
         paneles={[
           {
             id: "normativa",
