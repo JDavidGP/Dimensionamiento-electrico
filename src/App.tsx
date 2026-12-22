@@ -323,11 +323,20 @@ export default function App() {
   // otro queda "solo" — ahí se ocultan (celular, media query, nunca
   // desktop) la columna de resultados y la herramienta del OTRO tipo de
   // dato (Importar equipos / Calcular iluminación, ver más abajo), para
-  // que ese formulario sea lo único en pantalla. Con los 2 abiertos (el
-  // default) o los 2 colapsados, no cambia nada — sigue viéndose todo
-  // apilado como ya se veía.
+  // que ese formulario sea lo único en pantalla.
   const soloCircuitoAbierto = mostrarFormCircuito && !mostrarFormEquipo;
   const soloEquipoAbierto = mostrarFormEquipo && !mostrarFormCircuito;
+  // Con los 2 COLAPSADOS (usuario, 2026-12-22, con captura: "una imagen
+  // habla mejor del problema" — plegó ambos para ver los resultados y
+  // seguía habiendo que bajar para llegar a ellos) tampoco hace falta
+  // ninguna de las 2 herramientas de carga (Importar equipos/Calcular
+  // iluminación) — ninguna aporta nada si no estás editando ni Circuito
+  // ni Equipo ahora mismo. La columna de resultados (Métricas/Tabla/
+  // Panel de circuitos) NUNCA se oculta acá — sigue el criterio ya
+  // establecido de que la lista de resultados queda SIEMPRE visible
+  // (nunca detrás de un botón), lo que quede de scroll ahí es contenido
+  // real (circuitos/equipos cargados), no relleno de formulario.
+  const ningunFormularioAbierto = !mostrarFormCircuito && !mostrarFormEquipo;
 
   // Pestaña "Tableros" (usuario, 2026-12-14: "estéticamente no se ve
   // bien que se baje hasta abajo... llenando datos") — mismo problema
@@ -865,14 +874,14 @@ export default function App() {
                       />
                     </SeccionFormulario>
 
-                    <div className={soloCircuitoAbierto ? "formulario-paso-oculto-movil" : undefined}>
+                    <div className={soloCircuitoAbierto || ningunFormularioAbierto ? "formulario-paso-oculto-movil" : undefined}>
                       <ImportarEquiposTexto
                         onPrevisualizar={previsualizarImportacionEquipos}
                         onConfirmar={confirmarImportacionEquipos}
                       />
                     </div>
 
-                    <div className={soloEquipoAbierto ? "formulario-paso-oculto-movil" : undefined}>
+                    <div className={soloEquipoAbierto || ningunFormularioAbierto ? "formulario-paso-oculto-movil" : undefined}>
                       <CalcularIluminacionGeneral normativaActiva={normativaActiva} onCrear={(areaM2) => crearCircuitoIluminacionGeneral(areaM2, normativaActiva)} />
                     </div>
                   </div>
