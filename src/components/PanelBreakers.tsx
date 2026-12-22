@@ -6,23 +6,14 @@ interface PanelBreakersProps {
 }
 
 // Solo dibuja los breakers como "switches" de color según estado.
-// No decide el estado — solo lo interpreta de `resultados`.
+// No decide el estado — solo lo interpreta de `resultados`. Sin caja
+// propia ni título propio (usuario, 2026-12-22: "que también Panel de
+// circuitos se pueda colapsar en celular") — ahora vive envuelto en un
+// SeccionFormulario en App.tsx (mismo patrón que Tableros/Fuentes de
+// energía), que ya pone el título clickeable y la caja; tenerlos acá
+// TAMBIÉN hubiera quedado como una caja adentro de otra caja.
 export default function PanelBreakers({ resultados }: PanelBreakersProps) {
   return (
-    <div style={{ background: colores.panel, border: `1px solid ${colores.border}`, borderRadius: 4, padding: 18 }}>
-      <h2
-        style={{
-          fontFamily: fuentes.condensada,
-          fontWeight: 600,
-          fontSize: 13,
-          letterSpacing: "0.08em",
-          color: colores.textDim,
-          margin: "0 0 14px 0",
-          textTransform: "uppercase",
-        }}
-      >
-        Panel de circuitos
-      </h2>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         {resultados.map((r, idx) => {
           const estado = !r.ok ? "error" : r.advertencias?.length ? "warn" : "ok";
@@ -53,6 +44,5 @@ export default function PanelBreakers({ resultados }: PanelBreakersProps) {
           );
         })}
       </div>
-    </div>
   );
 }

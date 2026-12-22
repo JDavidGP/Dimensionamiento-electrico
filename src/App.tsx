@@ -315,6 +315,12 @@ export default function App() {
   // lista y ya ver el formulario".
   const [mostrarFormCircuito, setMostrarFormCircuito] = useState(true);
   const [mostrarFormEquipo, setMostrarFormEquipo] = useState(true);
+  // "Panel de circuitos" (PanelBreakers) colapsable en celular (usuario,
+  // 2026-12-22, confirmado vía AskUserQuestion: "Sí, colapsándolo") —
+  // mismo patrón que Tableros/Fuentes de energía: arranca ABIERTO (nada
+  // que hoy se ve desaparece de entrada), se puede plegar a mano cuando
+  // ya no hace falta, para achicar el scroll con varios circuitos cargados.
+  const [mostrarPanelCircuitos, setMostrarPanelCircuitos] = useState(true);
   // "Un formulario a la vez, a pantalla completa" en celular (usuario,
   // 2026-12-22: "mostrar un formulario a la vez... una vez guardado se
   // encoge como una pequeña pestaña... quiero que cada formulario llene
@@ -939,7 +945,13 @@ export default function App() {
                     advertenciasDiferencialREBT={advertenciasDiferencialREBT}
                   />
 
-                  <PanelBreakers resultados={resultados} />
+                  <SeccionFormulario
+                    titulo="Panel de circuitos"
+                    abierto={mostrarPanelCircuitos}
+                    onToggle={() => setMostrarPanelCircuitos(!mostrarPanelCircuitos)}
+                  >
+                    <PanelBreakers resultados={resultados} />
+                  </SeccionFormulario>
                 </div>
               </div>
               </>
