@@ -72,9 +72,21 @@ jobs:
       - name: Compilar APK de debug
         working-directory: android
         run: ./gradlew assembleDebug
+      # Usuario, 2026-12-22: "cada cambio nuevo que hagas mueve la
+      # versión... y en título de descarga también anota que versión
+      # es" — se lee versionName DIRECTO de build.gradle (única fuente
+      # real, la misma que ya se bumpea a mano en cada cambio) para que
+      # el nombre del artifact mostrado en la página de la corrida
+      # ("Artifacts", lo que se hace click para descargar) diga la
+      # versión sin que haga falta pasarla a mano ni duplicarla acá.
+      - name: Leer la versión para el nombre del artifact
+        id: version
+        run: |
+          VERSION=$(grep -oP 'versionName\s+"\K[^"]+' android/app/build.gradle)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Subir el APK como artifact de esta corrida
         uses: actions/upload-artifact@v4
         with:
-          name: DEC-android-apk
+          name: DEC-android-apk-v${{ steps.version.outputs.version }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

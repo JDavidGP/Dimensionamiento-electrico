@@ -7,8 +7,16 @@ android {
         applicationId "com.jdavidgp.dec.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.0.1"
+        // Se suben los dos en CADA cambio que vaya a una build nueva
+        // (usuario, 2026-12-22: "cada cambio nuevo que hagas mueve la
+        // versión un número más... así puedo llevar el hilo") —
+        // versionCode (entero, lo único que Android mira para decidir
+        // si algo "es más nuevo") y versionName (lo que ve el usuario;
+        // ver build-android-apk.yml, el nombre del artifact de cada
+        // build ahora lo lee de acá para que el título de descarga
+        // siempre diga qué versión es).
+        versionCode 3
+        versionName "1.0.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
